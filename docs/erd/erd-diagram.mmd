@@ -1,0 +1,112 @@
+---
+title: Fig Jam Club ERD
+config:
+  layout: elk
+---
+erDiagram
+    USER {
+        bigint id PK
+        varchar email UK
+        varchar password_hash
+        varchar first_name
+        varchar last_name
+        varchar role "MEMBER | SESSION_MANAGER | ADMIN"
+        varchar account_status "PENDING | APPROVED | REJECTED | BLOCKED"
+        timestamp created_at
+        timestamp approved_at
+        bigint approved_by FK
+    }
+
+    INSTRUMENT {
+        bigint id PK
+        varchar name UK
+        varchar category "e.g. STRINGS | DRUMS | KEYS | AMP | VOCALS"
+        varchar description
+        int quantity_available
+        boolean active "false = removed, hidden for new sessions"
+    }
+
+    MEMBER_INSTRUMENT {
+        bigint user_id PK, FK
+        bigint instrument_id PK, FK
+    }
+
+    SONG {
+        bigint id PK
+        varchar title
+        varchar artist
+        varchar source "MANUAL | EXTERNAL"
+        varchar external_id "id in external music DB, nullable"
+        varchar status "SUGGESTED | UPCOMING | PLAYED"
+        bigint suggested_by FK
+        timestamp created_at
+    }
+
+    SONG_VOTE {
+        bigint user_id PK, FK
+        bigint song_id PK, FK
+        timestamp created_at
+    }
+
+    JAM_SESSION {
+        bigint id PK
+        varchar title
+        varchar theme
+        text description
+        timestamp starts_at
+        varchar venue
+        int listener_capacity
+        varchar status "DRAFT | SIGNUPS_OPEN | SIGNUPS_CLOSED | FINISHED | CANCELLED"
+        bigint manager_id FK
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    SESSION_INSTRUMENT {
+        bigint session_id PK, FK
+        bigint instrument_id PK, FK
+    }
+
+    SETLIST_ITEM {
+        bigint id PK
+        bigint session_id FK
+        bigint song_id FK
+        int position
+        varchar note
+    }
+
+    PERFORMER_SIGNUP {
+        bigint id PK
+        bigint setlist_item_id FK
+        bigint user_id FK
+        bigint instrument_id FK
+        timestamp created_at
+    }
+
+    LISTENER_REGISTRATION {
+        bigint session_id PK, FK
+        bigint user_id PK, FK
+        timestamp created_at
+    }
+
+    USER ||--o{ USER : "approves"
+    USER ||--o{ MEMBER_INSTRUMENT : "plays"
+    INSTRUMENT ||--o{ MEMBER_INSTRUMENT : "is played by"
+
+    USER ||--o{ SONG : "suggests"
+    USER ||--o{ SONG_VOTE : "casts"
+    SONG ||--o{ SONG_VOTE : "receives"
+
+    USER ||--o{ JAM_SESSION : "manages"
+    JAM_SESSION ||--o{ SESSION_INSTRUMENT : "offers"
+    INSTRUMENT ||--o{ SESSION_INSTRUMENT : "is offered in"
+
+    JAM_SESSION ||--o{ SETLIST_ITEM : "has setlist"
+    SONG ||--o{ SETLIST_ITEM : "appears in"
+
+    SETLIST_ITEM ||--o{ PERFORMER_SIGNUP : "has performers"
+    USER ||--o{ PERFORMER_SIGNUP : "signs up"
+    INSTRUMENT ||--o{ PERFORMER_SIGNUP : "is played in"
+
+    JAM_SESSION ||--o{ LISTENER_REGISTRATION : "has listeners"
+    USER ||--o{ LISTENER_REGISTRATION : "attends"
