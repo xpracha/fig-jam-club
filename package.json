@@ -2,27 +2,30 @@
   "name": "fig-jam-club",
   "private": true,
   "description": "FI-g Jam Club is a web platform for a student music club that organizes themed jam sessions.",
-  "packageManager": "npm@11.19.1",
-  "workspaces": [
-    "frontend"
-  ],
-  "scripts": {
-    "dev": "turbo run dev",
-    "build": "turbo run build",
-    "lint": "turbo run lint",
-    "format": "prettier --write .",
-    "format:check": "prettier --check ."
-  },
-  "devDependencies": {
-    "prettier": "^3",
-    "turbo": "^2"
-  },
-  "engines": {
-    "node": ">=20.9"
-  },
+  "license": "ISC",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/jakibt/fig-jam-club.git"
   },
-  "license": "ISC"
+  "workspaces": [
+    "frontend"
+  ],
+  "type": "module",
+  "scripts": {
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "lint": "turbo run lint",
+    "format": "oxfmt",
+    "format:check": "oxfmt --check"
+  },
+  "devDependencies": {
+    "oxfmt": "^0.78.0",
+    "oxlint": "^1.93.0",
+    "turbo": "^2",
+    "ultracite": "^8.2.0"
+  },
+  "engines": {
+    "node": ">=20.9"
+  },
+  "packageManager": "npm@11.19.1"
 }

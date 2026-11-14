@@ -23,7 +23,6 @@ dist/
 storybook-static/
 
 # caches
-.eslintcache
 .turbo
 .vite
 
