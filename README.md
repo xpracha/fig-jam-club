@@ -99,6 +99,10 @@ Each role includes all permissions of the role above it (Guest ⊂ Member ⊂ Se
 
 ![Fig Jam Club Use Case Diagram](docs/use-case/use-case-diagram.svg)
 
+## UI design
+
+MVP screens are in [Figma – FI-g Jam Club IS – MVP Screens](https://www.figma.com/design/TmOVlAxKDyQcgFO7PTsjar/FI-g-Jam-Club-IS-%E2%80%93-MVP-Screens?node-id=0-1&p=f).
+
 ## Entity relationship diagram
 
 ![Fig Jam Club ERD](docs/erd/erd-diagram.svg)
