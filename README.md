@@ -5,25 +5,49 @@ Session managers publish a setlist for each session, members sign up to play an 
 specific songs (or attend as listeners), and the club collects and votes on song suggestions
 for future jams.
 
-**Tech stack:** [Next.js](https://nextjs.org/) (React).
+**Tech stack:** [Turborepo](https://turborepo.com/) monorepo (npm workspaces),
+frontend in [Next.js](https://nextjs.org/) (React, TypeScript, TailwindCSS).
+
+## Getting started
+
+Requirements: Node.js ≥ 20.9 (see `.nvmrc`).
+
+```bash
+npm install
+npm run dev        # http://localhost:3000
+```
+
+| Command                | What it does                    |
+| ---------------------- | ------------------------------- |
+| `npm run dev`          | dev servers of all workspaces   |
+| `npm run build`        | production build                |
+| `npm run lint`         | ESLint                          |
+| `npm run format`       | formats all files with Prettier |
+| `npm run format:check` | checks formatting (used in CI)  |
+
+```
+frontend/        @fig-jam-club/frontend – Next.js app (src/app = routes)
+turbo.json       Turborepo tasks
+.github/         CI pipeline: lint, format, build on every PR
+```
 
 ## Team
 
-| Member              |
-|---------------------|
-| Jakub Béreš         |
-| Filip Kozik         |
-| Boris Lukačovič     |
-| Nina Prachárová     |
+| Member          |
+| --------------- |
+| Jakub Béreš     |
+| Filip Kozik     |
+| Boris Lukačovič |
+| Nina Prachárová |
 
 ## Roles
 
-| Role                | Description |
-|---------------------|-------------|
+| Role                | Description                                                                                                                                                                |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Guest**           | Unauthenticated visitor, or a registered user whose account is pending, rejected or blocked. Browses the public list of upcoming and past jam sessions and their setlists. |
 | **Member**          | Approved user. Manages their profile, suggests and upvotes songs for future jams, signs up to play an instrument on songs of a session or attends a session as a listener. |
-| **Session Manager** | Member who creates and manages jam sessions, their setlists and the instruments offered in them. |
-| **Admin**           | Member who approves, rejects and blocks accounts, manages roles and manages the club's instruments and equipment. |
+| **Session Manager** | Member who creates and manages jam sessions, their setlists and the instruments offered in them.                                                                           |
+| **Admin**           | Member who approves, rejects and blocks accounts, manages roles and manages the club's instruments and equipment.                                                          |
 
 Each role includes all permissions of the role above it (Guest ⊂ Member ⊂ Session Manager / Admin).
 
@@ -67,13 +91,13 @@ Each role includes all permissions of the role above it (Guest ⊂ Member ⊂ Se
   listener capacity and the offered instruments, and builds its setlist.
 - Session states:
 
-  | State            | Meaning                                         | Next states                     |
-  |------------------|-------------------------------------------------|---------------------------------|
-  | `DRAFT`          | being prepared, visible only to the manager     | `SIGNUPS_OPEN`, `CANCELLED`     |
+  | State            | Meaning                                        | Next states                               |
+  | ---------------- | ---------------------------------------------- | ----------------------------------------- |
+  | `DRAFT`          | being prepared, visible only to the manager    | `SIGNUPS_OPEN`, `CANCELLED`               |
   | `SIGNUPS_OPEN`   | published, members can sign up                 | `SIGNUPS_CLOSED`, `FINISHED`, `CANCELLED` |
-  | `SIGNUPS_CLOSED` | published, sign-ups closed (can be reopened)    | `SIGNUPS_OPEN`, `FINISHED`, `CANCELLED` |
-  | `FINISHED`       | the session took place, its songs are `PLAYED`  | –                               |
-  | `CANCELLED`      | the session will not take place                 | –                               |
+  | `SIGNUPS_CLOSED` | published, sign-ups closed (can be reopened)   | `SIGNUPS_OPEN`, `FINISHED`, `CANCELLED`   |
+  | `FINISHED`       | the session took place, its songs are `PLAYED` | –                                         |
+  | `CANCELLED`      | the session will not take place                | –                                         |
 
 - Publishing a session opens sign-ups. The manager can close sign-ups and reopen them again.
 - After the start time the manager marks the session as finished – directly from
@@ -106,7 +130,6 @@ MVP screens are in [Figma – FI-g Jam Club IS – MVP Screens](https://www.figm
 ## Entity relationship diagram
 
 ![Fig Jam Club ERD](docs/erd/erd-diagram.svg)
-
 
 **Notes on the data model**
 
@@ -144,10 +167,10 @@ Decisions on points the assignment does not state explicitly.
 There are two shared, protected branches. Nobody pushes to them directly, every change goes
 through a pull request, and force pushes and deleting them are not allowed.
 
-| Branch    | Purpose                                   | Gets changes from                 | Merge method   |
-|-----------|-------------------------------------------|-----------------------------------|----------------|
-| `develop` | integration of finished work              | PRs from `feature/*`, `fix/*`, …  | squash merge   |
-| `main`    | stable, released version                  | release PRs from `develop`        | merge commit   |
+| Branch    | Purpose                      | Gets changes from                | Merge method |
+| --------- | ---------------------------- | -------------------------------- | ------------ |
+| `develop` | integration of finished work | PRs from `feature/*`, `fix/*`, … | squash merge |
+| `main`    | stable, released version     | release PRs from `develop`       | merge commit |
 
 `develop` → `main` uses a merge commit (not squash) so the two branches keep a common history
 and the next release PR does not show old commits again or end in conflicts.
@@ -155,12 +178,12 @@ and the next release PR does not show old commits again or end in conflicts.
 - Create a short-lived branch from the latest `develop` for each change and open the PR
   against `develop`:
 
-  | Prefix      | Use for                          | Example                        |
-  |-------------|----------------------------------|--------------------------------|
-  | `feature/`  | new functionality                | `feature/song-voting`          |
-  | `fix/`      | bug fixes                        | `fix/listener-capacity-check`  |
-  | `docs/`     | documentation only               | `docs/erd-update`              |
-  | `chore/`    | build, config, dependencies      | `chore/ci-setup`               |
+  | Prefix     | Use for                     | Example                       |
+  | ---------- | --------------------------- | ----------------------------- |
+  | `feature/` | new functionality           | `feature/song-voting`         |
+  | `fix/`     | bug fixes                   | `fix/listener-capacity-check` |
+  | `docs/`    | documentation only          | `docs/erd-update`             |
+  | `chore/`   | build, config, dependencies | `chore/ci-setup`              |
 
 - Keep your branch up to date with `develop` (`git pull --rebase origin develop`); force pushing
   your **own** feature branch is fine.
@@ -177,4 +200,3 @@ and the next release PR does not show old commits again or end in conflicts.
 - Release PRs `develop` → `main` are merged with a **merge commit**.
 - Keep PRs small and focused; describe what changed and how it was tested
   (see the PR template).
-
