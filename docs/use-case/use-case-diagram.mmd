@@ -1,0 +1,70 @@
+---
+title: Fig Jam Club UseCase Diagram
+config:
+  layout: elk
+---
+flowchart LR
+    guest["👤 Guest"]
+    member["👤 Member"]
+    manager["👤 Session Manager"]
+    admin["👤 Admin"]
+    musicdb[("🎵 External music DB")]
+
+    subgraph system["FI-g Jam Club Information System"]
+        direction TB
+        UC1(["Browse upcoming and past sessions"])
+        UC2(["View session setlist"])
+        UC3(["Register account"])
+        UC4(["Sign in"])
+
+        UC5(["Manage own profile and instruments played"])
+        UC6(["Suggest song"])
+        UC6a(["Search song in external DB"])
+        UC7(["Upvote / remove vote on song"])
+        UC8(["View songs agenda sorted by votes"])
+        UC9(["Sign up to play an instrument on a song"])
+        UC10(["Cancel own sign-up"])
+        UC11(["Register as listener"])
+
+        UC12(["Create / edit session and offered instruments"])
+        UC13(["Publish session - open sign-ups"])
+        UC14(["Close / reopen sign-ups"])
+        UC15(["Cancel session"])
+        UC16(["Finish session - mark songs as played"])
+        UC17(["Manage setlist"])
+
+        UC18(["Manage instruments and equipment"])
+        UC19(["Approve / reject / block accounts"])
+        UC20(["Manage members and roles"])
+    end
+
+    guest --- UC1
+    guest --- UC2
+    guest --- UC3
+    guest --- UC4
+
+    member --- UC5
+    member --- UC6
+    member --- UC7
+    member --- UC8
+    member --- UC9
+    member --- UC10
+    member --- UC11
+
+    UC6 -.->|"«extend»"| UC6a
+    UC6a --- musicdb
+
+    manager --- UC12
+    manager --- UC13
+    manager --- UC14
+    manager --- UC15
+    manager --- UC16
+    manager --- UC17
+
+    admin --- UC18
+    admin --- UC19
+    admin --- UC20
+
+    guest <-.-|inherits| member
+    member <-.-|inherits| manager
+    member <-.-|inherits| admin
