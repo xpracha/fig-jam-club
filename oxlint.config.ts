@@ -11,6 +11,8 @@ export default defineConfig({
     browser: true,
     node: true,
   },
+  // Generated code (shadcn CLI, Better Auth CLI) doesn't follow ultracite's style rules.
+  ignorePatterns: ["src/components/ui/**", "src/server/db/auth-schema.ts"],
   // Re-declared so dependency analyzers see @shadcn/lint as used.
   jsPlugins: shadcn.jsPlugins,
 });

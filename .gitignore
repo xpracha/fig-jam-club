@@ -10,8 +10,9 @@ node_modules/
 
 # testing
 coverage/
-/playwright-report
-/test-results
+playwright-report/
+blob-report/
+test-results/
 
 # next.js
 .next/
@@ -23,7 +24,6 @@ dist/
 storybook-static/
 
 # caches
-.turbo
 .vite
 
 # misc
