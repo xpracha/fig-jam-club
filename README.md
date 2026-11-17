@@ -2,30 +2,76 @@
 
 FI-g Jam Club is a web platform for a student music club that organizes themed jam sessions. Session managers publish a setlist for each session, members sign up to play an instrument on specific songs (or attend as listeners), and the club collects and votes on song suggestions for future jams.
 
-**Tech stack:** [Turborepo](https://turborepo.com/) monorepo (npm workspaces), frontend in [Next.js](https://nextjs.org/) (React, TypeScript, TailwindCSS).
+**Tech stack:** full-stack [Next.js](https://nextjs.org/) app (React, TypeScript)
+
+| Area | Tools |
+| --- | --- |
+| UI | [Tailwind CSS](https://tailwindcss.com/), [shadcn/ui](https://ui.shadcn.com/) on Base UI, Sonner toasts |
+| Data fetching | [TanStack Query](https://tanstack.com/query) |
+| Forms | [React Hook Form](https://react-hook-form.com/) + [Zod](https://zod.dev/) |
+| Backend | [Drizzle ORM](https://orm.drizzle.team/) (PostgreSQL), [Better Auth](https://www.better-auth.com/) |
+| Testing | [Vitest](https://vitest.dev/) + Testing Library, [Playwright](https://playwright.dev/) |
+| Tooling | Oxlint (ultracite preset), Oxfmt |
 
 ## Getting started
 
-Requirements: Node.js ≥ 20.9 (see `.nvmrc`).
+Requirements: Node.js 24 (see `.nvmrc`) and a PostgreSQL database.
 
 ```bash
 npm install
-npm run dev        # http://localhost:3000
+cp .env.example .env              # then fill in DATABASE_URL and BETTER_AUTH_SECRET
+npm run db:push                   # create the tables
+npx playwright install chromium   # once, for e2e tests
+npm run dev                       # http://localhost:3000
 ```
 
-| Command                | What it does                   |
-| ---------------------- | ------------------------------ |
-| `npm run dev`          | dev servers of all workspaces  |
-| `npm run build`        | production build               |
-| `npm run lint`         | Oxlint (ultracite preset)      |
-| `npm run format`       | formats all files with Oxfmt   |
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | dev server |
+| `npm run build` | production build |
+| `npm run lint` | Oxlint (ultracite preset) |
+| `npm run format` | formats all files with Oxfmt |
 | `npm run format:check` | checks formatting (used in CI) |
+| `npm test` | unit tests (Vitest) |
+| `npm run test:e2e` | end-to-end tests (Playwright, starts the dev server) |
+| `npm run db:generate` | creates a migration from schema changes |
+| `npm run db:migrate` | applies migrations |
+| `npm run db:push` | pushes the schema straight to the db (prototyping) |
+| `npm run db:studio` | Drizzle Studio, a db browser |
+| `npm run auth:generate` | regenerates the Better Auth tables after config edits |
+
+### Project structure
+
+Code is grouped by feature into `src/modules/`. Code that isn't tied to one feature lives in `components/`, `lib/` and `server/`.
 
 ```
-frontend/        @fig-jam-club/frontend – Next.js app (src/app = routes)
-turbo.json       Turborepo tasks
-.github/         CI pipeline: lint, format, build on every PR
+src/
+├── app/                  routing only: pages, layouts, route handlers (app/api/*)
+│                         pages stay thin and compose components from modules
+├── modules/              one folder per feature: users, instruments, songs, sessions
+│   └── songs/
+│       ├── components/   UI for this feature
+│       ├── schemas.ts    Zod schemas, shared by forms and server (browser-safe)
+│       ├── server.ts     queries and business logic ("server-only")
+│       └── actions.ts    server actions ("use server"), called from components
+├── components/           shared UI
+│   └── ui/               shadcn components (generated: `npx shadcn add <name>`)
+├── hooks/                shared client hooks
+├── lib/                  shared browser-safe code: utils, query client, auth client
+└── server/               shared server infrastructure, never shipped to the browser
+    ├── auth/             Better Auth config
+    └── db/               Drizzle client and all table definitions
+e2e/                      Playwright tests
+docs/                     diagrams
+.github/                  CI: lint, format, unit tests, build on every PR
 ```
+
+- **Every module `server.ts` starts with `import "server-only";`.** Module folders mix client and server code, and this guard fails the build if a client component imports server code.
+- **Import shared server code only through its entry point:** `@/server/db` and `@/server/auth`. Those files have the same guard. The files next to them (`client.ts`, `config.ts`) leave it out only because the Better Auth CLI can't load files that import it.
+- **Drizzle tables stay in `server/db/`, not in modules.** Tables reference each other across features (sign-up → setlist item → song, user), so keeping them together avoids circular imports. Add one file per area and re-export it from `server/db/schema.ts`.
+- **Treat every server action as a public endpoint:** validate its input with the module's Zod schema and check the session inside it. Put the real logic in `server.ts`.
+- **Modules may import from each other** (e.g. `sessions` uses `songs/server.ts`), but **`lib/` and `components/` never import from modules or `server/`**.
+- **Unit tests** go next to the code they test (`*.test.ts(x)`).
 
 ## Team
 
