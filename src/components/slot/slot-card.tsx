@@ -14,7 +14,6 @@ import type { SlotPerson, SlotState } from "./slot-state";
 
 const NO_PEOPLE: SlotPerson[] = [];
 
-/** Which button each state shows. One table instead of four JSX branches. */
 const SLOT_ACTIONS: Record<
   SlotState,
   { label: string; variant: "cta" | "outline" | "destructive" }
@@ -49,6 +48,8 @@ interface SlotCardProps {
   queue?: SlotPerson[];
   /** Manager view: capacity stepper + remove instead of sign-up actions. */
   manageable?: boolean;
+  /** Manager view: fired with the new capacity when the stepper changes. */
+  onCapacityChange?: (capacity: number) => void;
   /** Fired by the state's main button (sign up / join queue / sign out / leave queue / remove). */
   onAction?: () => void;
   className?: string;
@@ -61,6 +62,7 @@ export const SlotCard = ({
   players,
   queue = NO_PEOPLE,
   manageable = false,
+  onCapacityChange,
   onAction,
   className,
 }: SlotCardProps) => {
@@ -94,7 +96,10 @@ export const SlotCard = ({
               <NumberStepper
                 label={`${instrument} capacity`}
                 defaultValue={capacity}
-                min={1}
+                // Never below the people already signed up, never 0
+                // (an unwanted slot is removed, not set to 0).
+                min={Math.max(1, players.length)}
+                onValueChange={onCapacityChange}
               />
               <Button variant="ghost" size="sm" onClick={onAction}>
                 Remove
