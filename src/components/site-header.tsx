@@ -72,7 +72,9 @@ export const SiteHeader = ({
       >
         <ul className="flex gap-1">
           {items.map((item) => {
-            const active = currentPath === item.href || currentPath.startsWith(`${item.href}/`);
+            const active =
+              currentPath === item.href ||
+              currentPath.startsWith(`${item.href}/`);
             return (
               <li key={item.href}>
                 <Link
