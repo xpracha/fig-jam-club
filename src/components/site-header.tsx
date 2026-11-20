@@ -3,8 +3,7 @@ import Link from "next/link";
 
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { ButtonLink } from "@/components/ui/button-link";
-
-export type Role = "guest" | "member" | "manager" | "admin";
+import type { Role } from "@/modules/users/types";
 
 interface HeaderUser {
   name: string;
