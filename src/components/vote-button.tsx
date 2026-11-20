@@ -24,9 +24,7 @@ export const VoteButton = ({
   <button
     type="button"
     aria-pressed={voted}
-    aria-label={
-      voted ? `Remove vote (${count} votes)` : `Upvote (${count} votes)`
-    }
+    aria-label={`Upvote (${count} votes)`}
     className={cn(
       buttonVariants({ variant: "outline", size: "sm" }),
       "aria-pressed:bg-punch aria-pressed:text-punch-foreground aria-pressed:hover:bg-punch/90 min-w-14 gap-1 px-2.5 font-mono",
