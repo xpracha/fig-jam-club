@@ -9,8 +9,6 @@
  *   4. Type styles + helpers (@utility)        type-heading-lg, edge, tactile…
  *
  * Components only ever use layer 3/4 classes. To restyle the app, edit layer 1 or 2.
- * A whole alternative look is just another block that overrides layer 2
- * (see [data-theme="soft"] at the bottom).
  *
  * Naming rule: custom utilities must NOT start with `text-` / `border-`.
  * `cn()` would treat e.g. `text-tag` as a text colour and silently drop
@@ -335,50 +333,4 @@
   [role="button"]:not(:disabled) {
     cursor: pointer;
   }
-}
-
-/* ---------------------------------------------------------------------------
- * ALTERNATIVE THEME — "soft", matches the flat component mock-ups.
- * Apply with <div data-theme="soft"> (or on <html>). Delete if not wanted.
- * ------------------------------------------------------------------------- */
-[data-theme="soft"] {
-  --soft-violet: #5b3df5;
-  --soft-amber: #f0a33a;
-
-  --background: var(--fig-white);
-  --muted: #f4f1eb;
-  --muted-foreground: #6b6875;
-  --primary: var(--soft-violet);
-  --primary-soft: #ece8fe;
-  --primary-soft-foreground: var(--soft-violet);
-  --secondary: #ece8fe;
-  --secondary-foreground: var(--soft-violet);
-  --accent: #ece8fe;
-  --accent-foreground: var(--soft-violet);
-  --cta: var(--soft-violet);
-  --cta-foreground: var(--fig-white);
-  --cta-soft: #fcefdc;
-  --cta-soft-foreground: #b26b0b;
-  --punch: var(--soft-amber);
-  --punch-soft: #fcefdc;
-  --punch-soft-foreground: #b26b0b;
-  --destructive-soft: #fde4e1;
-  --destructive-soft-foreground: #d93a2b;
-
-  --border: #e4e0d8;
-  --input: #e4e0d8;
-  --ring: var(--soft-violet);
-  --border-w: 1px;
-  --border-w-heavy: 1px;
-
-  --elevation-sm: 0 0 #0000;
-  --elevation-md: 0 0 #0000;
-  --elevation-lg: 0 1px 3px rgb(15 14 23 / 0.08);
-  --elevation-pressed: 0 0 #0000;
-  --press-offset: 0px;
-
-  --type-display: var(--font-plus-jakarta), sans-serif;
-  --type-heading: var(--font-plus-jakarta), sans-serif;
-  --type-display-case: none;
-  --type-tag-case: none;
 }

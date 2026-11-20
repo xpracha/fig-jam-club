@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 
 import { SetlistRow } from "@/components/setlist-row";
@@ -20,8 +21,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NumberStepper } from "@/components/ui/number-stepper";
 import { VoteButton } from "@/components/vote-button";
-
-import { ThemePreview } from "./theme-preview";
 
 export const metadata: Metadata = { title: "Kitchen sink · FI-g Jam Club" };
 
@@ -58,8 +57,13 @@ const tomas = { id: "u2", name: "Tomáš K." };
 const me = { id: "me", name: "Ninka", isViewer: true };
 
 export default function KitchenSinkPage() {
+  // Dev-only design reference: a 404 in any production build.
+  if (process.env.NODE_ENV === "production") {
+    notFound();
+  }
+
   return (
-    <ThemePreview>
+    <>
       <main className="mx-auto flex max-w-6xl flex-col gap-14 px-4 py-10 sm:px-6">
         <header className="flex flex-col gap-4">
           <p className="type-mono text-muted-foreground">
@@ -71,8 +75,7 @@ export default function KitchenSinkPage() {
             <code className="text-foreground font-mono">
               src/app/globals.css
             </code>
-            ; switch the theme above to see the whole page restyle from one
-            file.
+            , so restyling the app means editing that one file.
           </p>
         </header>
 
@@ -343,7 +346,7 @@ export default function KitchenSinkPage() {
           />
         </Labeled>
       </section>
-    </ThemePreview>
+    </>
   );
 }
 
