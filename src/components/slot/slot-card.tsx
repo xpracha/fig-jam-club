@@ -5,8 +5,12 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { NumberStepper } from "@/components/ui/number-stepper";
 
-import { formatSlotCapacity, getSlotState } from "./slot-state";
-import type { SlotPerson, SlotState, ViewerSlotStatus } from "./slot-state";
+import {
+  formatSlotCapacity,
+  getSlotState,
+  getViewerStatus,
+} from "./slot-state";
+import type { SlotPerson, SlotState } from "./slot-state";
 
 const NO_PEOPLE: SlotPerson[] = [];
 
@@ -39,9 +43,10 @@ const slotCardVariants = cva(
 interface SlotCardProps {
   instrument: string;
   capacity: number;
+  /** Signed-up players; mark the logged-in viewer with `isViewer`. */
   players: SlotPerson[];
+  /** Substitute queue in order; mark the logged-in viewer with `isViewer`. */
   queue?: SlotPerson[];
-  viewerStatus?: ViewerSlotStatus;
   /** Manager view: capacity stepper + remove instead of sign-up actions. */
   manageable?: boolean;
   /** Fired by the state's main button (sign up / join queue / sign out / leave queue / remove). */
@@ -55,7 +60,6 @@ export const SlotCard = ({
   capacity,
   players,
   queue = NO_PEOPLE,
-  viewerStatus = "none",
   manageable = false,
   onAction,
   className,
@@ -63,8 +67,9 @@ export const SlotCard = ({
   const state = getSlotState({
     filled: players.length,
     capacity,
-    viewerStatus,
+    viewerStatus: getViewerStatus(players, queue),
   });
+  // 1-based; 0 means the viewer is not in the queue.
   const viewerQueuePosition = queue.findIndex((p) => p.isViewer) + 1;
 
   return (

@@ -246,12 +246,7 @@ export default function KitchenSinkPage() {
               />
             </Labeled>
             <Labeled label="mine">
-              <SlotCard
-                instrument="Drums"
-                capacity={1}
-                players={[me]}
-                viewerStatus="playing"
-              />
+              <SlotCard instrument="Drums" capacity={1} players={[me]} />
             </Labeled>
             <Labeled label="queued">
               <SlotCard
@@ -259,7 +254,6 @@ export default function KitchenSinkPage() {
                 capacity={1}
                 players={[jakub]}
                 queue={[me, tomas]}
-                viewerStatus="queued"
               />
             </Labeled>
             <Labeled label="manager">
@@ -284,18 +278,13 @@ export default function KitchenSinkPage() {
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             <SlotChip instrument="Guitar" />
             <SlotChip instrument="Guitar" player={tomas} />
-            <SlotChip
-              instrument="Guitar"
-              player={{ ...tomas, isViewer: true }}
-              viewerStatus="playing"
-            />
-            <SlotChip instrument="Guitar" player={tomas} queueLength={2} />
+            <SlotChip instrument="Guitar" player={me} />
             <SlotChip
               instrument="Guitar"
               player={tomas}
-              viewerStatus="queued"
-              viewerQueuePosition={1}
+              queue={[jakub, { id: "u3", name: "Eva M." }]}
             />
+            <SlotChip instrument="Guitar" player={tomas} queue={[me, jakub]} />
           </div>
         </Section>
 

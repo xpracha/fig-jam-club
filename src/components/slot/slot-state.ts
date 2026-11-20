@@ -33,3 +33,17 @@ export const getSlotState = (input: {
 /** "1/1 · full", "0/2 · open" */
 export const formatSlotCapacity = (filled: number, capacity: number): string =>
   `${filled}/${capacity} · ${filled >= capacity ? "full" : "open"}`;
+
+/** Where the viewer is in this slot, derived from the people lists. */
+export const getViewerStatus = (
+  players: SlotPerson[],
+  queue: SlotPerson[]
+): ViewerSlotStatus => {
+  if (players.some((p) => p.isViewer)) {
+    return "playing";
+  }
+  if (queue.some((p) => p.isViewer)) {
+    return "queued";
+  }
+  return "none";
+};

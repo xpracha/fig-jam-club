@@ -3,8 +3,10 @@ import { cn } from "cn";
 
 import { Badge } from "@/components/ui/badge";
 
-import { getSlotState } from "./slot-state";
-import type { SlotPerson, ViewerSlotStatus } from "./slot-state";
+import { getSlotState, getViewerStatus } from "./slot-state";
+import type { SlotPerson } from "./slot-state";
+
+const NO_PEOPLE: SlotPerson[] = [];
 
 const slotChipVariants = cva(
   "rounded-control edge flex h-10 min-w-0 items-center justify-between gap-3 px-3 text-sm",
@@ -22,12 +24,10 @@ const slotChipVariants = cva(
 
 interface SlotChipProps {
   instrument: string;
-  /** The player in a single-capacity slot (compact view). */
+  /** The player in a single-capacity slot; mark the viewer with `isViewer`. */
   player?: SlotPerson;
-  queueLength?: number;
-  /** 1-based position of the viewer in the queue, if queued. */
-  viewerQueuePosition?: number;
-  viewerStatus?: ViewerSlotStatus;
+  /** Substitute queue in order; mark the viewer with `isViewer`. */
+  queue?: SlotPerson[];
   onSignUp?: () => void;
   className?: string;
 }
@@ -36,19 +36,19 @@ interface SlotChipProps {
 export const SlotChip = ({
   instrument,
   player,
-  queueLength = 0,
-  viewerQueuePosition,
-  viewerStatus = "none",
+  queue = NO_PEOPLE,
   onSignUp,
   className,
 }: SlotChipProps) => {
   const state = getSlotState({
     filled: player ? 1 : 0,
     capacity: 1,
-    viewerStatus,
+    viewerStatus: getViewerStatus(player ? [player] : NO_PEOPLE, queue),
   });
-  const showViewerPosition =
-    state === "queued" && viewerQueuePosition !== undefined;
+  const queueLength = queue.length;
+  // 1-based; 0 means the viewer is not in the queue.
+  const viewerQueuePosition = queue.findIndex((p) => p.isViewer) + 1;
+  const showViewerPosition = viewerQueuePosition > 0;
 
   return (
     <div
