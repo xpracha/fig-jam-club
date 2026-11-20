@@ -42,7 +42,7 @@ export const SetlistRow = ({
 }: SetlistRowProps) => {
   const isMine = viewerInstrument !== undefined;
   const meta = [songKey && `Key ${songKey}`, bpm && `${bpm} BPM`].filter(
-    Boolean
+    (m): m is string => Boolean(m)
   );
 
   const content = (
@@ -71,7 +71,7 @@ export const SetlistRow = ({
         <span className="text-muted-foreground flex min-w-0 items-center gap-1.5 text-xs">
           <span className="truncate">{artist}</span>
           {meta.map((m) => (
-            <span key={m as string} className="shrink-0 font-mono uppercase">
+            <span key={m} className="shrink-0 font-mono uppercase">
               · {m}
             </span>
           ))}
