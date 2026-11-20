@@ -3,9 +3,8 @@ import { ChevronRight, Music } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 
+import type { Slot } from "@/components/slot/slot-state";
 import { Badge } from "@/components/ui/badge";
-
-const NO_NEEDS: string[] = [];
 
 interface SetlistRowProps {
   /** 1-based position on the setlist. */
@@ -15,12 +14,8 @@ interface SetlistRowProps {
   songKey?: string;
   bpm?: number;
   coverUrl?: string;
-  /** Instruments that still have free slots ("Needs: Drums"). */
-  needs?: string[];
-  /** Instrument the viewer plays on this song, if any. */
-  viewerInstrument?: string;
-  filled: number;
-  capacity: number;
+  /** The song's instrument slots; mark the viewer with `isViewer`. */
+  slots: Slot[];
   href?: string;
   className?: string;
 }
@@ -33,13 +28,18 @@ export const SetlistRow = ({
   songKey,
   bpm,
   coverUrl,
-  needs = NO_NEEDS,
-  viewerInstrument,
-  filled,
-  capacity,
+  slots,
   href,
   className,
 }: SetlistRowProps) => {
+  const filled = slots.reduce((sum, s) => sum + s.players.length, 0);
+  const capacity = slots.reduce((sum, s) => sum + s.capacity, 0);
+  const needs = slots
+    .filter((s) => s.players.length < s.capacity)
+    .map((s) => s.instrument);
+  const viewerInstrument = slots.find((s) =>
+    s.players.some((p) => p.isViewer)
+  )?.instrument;
   const isMine = viewerInstrument !== undefined;
   const meta = [songKey && `Key ${songKey}`, bpm && `${bpm} BPM`].filter(
     (m): m is string => Boolean(m)

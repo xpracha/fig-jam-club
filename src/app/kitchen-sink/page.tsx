@@ -6,6 +6,7 @@ import { SetlistRow } from "@/components/setlist-row";
 import { SiteHeader } from "@/components/site-header";
 import { SlotCard } from "@/components/slot/slot-card";
 import { SlotChip } from "@/components/slot/slot-chip";
+import type { Slot, SlotPerson } from "@/components/slot/slot-state";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -55,6 +56,18 @@ const BADGE_VARIANTS = [
 const jakub = { id: "u1", name: "Jakub V." };
 const tomas = { id: "u2", name: "Tomáš K." };
 const me = { id: "me", name: "Ninka", isViewer: true };
+const eva = { id: "u3", name: "Eva M." };
+const peter = { id: "u4", name: "Peter H." };
+const lucia = { id: "u5", name: "Lucia R." };
+
+// A song's lineup: Vocals, Guitar, Bass, Keys, Drums (one place each).
+const lineup = (bass: SlotPerson, drums?: SlotPerson): Slot[] => [
+  { instrument: "Vocals", capacity: 1, players: [eva] },
+  { instrument: "Guitar", capacity: 1, players: [tomas] },
+  { instrument: "Bass", capacity: 1, players: [bass] },
+  { instrument: "Keys", capacity: 1, players: [peter] },
+  { instrument: "Drums", capacity: 1, players: drums ? [drums] : [] },
+];
 
 export default function KitchenSinkPage() {
   // Dev-only design reference: a 404 in any production build.
@@ -206,9 +219,7 @@ export default function KitchenSinkPage() {
               artist="Blur"
               songKey="E"
               bpm={130}
-              needs={["Drums"]}
-              filled={4}
-              capacity={5}
+              slots={lineup(jakub)}
               href="#"
             />
             <SetlistRow
@@ -217,10 +228,7 @@ export default function KitchenSinkPage() {
               artist="Blur"
               songKey="E"
               bpm={130}
-              needs={["Drums"]}
-              viewerInstrument="Bass"
-              filled={4}
-              capacity={5}
+              slots={lineup(me)}
               href="#"
             />
             <SetlistRow
@@ -229,8 +237,7 @@ export default function KitchenSinkPage() {
               artist="Some Band With A Long Name"
               songKey="F#m"
               bpm={92}
-              filled={5}
-              capacity={5}
+              slots={lineup(jakub, lucia)}
             />
           </div>
         </Section>

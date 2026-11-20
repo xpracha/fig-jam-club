@@ -6,6 +6,13 @@ export interface SlotPerson {
   isViewer?: boolean;
 }
 
+/** One song × instrument slot: who plays and how many places it has. */
+export interface Slot {
+  instrument: string;
+  capacity: number;
+  players: SlotPerson[];
+}
+
 /** How the logged-in viewer relates to the slot. */
 export type ViewerSlotStatus = "none" | "playing" | "queued";
 
