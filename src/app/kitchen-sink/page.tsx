@@ -220,7 +220,7 @@ export default function KitchenSinkPage() {
               songKey="E"
               bpm={130}
               slots={lineup(jakub)}
-              href="#"
+              href="/sessions"
             />
             <SetlistRow
               position={2}
@@ -229,7 +229,7 @@ export default function KitchenSinkPage() {
               songKey="E"
               bpm={130}
               slots={lineup(me)}
-              href="#"
+              href="/sessions"
             />
             <SetlistRow
               position={7}

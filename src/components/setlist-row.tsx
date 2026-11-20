@@ -1,5 +1,6 @@
 import { cn } from "cn";
 import { ChevronRight, Music } from "lucide-react";
+import type { Route } from "next";
 import Image from "next/image";
 import Link from "next/link";
 
@@ -16,7 +17,7 @@ interface SetlistRowProps {
   coverUrl?: string;
   /** The song's instrument slots; mark the viewer with `isViewer`. */
   slots: Slot[];
-  href?: string;
+  href?: Route;
   className?: string;
 }
 

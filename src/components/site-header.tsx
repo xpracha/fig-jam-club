@@ -1,4 +1,5 @@
 import { cn } from "cn";
+import type { Route } from "next";
 import Link from "next/link";
 
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -11,7 +12,7 @@ interface HeaderUser {
 }
 
 interface NavItem {
-  href: string;
+  href: Route;
   label: string;
   visibleTo: (user?: HeaderUser) => boolean;
 }
