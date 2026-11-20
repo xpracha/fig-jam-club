@@ -19,6 +19,8 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
+/* This replaces Tailwind's default meaning of dark.
+   Without this line, `dark:` would follow the OS dark mode. */
 @custom-variant dark (&:is(.dark *));
 
 /* ---------------------------------------------------------------------------
