@@ -8,7 +8,10 @@ import {
 // Each font exposes a CSS variable; globals.css maps them to the
 // semantic --type-* tokens. Swap a font here, nothing else changes.
 
-const syne = Syne({ subsets: ["latin"], variable: "--font-syne" });
+const syne = Syne({
+  subsets: ["latin", "latin-ext"],
+  variable: "--font-syne",
+});
 
 const spaceGrotesk = Space_Grotesk({
   subsets: ["latin", "latin-ext"],
