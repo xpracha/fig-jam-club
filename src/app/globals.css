@@ -1,43 +1,210 @@
+/*
+ * FI-g Jam Club — design system entry point.
+ *
+ * Everything that defines how the app LOOKS lives in this file, in 4 layers:
+ *
+ *   1. Brand palette   (:root, --fig-*)        raw values copied from the Figma tokens
+ *   2. Semantic tokens (:root, no prefix)      what each value is FOR (primary, muted, border…)
+ *   3. Tailwind mapping (@theme inline)        turns semantic tokens into classes (bg-primary…)
+ *   4. Type styles + helpers (@utility)        type-heading-lg, edge, tactile…
+ *
+ * Components only ever use layer 3/4 classes. To restyle the app, edit layer 1 or 2.
+ *
+ * Naming rule: custom utilities must NOT start with `text-` / `border-`.
+ * `cn()` would treat e.g. `text-tag` as a text colour and silently drop
+ * `text-primary`. Hence `type-*` for typography and `edge` for border width.
+ */
+
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
+/* This replaces Tailwind's default meaning of dark.
+   Without this line, `dark:` would follow the OS dark mode. */
 @custom-variant dark (&:is(.dark *));
 
+/* ---------------------------------------------------------------------------
+ * 1. BRAND PALETTE — source: "Fig Jam Club Design Tokens" v1.2.0 (Figma)
+ * ------------------------------------------------------------------------- */
+:root {
+  --fig-midnight: #3c096c; /* brand.primary  */
+  --fig-berry: #e11d74; /* brand.punch    */
+  --fig-gold: #ffbe1a; /* brand.accent   */
+  --fig-lavender: #e8d7ff; /* brand.surface-tint */
+  --fig-cream: #fbf9f5; /* brand.canvas   */
+  --fig-ink: #0f0e17; /* brand.ink      */
+  --fig-white: #ffffff; /* brand.white    */
+
+  /* Extensions — needed for success/error states. */
+  --fig-green: #12855a;
+  --fig-red: #c81e3a;
+}
+
+/* ---------------------------------------------------------------------------
+ * 2. SEMANTIC TOKENS — the only layer components depend on.
+ *    Colour names follow shadcn conventions so shadcn components work as-is.
+ *    Every surface colour has a matching *-foreground for text on top of it.
+ * ------------------------------------------------------------------------- */
+:root {
+  /* Surfaces */
+  --background: var(--fig-cream);
+  --foreground: var(--fig-ink);
+  --card: var(--fig-white);
+  --card-foreground: var(--fig-ink);
+  --popover: var(--fig-white);
+  --popover-foreground: var(--fig-ink);
+  --muted: color-mix(in oklch, var(--fig-ink) 6%, var(--fig-cream));
+  --muted-foreground: color-mix(in oklch, var(--fig-ink) 62%, var(--fig-cream));
+
+  /* Brand roles */
+  --primary: var(--fig-midnight);
+  --primary-foreground: var(--fig-white);
+  --primary-soft: var(--fig-lavender); /* "it's you" highlights, tinted chips */
+  --primary-soft-foreground: var(--fig-midnight);
+  --secondary: var(--fig-lavender);
+  --secondary-foreground: var(--fig-midnight);
+  --accent: var(--fig-lavender); /* shadcn: hover background in menus */
+  --accent-foreground: var(--fig-midnight);
+
+  /* Call-to-action (gold): "Sign up", "Join session" */
+  --cta: var(--fig-gold);
+  --cta-foreground: var(--fig-ink);
+  --cta-soft: color-mix(in oklch, var(--fig-gold) 22%, var(--fig-white));
+  --cta-soft-foreground: var(--fig-ink);
+
+  /* Punch (berry): upvotes, "Needs: Drums" callouts */
+  --punch: var(--fig-berry);
+  --punch-foreground: var(--fig-white);
+  --punch-soft: color-mix(in oklch, var(--fig-berry) 14%, var(--fig-white));
+  --punch-soft-foreground: color-mix(
+    in oklch,
+    var(--fig-berry) 70%,
+    var(--fig-ink)
+  );
+
+  /* Status */
+  --success: var(--fig-green);
+  --success-foreground: var(--fig-white);
+  --success-soft: color-mix(in oklch, var(--fig-green) 14%, var(--fig-white));
+  --success-soft-foreground: color-mix(
+    in oklch,
+    var(--fig-green) 75%,
+    var(--fig-ink)
+  );
+  --destructive: var(--fig-red);
+  --destructive-foreground: var(--fig-white);
+  --destructive-soft: color-mix(in oklch, var(--fig-red) 12%, var(--fig-white));
+  --destructive-soft-foreground: var(--fig-red);
+
+  /* Lines & focus */
+  --border: var(--fig-ink);
+  --input: var(--fig-ink);
+  --ring: var(--fig-berry);
+  --border-w: 2px; /* border.width-standard */
+  --border-w-heavy: 3px; /* border.width-heavy */
+
+  /* Shape */
+  --radius: 12px; /* shadcn base radius = border.radius-card */
+  --control-radius: 8px; /* border.radius-badge — buttons, inputs, badges */
+  --card-radius: 12px; /* border.radius-card */
+
+  /* Elevation — neo-brutalist solid offset shadows */
+  --shadow-color: var(--fig-ink);
+  --elevation-sm: 2px 2px 0 0 var(--shadow-color);
+  --elevation-md: 4px 4px 0 0 var(--shadow-color);
+  --elevation-lg: 6px 6px 0 0 var(--shadow-color);
+  --elevation-pressed: 1px 1px 0 0 var(--shadow-color);
+  --press-offset: 2px; /* how far a "stompbox" button travels when pressed */
+
+  /* Typography — next/font sets --font-syne etc. on <html> (see app/fonts.ts) */
+  --type-display: var(--font-syne), sans-serif;
+  --type-heading: var(--font-space-grotesk), sans-serif;
+  --type-body: var(--font-plus-jakarta), sans-serif;
+  --type-mono: var(--font-jetbrains-mono), monospace;
+  --type-display-case: uppercase;
+  --type-tag-case: uppercase;
+
+  /* Charts / sidebar (shadcn expects them; derived from the palette) */
+  --chart-1: var(--fig-midnight);
+  --chart-2: var(--fig-berry);
+  --chart-3: var(--fig-gold);
+  --chart-4: var(--fig-green);
+  --chart-5: var(--fig-lavender);
+  --sidebar: var(--fig-cream);
+  --sidebar-foreground: var(--fig-ink);
+  --sidebar-primary: var(--fig-midnight);
+  --sidebar-primary-foreground: var(--fig-white);
+  --sidebar-accent: var(--fig-lavender);
+  --sidebar-accent-foreground: var(--fig-midnight);
+  --sidebar-border: var(--fig-ink);
+  --sidebar-ring: var(--fig-berry);
+}
+
+/* ---------------------------------------------------------------------------
+ * 3. TAILWIND MAPPING — `inline` makes classes reference the semantic var
+ *    directly, so overriding a semantic token in any scope just works.
+ *    You rarely need to touch this block (only when adding a NEW token).
+ * ------------------------------------------------------------------------- */
 @theme inline {
-  --font-heading: var(--font-sans);
-  --font-sans: var(--font-geist-sans);
-  --color-sidebar-ring: var(--sidebar-ring);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar: var(--sidebar);
-  --color-chart-5: var(--chart-5);
-  --color-chart-4: var(--chart-4);
-  --color-chart-3: var(--chart-3);
-  --color-chart-2: var(--chart-2);
-  --color-chart-1: var(--chart-1);
-  --color-ring: var(--ring);
-  --color-input: var(--input);
-  --color-border: var(--border);
-  --color-destructive: var(--destructive);
-  --color-accent-foreground: var(--accent-foreground);
-  --color-accent: var(--accent);
-  --color-muted-foreground: var(--muted-foreground);
-  --color-muted: var(--muted);
-  --color-secondary-foreground: var(--secondary-foreground);
-  --color-secondary: var(--secondary);
-  --color-primary-foreground: var(--primary-foreground);
-  --color-primary: var(--primary);
-  --color-popover-foreground: var(--popover-foreground);
-  --color-popover: var(--popover);
-  --color-card-foreground: var(--card-foreground);
-  --color-card: var(--card);
-  --color-foreground: var(--foreground);
+  /* Fonts → font-display, font-heading, font-sans, font-mono */
+  --font-display: var(--type-display);
+  --font-heading: var(--type-heading);
+  --font-sans: var(--type-body);
+  --font-mono: var(--type-mono);
+
+  /* Colours → bg-*, text-*, border-*, ring-* … */
   --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-soft: var(--primary-soft);
+  --color-primary-soft-foreground: var(--primary-soft-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-cta: var(--cta);
+  --color-cta-foreground: var(--cta-foreground);
+  --color-cta-soft: var(--cta-soft);
+  --color-cta-soft-foreground: var(--cta-soft-foreground);
+  --color-punch: var(--punch);
+  --color-punch-foreground: var(--punch-foreground);
+  --color-punch-soft: var(--punch-soft);
+  --color-punch-soft-foreground: var(--punch-soft-foreground);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-success-soft: var(--success-soft);
+  --color-success-soft-foreground: var(--success-soft-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-destructive-soft: var(--destructive-soft);
+  --color-destructive-soft-foreground: var(--destructive-soft-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  /* Radius → rounded-control, rounded-card (+ shadcn's rounded-sm…4xl scale) */
+  --radius-control: var(--control-radius);
+  --radius-card: var(--card-radius);
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
@@ -45,75 +212,120 @@
   --radius-2xl: calc(var(--radius) * 1.8);
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
+
+  /* Shadows → shadow-elevation-sm/md/lg, shadow-elevation-pressed */
+  --shadow-elevation-sm: var(--elevation-sm);
+  --shadow-elevation-md: var(--elevation-md);
+  --shadow-elevation-lg: var(--elevation-lg);
+  --shadow-elevation-pressed: var(--elevation-pressed);
 }
 
-:root {
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
+/* ---------------------------------------------------------------------------
+ * 4. TYPE STYLES & HELPERS — one class per Figma text style.
+ * ------------------------------------------------------------------------- */
+
+/* display-hero / display-hero-mobile */
+@utility type-display {
+  font-family: var(--type-display);
+  font-size: 42px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  text-transform: var(--type-display-case);
+  @variant md {
+    font-size: 64px;
+    line-height: 0.95;
+    letter-spacing: -0.03em;
+  }
 }
 
-.dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+@utility type-heading-xl {
+  font-family: var(--type-heading);
+  font-size: 36px;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+
+@utility type-heading-lg {
+  font-family: var(--type-heading);
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+
+@utility type-heading-md {
+  font-family: var(--type-heading);
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+/* Not in Figma: compact heading for list rows and slot cards. */
+@utility type-heading-sm {
+  font-family: var(--type-heading);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+@utility type-body {
+  font-family: var(--type-body);
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 1.6;
+}
+
+@utility type-body-sm {
+  font-family: var(--type-body);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+/* telemetry-mono: BPM, keys, times, capacities */
+@utility type-mono {
+  font-family: var(--type-mono);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+/* tag-badge: badges, stickers, instrument tags */
+@utility type-tag {
+  font-family: var(--type-heading);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: 0.04em;
+  text-transform: var(--type-tag-case);
+}
+
+/* Theme-controlled border width. Combine with border-border / border-dashed. */
+@utility edge {
+  border-width: var(--border-w);
+}
+@utility edge-heavy {
+  border-width: var(--border-w-heavy);
+}
+
+/* "Stompbox" press effect for tactile controls (pair with a shadow-elevation-*). */
+@utility tactile {
+  transition:
+    translate 80ms ease-out,
+    box-shadow 80ms ease-out,
+    background-color 120ms ease-out;
+  &:active:not(:disabled) {
+    translate: var(--press-offset) var(--press-offset);
+    box-shadow: var(--elevation-pressed);
+  }
+}
+
+@utility focus-ring {
+  @apply focus-visible:ring-ring/50 outline-none focus-visible:ring-3;
 }
 
 @layer base {
@@ -121,9 +333,10 @@
     @apply border-border outline-ring/50;
   }
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background text-foreground type-body;
   }
-  html {
-    @apply font-sans;
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
   }
 }
