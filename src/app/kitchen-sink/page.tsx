@@ -3,7 +3,11 @@ import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 
 import { SetlistRow } from "@/components/setlist-row";
-import { SiteHeader } from "@/components/site-header";
+import { AuthButtons } from "@/components/site-header/auth-buttons";
+import { MainNavigation } from "@/components/site-header/main-navigation";
+import { getAppNav, PUBLIC_NAV } from "@/components/site-header/nav-items";
+import { SiteHeader } from "@/components/site-header/site-header";
+import { UserMenu } from "@/components/site-header/user-menu";
 import { SlotCard } from "@/components/slot/slot-card";
 import { SlotChip } from "@/components/slot/slot-chip";
 import type { Slot, SlotPerson } from "@/components/slot/slot-state";
@@ -329,28 +333,46 @@ export default function KitchenSinkPage() {
           Site header
         </h2>
         <Labeled
-          label="member"
+          label="anonymous (any page)"
           className="[&>span]:mx-auto [&>span]:w-full [&>span]:max-w-6xl [&>span]:px-4 sm:[&>span]:px-6"
         >
           <SiteHeader
-            currentPath="/sessions"
-            user={{ name: "Ninka", role: "member" }}
+            nav={<MainNavigation items={PUBLIC_NAV} />}
+            actions={<AuthButtons />}
           />
         </Labeled>
         <Labeled
-          label="anonymous"
-          className="[&>span]:mx-auto [&>span]:w-full [&>span]:max-w-6xl [&>span]:px-4 sm:[&>span]:px-6"
-        >
-          <SiteHeader currentPath="/sessions" />
-        </Labeled>
-        <Labeled
-          label="admin"
+          label="signed in · guest"
           className="[&>span]:mx-auto [&>span]:w-full [&>span]:max-w-6xl [&>span]:px-4 sm:[&>span]:px-6"
         >
           <SiteHeader
-            currentPath="/songs"
-            user={{ name: "Ninka", role: "admin" }}
+            nav={<MainNavigation items={getAppNav("guest")} />}
+            actions={<UserMenu user={{ name: "Ninka" }} />}
           />
+        </Labeled>
+        <Labeled
+          label="signed in · member"
+          className="[&>span]:mx-auto [&>span]:w-full [&>span]:max-w-6xl [&>span]:px-4 sm:[&>span]:px-6"
+        >
+          <SiteHeader
+            nav={<MainNavigation items={getAppNav("member")} />}
+            actions={<UserMenu user={{ name: "Ninka" }} />}
+          />
+        </Labeled>
+        <Labeled
+          label="signed in · admin"
+          className="[&>span]:mx-auto [&>span]:w-full [&>span]:max-w-6xl [&>span]:px-4 sm:[&>span]:px-6"
+        >
+          <SiteHeader
+            nav={<MainNavigation items={getAppNav("admin")} />}
+            actions={<UserMenu user={{ name: "Ninka" }} />}
+          />
+        </Labeled>
+        <Labeled
+          label="auth (login / sign up)"
+          className="[&>span]:mx-auto [&>span]:w-full [&>span]:max-w-6xl [&>span]:px-4 sm:[&>span]:px-6"
+        >
+          <SiteHeader />
         </Labeled>
       </section>
     </>

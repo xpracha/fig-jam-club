@@ -1,6 +1,22 @@
 // Queries and business logic for the users module. Server-only: never import this from a client component.
 import "server-only";
 import type { UpdateProfileInput } from "./schemas";
+import type { CurrentUser } from "./types";
+
+// Mock until auth is implemented. Change `role` to "guest", "member" or
+// "manager" to see how the header changes.
+const MOCK_USER: CurrentUser = { id: "mock", name: "Demo", role: "admin" };
+
+/**
+ * The signed-in user, or undefined for an anonymous visitor.
+ * Not implemented yet: read the session with Better Auth, e.g.
+ *   const session = await auth.api.getSession({ headers: await headers() });
+ * Every layout calls this, so only this function changes once auth exists.
+ */
+export const getCurrentUser = async (): Promise<CurrentUser | undefined> => {
+  await Promise.resolve();
+  return MOCK_USER;
+};
 
 export interface UserProfile {
   id: string;
