@@ -87,7 +87,7 @@ export const SlotChip = ({
         <button
           type="button"
           onClick={onSignUp}
-          className="font-heading text-primary focus-visible:ring-ring/50 shrink-0 rounded-sm font-bold hover:underline focus-visible:ring-3 focus-visible:outline-none"
+          className="font-heading text-primary focus-ring shrink-0 rounded-sm font-bold hover:underline"
         >
           + Sign up
         </button>

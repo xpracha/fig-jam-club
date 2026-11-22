@@ -99,8 +99,7 @@ export const SetlistRow = ({
   const rowClass = cn(
     "rounded-card edge grid grid-cols-[auto_auto_minmax(0,1fr)] items-center gap-x-3 gap-y-2 p-3 sm:grid-cols-[auto_auto_minmax(0,1fr)_auto]",
     isMine ? "border-primary bg-primary-soft" : "border-border bg-card",
-    href &&
-      "shadow-elevation-sm tactile hover:shadow-elevation-md focus-visible:ring-ring/50 outline-none focus-visible:ring-3",
+    href && "shadow-elevation-sm tactile hover:shadow-elevation-md focus-ring",
     className
   );
 

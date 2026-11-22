@@ -5,7 +5,7 @@ import type { VariantProps } from "class-variance-authority";
 import { cn } from "cn";
 
 const badgeVariants = cva(
-  "group/badge rounded-control type-tag focus-visible:ring-ring/50 inline-flex w-fit shrink-0 items-center justify-center gap-1 overflow-hidden px-2 py-1 whitespace-nowrap focus-visible:ring-3 [&>svg]:pointer-events-none [&>svg]:size-3!",
+  "group/badge rounded-control type-tag focus-ring inline-flex w-fit shrink-0 items-center justify-center gap-1 overflow-hidden px-2 py-1 whitespace-nowrap [&>svg]:pointer-events-none [&>svg]:size-3!",
   {
     variants: {
       variant: {
