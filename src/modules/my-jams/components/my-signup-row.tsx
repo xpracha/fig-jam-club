@@ -1,0 +1,47 @@
+import { SongCover } from "@/components/song-cover";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+
+import type { MySignup } from "../types";
+
+interface MySignupRowProps {
+  signup: MySignup;
+  /** Sign out of the slot, or leave the substitute queue. */
+  onLeave: () => void;
+}
+
+export const MySignupRow = ({ signup, onLeave }: MySignupRowProps) => {
+  const queued = signup.queuePosition !== undefined;
+  const action = queued ? "Leave queue" : "Sign out";
+
+  return (
+    <li className="rounded-control bg-muted flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2.5">
+      <SongCover coverUrl={signup.coverUrl} size="sm" />
+
+      <div className="flex min-w-32 flex-1 flex-col">
+        <span className="type-heading-sm truncate">{signup.songTitle}</span>
+        <span className="text-muted-foreground truncate text-xs">
+          {signup.artist}
+        </span>
+      </div>
+
+      <div className="ml-auto flex items-center gap-2">
+        {queued ? (
+          <Badge variant="cta" raised>
+            {signup.instrument} · Substitute #{signup.queuePosition}
+          </Badge>
+        ) : (
+          <Badge raised>{signup.instrument}</Badge>
+        )}
+        <Button
+          variant={queued ? "outline" : "destructive"}
+          size="sm"
+          onClick={onLeave}
+          aria-label={`${action}: ${signup.songTitle} (${signup.instrument})`}
+        >
+          {action}
+        </Button>
+      </div>
+    </li>
+  );
+};

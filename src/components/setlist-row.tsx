@@ -1,10 +1,10 @@
 import { cn } from "cn";
-import { ChevronRight, Music } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import type { Route } from "next";
-import Image from "next/image";
 import Link from "next/link";
 
 import type { Slot } from "@/components/slot/slot-state";
+import { SongCover } from "@/components/song-cover";
 import { Badge } from "@/components/ui/badge";
 
 interface SetlistRowProps {
@@ -52,20 +52,7 @@ export const SetlistRow = ({
         {String(position).padStart(2, "0")}
       </span>
 
-      <span className="rounded-control edge border-border bg-success text-success-foreground relative flex size-11 shrink-0 items-center justify-center overflow-hidden">
-        {coverUrl ? (
-          <Image
-            src={coverUrl}
-            alt=""
-            fill
-            sizes="44px"
-            unoptimized
-            className="object-cover"
-          />
-        ) : (
-          <Music className="size-5" aria-hidden />
-        )}
-      </span>
+      <SongCover coverUrl={coverUrl} />
 
       <span className="flex min-w-0 flex-col">
         <span className="type-heading-sm truncate">{title}</span>
