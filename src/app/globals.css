@@ -324,6 +324,19 @@
   }
 }
 
+/* Dark brand surface (landing header). Re-maps the surface tokens in this
+   scope, so everything inside (nav links, ghost buttons) reads light-on-dark. */
+@utility surface-inverted {
+  --background: var(--fig-midnight);
+  --foreground: var(--fig-white);
+  --muted: color-mix(in oklch, var(--fig-white) 12%, var(--fig-midnight));
+  --muted-foreground: color-mix(
+    in oklch,
+    var(--fig-white) 78%,
+    var(--fig-midnight)
+  );
+}
+
 @utility focus-ring {
   @apply focus-visible:ring-ring/50 outline-none focus-visible:ring-3;
 }

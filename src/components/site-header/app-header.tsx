@@ -9,6 +9,7 @@ import { UserMenu } from "./user-menu";
 interface AppHeaderProps {
   /** Signed-in user; undefined = anonymous visitor. */
   user: CurrentUser | undefined;
+  tone?: "default" | "inverted";
 }
 
 /**
@@ -16,14 +17,16 @@ interface AppHeaderProps {
  * route group the page is in: a signed-in user keeps the same navigation on
  * public pages too (e.g. /sessions), so it never changes under them.
  */
-export const AppHeader = ({ user }: AppHeaderProps) =>
+export const AppHeader = ({ user, tone }: AppHeaderProps) =>
   user ? (
     <SiteHeader
+      tone={tone}
       nav={<MainNavigation items={getAppNav(user.role)} />}
       actions={<UserMenu user={user} />}
     />
   ) : (
     <SiteHeader
+      tone={tone}
       nav={<MainNavigation items={PUBLIC_NAV} />}
       actions={<AuthButtons />}
     />
