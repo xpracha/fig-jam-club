@@ -1,5 +1,7 @@
 // Queries and business logic for the users module. Server-only: never import this from a client component.
 import "server-only";
+import { cache } from "react";
+
 import type { UpdateProfileInput } from "./schemas";
 import type { CurrentUser } from "./types";
 
@@ -13,10 +15,13 @@ const MOCK_USER: CurrentUser = { id: "mock", name: "Demo", role: "admin" };
  *   const session = await auth.api.getSession({ headers: await headers() });
  * Every layout calls this, so only this function changes once auth exists.
  */
-export const getCurrentUser = async (): Promise<CurrentUser | undefined> => {
-  await Promise.resolve();
-  return MOCK_USER;
-};
+// cache(): the header reads it in several slots, but it runs once per request.
+export const getCurrentUser = cache(
+  async (): Promise<CurrentUser | undefined> => {
+    await Promise.resolve();
+    return MOCK_USER;
+  }
+);
 
 export interface UserProfile {
   id: string;
