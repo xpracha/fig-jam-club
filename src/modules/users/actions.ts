@@ -3,10 +3,16 @@
 // Server actions for the users module. Each one is a public endpoint:
 // validate the input and check the session before doing anything.
 
-import { updateProfileSchema } from "./schemas";
-import { updateUserProfile } from "./server";
+import { revalidatePath } from "next/cache";
 
-export type ActionResult = { ok: true } | { ok: false; error: string };
+import type { ActionResult } from "@/lib/action-result";
+import { listActiveInstruments } from "@/modules/instruments/server";
+
+import { updateProfileSchema } from "./schemas";
+import { getCurrentUser, updateUserProfile } from "./server";
+
+// Other modules (songs) still import it from here.
+export type { ActionResult } from "@/lib/action-result";
 
 export const updateProfileAction = async (
   input: unknown
@@ -15,12 +21,17 @@ export const updateProfileAction = async (
   if (!parsed.success) {
     return { ok: false, error: "Invalid input" };
   }
+  const user = await getCurrentUser();
+  if (!user) {
+    return { ok: false, error: "Unauthorized" };
+  }
+  const active = await listActiveInstruments();
+  const activeIds = new Set(active.map((i) => i.id));
+  if (!parsed.data.instrumentIds.every((id) => activeIds.has(id))) {
+    return { ok: false, error: "Pick instruments from the list" };
+  }
 
-  // Not implemented yet: read the signed-in user from the session, e.g.
-  //   const session = await auth.api.getSession({ headers: await headers() });
-  //   if (!session) return { ok: false, error: "Unauthorized" };
-  const userId = "";
-
-  await updateUserProfile(userId, parsed.data);
+  await updateUserProfile(user.id, parsed.data);
+  revalidatePath("/profile");
   return { ok: true };
 };
