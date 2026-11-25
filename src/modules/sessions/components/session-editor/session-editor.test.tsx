@@ -1,0 +1,159 @@
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it } from "vitest";
+
+import {
+  MOCK_AGENDA,
+  MOCK_EDITABLE_SESSIONS,
+  MOCK_INSTRUMENTS,
+} from "../../editor-mock";
+import type { EditableSession } from "../../types";
+import { SessionEditor } from "./session-editor";
+
+const [DRAFT, PUBLISHED] = MOCK_EDITABLE_SESSIONS as [
+  EditableSession,
+  EditableSession,
+];
+
+const renderEditor = (session: EditableSession = DRAFT) => {
+  const user = userEvent.setup();
+  render(
+    <SessionEditor
+      session={session}
+      instruments={MOCK_INSTRUMENTS.filter((i) => i.active)}
+      agenda={MOCK_AGENDA}
+    />
+  );
+  return user;
+};
+
+const setlistTitles = () =>
+  within(screen.getByRole("list", { name: "Setlist" }))
+    .getAllByRole("listitem")
+    .map((li) => li.querySelector(".type-heading-sm")?.textContent);
+
+describe("SessionEditor", () => {
+  it("shows the session with draft actions", () => {
+    renderEditor();
+
+    expect(screen.getByLabelText("Title")).toHaveValue("Funk & Soul Jam");
+    expect(screen.getByLabelText("Listener capacity")).toHaveValue(40);
+    expect(screen.getByText("Draft · visible to managers only")).toBeVisible();
+    expect(screen.getByRole("button", { name: "Delete draft" })).toBeEnabled();
+    expect(
+      screen.getByRole("button", { name: "Publish session" })
+    ).toBeEnabled();
+    expect(
+      screen.queryByRole("button", { name: "Finish session" })
+    ).not.toBeInTheDocument();
+    expect(setlistTitles()).toEqual([
+      "Superstition",
+      "September",
+      "Ain't No Sunshine",
+    ]);
+  });
+
+  it("adds, reorders and removes setlist songs", async () => {
+    const user = renderEditor();
+
+    // Superstition is already on the setlist, Le Freak is not.
+    expect(
+      screen.queryByRole("button", {
+        name: "Add Superstition by Stevie Wonder",
+      })
+    ).not.toBeInTheDocument();
+    await user.click(
+      screen.getByRole("button", { name: "Add Le Freak by Chic" })
+    );
+    expect(setlistTitles()).toHaveLength(4);
+    expect(setlistTitles().at(-1)).toBe("Le Freak");
+
+    await user.click(screen.getByRole("button", { name: "Move Le Freak up" }));
+    expect(setlistTitles()).toEqual([
+      "Superstition",
+      "September",
+      "Le Freak",
+      "Ain't No Sunshine",
+    ]);
+
+    await user.click(screen.getByRole("button", { name: "Remove September" }));
+    expect(setlistTitles()).toEqual([
+      "Superstition",
+      "Le Freak",
+      "Ain't No Sunshine",
+    ]);
+  });
+
+  it("adds a song found on Deezer and one entered manually", async () => {
+    const user = renderEditor();
+
+    await user.click(screen.getByRole("tab", { name: "Search Deezer" }));
+    await user.type(
+      screen.getByRole("searchbox", { name: "Search Deezer" }),
+      "get lucky"
+    );
+    await user.click(
+      screen.getByRole("button", { name: "Add Get Lucky by Daft Punk" })
+    );
+
+    await user.click(screen.getByRole("tab", { name: "Add manually" }));
+    await user.click(screen.getByRole("button", { name: "Add to setlist" }));
+    expect(screen.getByText("Title is required")).toBeVisible();
+
+    await user.type(screen.getByLabelText("Song title"), "Our Own Jam");
+    await user.type(screen.getByLabelText("Artist"), "FI-g House Band");
+    await user.click(screen.getByRole("button", { name: "Add to setlist" }));
+
+    expect(setlistTitles().slice(-2)).toEqual(["Get Lucky", "Our Own Jam"]);
+  });
+
+  it("does not publish an invalid session", async () => {
+    const user = renderEditor();
+
+    await user.clear(screen.getByLabelText("Title"));
+    await user.click(screen.getByRole("button", { name: "Publish session" }));
+
+    expect(await screen.findByText("Title is required")).toBeVisible();
+    expect(screen.getByLabelText("Title")).toHaveAttribute(
+      "aria-invalid",
+      "true"
+    );
+    expect(screen.getByText("Draft · visible to managers only")).toBeVisible();
+  });
+
+  it("publishes a valid draft and offers the next transitions", async () => {
+    const user = renderEditor();
+
+    await user.click(screen.getByRole("button", { name: "Publish session" }));
+
+    expect(await screen.findByText("Published · sign-ups open")).toBeVisible();
+    expect(
+      screen.getByRole("button", { name: "Close sign-ups" })
+    ).toBeEnabled();
+    expect(
+      screen.getByRole("button", { name: "Cancel session" })
+    ).toBeEnabled();
+  });
+
+  it("locks the editor once the session is finished", async () => {
+    const user = renderEditor(PUBLISHED);
+
+    await user.click(screen.getByRole("button", { name: "Close sign-ups" }));
+    expect(
+      screen.getByRole("button", { name: "Reopen sign-ups" })
+    ).toBeEnabled();
+
+    // The mocked session started in October, so it can be finished.
+    await user.click(screen.getByRole("button", { name: "Finish session" }));
+
+    expect(screen.getByText("Finished")).toBeVisible();
+    expect(screen.getByText(/can no longer be edited/u)).toBeVisible();
+    expect(screen.getByLabelText("Title")).toBeDisabled();
+    expect(
+      screen.queryByRole("button", { name: "Save" })
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Remove Wonderwall" })
+    ).toBeDisabled();
+  });
+});
