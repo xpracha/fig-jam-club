@@ -3,7 +3,11 @@ import "server-only";
 import { cache } from "react";
 
 import { MOCK_USERS } from "./mock";
-import type { UpdateProfileInput } from "./schemas";
+import type {
+  ReviewUserInput,
+  SetUserRoleInput,
+  UpdateProfileInput,
+} from "./schemas";
 import type { CurrentUser, UserRecord } from "./types";
 
 // Mock until auth is implemented. Change `role` to "guest", "member" or
@@ -31,6 +35,11 @@ export const getUserProfile = async (
   return MOCK_USERS.find((u) => u.id === userId);
 };
 
+export const listUsers = async (): Promise<UserRecord[]> => {
+  await Promise.resolve();
+  return MOCK_USERS;
+};
+
 export const updateUserProfile = async (
   userId: string,
   input: UpdateProfileInput
@@ -39,5 +48,27 @@ export const updateUserProfile = async (
   const user = MOCK_USERS.find((u) => u.id === userId);
   if (user) {
     Object.assign(user, input);
+  }
+};
+
+export const reviewUser = async ({
+  userId,
+  decision,
+}: ReviewUserInput): Promise<void> => {
+  await Promise.resolve();
+  const user = MOCK_USERS.find((u) => u.id === userId);
+  if (user) {
+    user.status = decision === "approve" ? "APPROVED" : "REJECTED";
+  }
+};
+
+export const setUserRole = async ({
+  userId,
+  role,
+}: SetUserRoleInput): Promise<void> => {
+  await Promise.resolve();
+  const user = MOCK_USERS.find((u) => u.id === userId);
+  if (user) {
+    user.role = role;
   }
 };

@@ -9,6 +9,9 @@ export const ROLE_LABELS: Record<Role, string> = {
   admin: "Admin",
 };
 
+export const ASSIGNABLE_ROLES = ["member", "manager", "admin"] as const;
+export type AssignableRole = (typeof ASSIGNABLE_ROLES)[number];
+
 export type AccountStatus = "PENDING" | "APPROVED" | "REJECTED" | "BLOCKED";
 
 /** A user as stored (ERD USER + their MEMBER_INSTRUMENT ids). */

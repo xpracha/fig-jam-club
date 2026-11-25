@@ -1,6 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { updateProfileAction } from "./actions";
+import {
+  reviewUserAction,
+  setUserRoleAction,
+  updateProfileAction,
+} from "./actions";
 import { MOCK_USERS } from "./mock";
 import { getCurrentUser } from "./server";
 import type * as UsersServer from "./server";
@@ -14,6 +18,7 @@ vi.mock("./server", async (importOriginal) => ({
 }));
 
 const DEMO: CurrentUser = { id: "mock", name: "Demo", role: "admin" };
+const MEMBER: CurrentUser = { id: "user-lucie", name: "Lucie", role: "member" };
 
 const loggedInAs = (user: CurrentUser | undefined) =>
   vi.mocked(getCurrentUser).mockResolvedValue(user);
@@ -31,7 +36,8 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-const demo = () => MOCK_USERS.find((u) => u.id === DEMO.id) as UserRecord;
+const byId = (id: string) => MOCK_USERS.find((u) => u.id === id) as UserRecord;
+const demo = () => byId(DEMO.id);
 
 const profile = {
   name: "Demo Renamed",
@@ -73,6 +79,59 @@ describe("updateProfileAction", () => {
         ...profile,
         instrumentIds: ["guitar", "guitar"],
       })
+    ).toEqual({ ok: false, error: "Invalid input" });
+  });
+});
+
+describe("reviewUserAction", () => {
+  it("approves a pending registration", async () => {
+    expect(
+      await reviewUserAction({ userId: "user-petra", decision: "approve" })
+    ).toEqual({ ok: true });
+    expect(byId("user-petra").status).toBe("APPROVED");
+  });
+
+  it("is admin-only", async () => {
+    loggedInAs(MEMBER);
+    expect(
+      await reviewUserAction({ userId: "user-petra", decision: "approve" })
+    ).toEqual({ ok: false, error: "Unauthorized" });
+    expect(byId("user-petra").status).toBe("PENDING");
+  });
+
+  it("refuses users who are not pending", async () => {
+    expect(
+      await reviewUserAction({ userId: "user-lucie", decision: "reject" })
+    ).toMatchObject({ ok: false });
+    expect(byId("user-lucie").status).toBe("APPROVED");
+  });
+});
+
+describe("setUserRoleAction", () => {
+  it("changes another user's role", async () => {
+    expect(
+      await setUserRoleAction({ userId: "user-lucie", role: "manager" })
+    ).toEqual({ ok: true });
+    expect(byId("user-lucie").role).toBe("manager");
+  });
+
+  it("is admin-only", async () => {
+    loggedInAs(MEMBER);
+    expect(
+      await setUserRoleAction({ userId: "user-jakub", role: "admin" })
+    ).toEqual({ ok: false, error: "Unauthorized" });
+  });
+
+  it("does not let admins change their own role", async () => {
+    expect(
+      await setUserRoleAction({ userId: DEMO.id, role: "member" })
+    ).toEqual({ ok: false, error: "You can't change your own role" });
+    expect(demo().role).toBe("admin");
+  });
+
+  it("does not assign the guest role", async () => {
+    expect(
+      await setUserRoleAction({ userId: "user-lucie", role: "guest" })
     ).toEqual({ ok: false, error: "Invalid input" });
   });
 });
