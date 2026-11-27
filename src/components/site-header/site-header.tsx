@@ -8,6 +8,8 @@ interface SiteHeaderProps {
   nav?: ReactNode;
   /** Right-hand side, e.g. <UserMenu />, <AuthButtons /> or a Dashboard button. */
   actions?: ReactNode;
+  /** "inverted" = light text on the brand colour (landing hero). */
+  tone?: "default" | "inverted";
   className?: string;
 }
 
@@ -16,10 +18,17 @@ interface SiteHeaderProps {
  * right. It knows nothing about users or roles; each route-group layout
  * decides WHAT goes into `nav` and `actions`.
  */
-export const SiteHeader = ({ nav, actions, className }: SiteHeaderProps) => (
+export const SiteHeader = ({
+  nav,
+  actions,
+  tone = "default",
+  className,
+}: SiteHeaderProps) => (
   <header
     className={cn(
-      "border-border bg-background flex flex-wrap items-center gap-x-8 gap-y-3 border-b-(length:--border-w) px-4 py-4 sm:flex-nowrap sm:px-6",
+      "border-border bg-background text-foreground flex flex-wrap items-center gap-x-8 gap-y-3 border-b-(length:--border-w) px-4 py-4 sm:flex-nowrap sm:px-6",
+      // Re-maps the colour tokens, so nav links and buttons adapt on their own.
+      tone === "inverted" && "surface-inverted",
       className
     )}
   >

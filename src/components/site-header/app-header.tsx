@@ -35,8 +35,14 @@ const PublicActions = async () => {
   );
 };
 
-export const PublicHeader = () => (
+interface PublicHeaderProps {
+  /** "inverted" = light text on the brand colour (landing hero). */
+  tone?: "default" | "inverted";
+}
+
+export const PublicHeader = ({ tone }: PublicHeaderProps) => (
   <SiteHeader
+    tone={tone}
     nav={<MainNavigation items={PUBLIC_NAV} />}
     actions={
       <Suspense>
