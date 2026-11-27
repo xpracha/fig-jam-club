@@ -5,7 +5,6 @@ interface MainNavigationProps {
   items: NavItem[];
 }
 
-// Server Component: only each NavLink inside runs on the client.
 export const MainNavigation = ({ items }: MainNavigationProps) => (
   <nav aria-label="Main">
     <ul className="flex gap-1">
