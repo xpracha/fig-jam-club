@@ -1,18 +1,11 @@
 import type { ReactNode } from "react";
 
 import { SiteFooter } from "@/components/site-footer";
-import { AppHeader } from "@/components/site-header/app-header";
-import { getCurrentUser } from "@/modules/users/server";
+import { PublicHeader } from "@/components/site-header/app-header";
 
 // Layout for the landing page (/) only: like (public), but the header sits on
 // the brand colour so it blends into the hero below it.
-export default async function LandingLayout({
-  children,
-}: {
-  children: ReactNode;
-}) {
-  const user = await getCurrentUser();
-
+export default function LandingLayout({ children }: { children: ReactNode }) {
   return (
     <div className="flex min-h-svh flex-col">
       <a
@@ -21,7 +14,7 @@ export default async function LandingLayout({
       >
         Skip to content
       </a>
-      <AppHeader user={user} tone="inverted" />
+      <PublicHeader tone="inverted" />
       {children}
       <SiteFooter />
     </div>
