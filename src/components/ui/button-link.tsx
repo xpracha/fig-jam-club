@@ -12,12 +12,13 @@ import { buttonVariants } from "./button";
  * <ButtonLink> for going to another page. Base UI's Button rendered as a
  * link would get role="button", so screen readers would call it a button.
  */
-const ButtonLink = ({
+const ButtonLink = <RouteType,>({
   className,
   variant = "default",
   size = "default",
   ...props
-}: ComponentProps<typeof Link> & VariantProps<typeof buttonVariants>) => (
+}: ComponentProps<typeof Link<RouteType>> &
+  VariantProps<typeof buttonVariants>) => (
   <Link
     data-slot="button-link"
     className={cn(buttonVariants({ variant, size }), className)}

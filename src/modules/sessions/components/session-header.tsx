@@ -10,9 +10,10 @@ import {
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
 
-import type { JamSessionDetail, JamSessionStatus } from "../types";
+import { formatSessionDateTime } from "../format";
+import type { SessionDetail, SessionStatus } from "../types";
 
-const statusLabels: Record<JamSessionStatus, string> = {
+const statusLabels: Record<SessionStatus, string> = {
   DRAFT: "Draft",
   SIGNUPS_OPEN: "Published · sign-ups open",
   SIGNUPS_CLOSED: "Sign-ups closed",
@@ -20,22 +21,8 @@ const statusLabels: Record<JamSessionStatus, string> = {
   CANCELLED: "Cancelled",
 };
 
-const dateFormat = new Intl.DateTimeFormat("en-US", {
-  weekday: "short",
-  month: "short",
-  day: "numeric",
-  year: "numeric",
-  timeZone: "Europe/Prague",
-});
-
-const timeFormat = new Intl.DateTimeFormat("en-GB", {
-  hour: "2-digit",
-  minute: "2-digit",
-  timeZone: "Europe/Prague",
-});
-
 interface SessionHeaderProps {
-  session: JamSessionDetail;
+  session: SessionDetail;
 }
 
 // SessionHeader — breadcrumb, title, status, schedule and theme of a jam session
@@ -62,17 +49,16 @@ export const SessionHeader = ({ session }: SessionHeaderProps) => {
       </Breadcrumb>
 
       <div className="flex flex-wrap items-center gap-3">
-        <h1 className="font-heading text-3xl font-semibold">{session.title}</h1>
+        <h1 className="type-heading-xl">{session.title}</h1>
         <Badge>{statusLabels[session.status]}</Badge>
       </div>
 
       <p className="text-sm">
-        <time dateTime={session.startsAt.toISOString()}>
-          {dateFormat.format(session.startsAt)} ·{" "}
-          {timeFormat.format(session.startsAt)}
+        <time dateTime={session.startsAt}>
+          {formatSessionDateTime(session.startsAt)}
         </time>
         {" · "}
-        {session.venue}
+        {session.location}
       </p>
 
       {details.length > 0 && (
