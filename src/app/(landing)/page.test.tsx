@@ -25,7 +25,7 @@ describe("Home", () => {
     expect(
       screen.getByRole("heading", { name: "Britpop Night" })
     ).toBeInTheDocument();
-    expect(screen.getByText("Wed, Oct 28 · 19:00")).toBeInTheDocument();
+    expect(screen.getByText("Wed, Dec 2 · 19:00")).toBeInTheDocument();
     expect(
       screen.getByRole("heading", { name: "Past sessions" })
     ).toBeInTheDocument();

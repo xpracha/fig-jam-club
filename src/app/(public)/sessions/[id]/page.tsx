@@ -9,7 +9,7 @@ import { getCurrentUser } from "@/modules/users/server";
 const SessionPage = async ({ params }: PageProps<"/sessions/[id]">) => {
   const { id } = await params;
   const user = await getCurrentUser();
-  const session = await getSessionDetail(id, user?.id);
+  const session = await getSessionDetail(id, user);
 
   if (!session) {
     notFound();

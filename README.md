@@ -121,7 +121,7 @@ Each role includes all permissions of the role above it (Guest ⊂ Member ⊂ Se
 
 ### Jam sessions
 
-- A session manager creates a session with a title, theme, description, date and time, venue, listener capacity and the offered instruments, and builds its setlist.
+- A session manager creates a session with a title, theme, description, date and time, venue (plus a short venue label such as "A217" for compact views like the calendar), listener capacity and the offered instruments, and builds its setlist.
 - Session states:
 
   | State | Meaning | Next states |

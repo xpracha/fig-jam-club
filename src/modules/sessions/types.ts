@@ -5,16 +5,26 @@ export interface SetlistSong {
   artist: string;
 }
 
+export type SessionStatus =
+  | "DRAFT"
+  | "SIGNUPS_OPEN"
+  | "SIGNUPS_CLOSED"
+  | "FINISHED"
+  | "CANCELLED";
+
 export interface SessionSummary {
   id: string;
   title: string;
   /** ISO date-time of the start. */
   startsAt: string;
-  location: string;
+  /** Full venue, e.g. "FI MUNI, Room A217". */
+  venue: string;
+  /** Compact venue for tight spaces, e.g. "A217". */
+  venueShort: string;
+  status: SessionStatus;
 }
 
 export interface UpcomingSession extends SessionSummary {
-  signupsOpen: boolean;
   songCount: number;
   freeSlotCount: number;
   musicianCount: number;
@@ -23,13 +33,6 @@ export interface UpcomingSession extends SessionSummary {
 export interface PastSession extends SessionSummary {
   setlist: SetlistSong[];
 }
-
-export type SessionStatus =
-  | "DRAFT"
-  | "SIGNUPS_OPEN"
-  | "SIGNUPS_CLOSED"
-  | "FINISHED"
-  | "CANCELLED";
 
 // Song — a song as shown in a setlist
 export interface Song extends SetlistSong {
@@ -53,6 +56,5 @@ export interface SetlistItem {
 export interface SessionDetail extends SessionSummary {
   theme: string | null;
   description: string | null;
-  status: SessionStatus;
   setlist: SetlistItem[];
 }
