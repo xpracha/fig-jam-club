@@ -6,7 +6,7 @@ import { sessionHref } from "../routes";
 import type { SessionSummary } from "../types";
 
 const chipVariants = cva(
-  "rounded-control focus-ring flex min-w-0 flex-col px-2 py-1.5 text-left text-xs",
+  "rounded-control focus-ring flex min-w-0 flex-col px-2 py-1 text-left text-xs",
   {
     variants: {
       look: {
@@ -16,7 +16,7 @@ const chipVariants = cva(
         cancelled:
           "bg-muted text-muted-foreground hover:bg-muted/70 line-through",
         draft:
-          "border-border text-foreground hover:bg-muted border border-dashed",
+          "text-foreground hover:bg-muted outline-border outline-1 -outline-offset-1 outline-dashed",
       },
     },
   }
