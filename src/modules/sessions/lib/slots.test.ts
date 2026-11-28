@@ -19,6 +19,7 @@ const { setlist } = markViewer(MOCK_SESSION_DETAILS[0], MOCK_CURRENT_USER_ID);
 const person = (id: string, isViewer = false): SlotPerson => ({
   id,
   name: id,
+  surname: "",
   isViewer,
 });
 

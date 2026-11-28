@@ -61,12 +61,12 @@ const BADGE_VARIANTS = [
   "neutral",
 ] as const;
 
-const jakub = { id: "u1", name: "Jakub V." };
-const tomas = { id: "u2", name: "Tomáš K." };
-const me = { id: "me", name: "Ninka", isViewer: true };
-const eva = { id: "u3", name: "Eva M." };
-const peter = { id: "u4", name: "Peter H." };
-const lucia = { id: "u5", name: "Lucia R." };
+const jakub = { id: "u1", name: "Jakub", surname: "Veselý" };
+const tomas = { id: "u2", name: "Tomáš", surname: "Kovář" };
+const me = { id: "me", name: "Ninka", surname: "Nováková", isViewer: true };
+const eva = { id: "u3", name: "Eva", surname: "Malá" };
+const peter = { id: "u4", name: "Peter", surname: "Horváth" };
+const lucia = { id: "u5", name: "Lucia", surname: "Rybárová" };
 
 // A song's lineup: Vocals, Guitar, Bass, Keys, Drums (one place each).
 const lineup = (bass: SlotPerson, drums?: SlotPerson): Slot[] => [
@@ -340,11 +340,7 @@ export default function KitchenSinkPage() {
             <SlotChip instrument="Guitar" />
             <SlotChip instrument="Guitar" player={tomas} />
             <SlotChip instrument="Guitar" player={me} />
-            <SlotChip
-              instrument="Guitar"
-              player={tomas}
-              queue={[jakub, { id: "u3", name: "Eva M." }]}
-            />
+            <SlotChip instrument="Guitar" player={tomas} queue={[jakub, eva]} />
             <SlotChip instrument="Guitar" player={tomas} queue={[me, jakub]} />
           </div>
         </Section>
