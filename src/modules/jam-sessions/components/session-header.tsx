@@ -63,7 +63,7 @@ export const SessionHeader = ({ session }: SessionHeaderProps) => {
 
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="font-heading text-3xl font-semibold">{session.title}</h1>
-        <Badge variant="highlight">{statusLabels[session.status]}</Badge>
+        <Badge>{statusLabels[session.status]}</Badge>
       </div>
 
       <p className="text-sm">

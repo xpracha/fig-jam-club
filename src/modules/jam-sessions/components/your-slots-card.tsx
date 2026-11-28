@@ -17,7 +17,7 @@ export const YourSlotsCard = ({
   const free = countSlots(filterSlotsByState(setlist, "none", currentUserId));
 
   return (
-    <Card size="sm" variant="highlight" className="w-full sm:w-64">
+    <Card size="sm" className="w-full sm:w-64">
       <CardHeader>
         <CardTitle>Your slots</CardTitle>
       </CardHeader>
