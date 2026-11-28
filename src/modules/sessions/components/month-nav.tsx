@@ -12,7 +12,7 @@ export const MonthNav = ({ month }: { month: YearMonth }) => {
   const next = addMonths(month, 1);
 
   return (
-    <nav aria-label="Month" className="flex items-center gap-4">
+    <nav aria-label="Month" className="flex items-center justify-center gap-4">
       <ButtonLink
         href={sessionsMonthHref(previous)}
         variant="outline"
