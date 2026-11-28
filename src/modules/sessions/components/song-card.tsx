@@ -62,7 +62,7 @@ export const SongCard = ({ item }: SongCardProps) => {
       </CardHeader>
 
       <CardContent>
-        <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-5">
+        <ul className="flex flex-col gap-2 sm:grid sm:grid-cols-3 xl:grid-cols-5">
           {item.slots.map((slot) => (
             <li key={slot.instrument}>
               <SlotChip
