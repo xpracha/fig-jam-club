@@ -1,19 +1,27 @@
 // Queries and business logic for the sessions module. Server-only: never import this from a client component.
 import "server-only";
-import { canManageSessions } from "../users/permissions";
-import type { CurrentUser } from "../users/types";
+import type { YearMonth } from "@/lib/calendar";
+import type { CurrentUser } from "@/modules/users/types";
+
 import {
   MOCK_AGENDA,
   MOCK_EDITABLE_SESSIONS,
   MOCK_INSTRUMENTS,
 } from "./editor-mock";
+import {
+  isVisibleTo,
+  selectInMonth,
+  selectUpcoming,
+  toSummary,
+} from "./lib/list";
 import { markViewer } from "./lib/slots";
-import { MOCK_SESSION_DETAILS } from "./mock";
+import { MOCK_SESSIONS } from "./mock";
 import type {
   AgendaSong,
   EditableSession,
   Instrument,
   SessionDetail,
+  SessionSummary,
 } from "./types";
 
 // Not implemented yet: these read mocked data; later they query `db` from
@@ -44,21 +52,40 @@ export const getSongAgenda = async (): Promise<AgendaSong[]> => {
   return MOCK_AGENDA.toSorted((a, b) => b.votes - a.votes);
 };
 
+const visibleSessions = (viewer: CurrentUser | undefined) =>
+  MOCK_SESSIONS.filter((session) => isVisibleTo(session, viewer?.role));
+
 // getSessionDetail — session with its setlist and slots, mocked until the db is chosen
 export const getSessionDetail = async (
   id: string,
   viewer?: CurrentUser
 ): Promise<SessionDetail | null> => {
   await Promise.resolve();
-  const session = MOCK_SESSION_DETAILS.find((s) => s.id === id);
-  if (!session) {
-    return null;
-  }
+  const session = visibleSessions(viewer).find(
+    (candidate) => candidate.id === id
+  );
+  return session ? markViewer(session, viewer?.id) : null;
+};
 
-  const canSeeDraft = viewer !== undefined && canManageSessions(viewer.role);
-  if (session.status === "DRAFT" && !canSeeDraft) {
-    return null;
-  }
+// getSessionsInMonth — sessions the viewer may see that start in the month
+export const getSessionsInMonth = async (
+  month: YearMonth,
+  viewer?: CurrentUser
+): Promise<SessionSummary[]> => {
+  await Promise.resolve();
+  return selectInMonth(visibleSessions(viewer), month).map(toSummary);
+};
 
-  return markViewer(session, viewer?.id);
+// getUpcomingSessions — the next sessions the viewer may see
+export const getUpcomingSessions = async ({
+  now,
+  limit,
+  viewer,
+}: {
+  now: Date;
+  limit: number;
+  viewer?: CurrentUser;
+}): Promise<SessionSummary[]> => {
+  await Promise.resolve();
+  return selectUpcoming(visibleSessions(viewer), now, limit).map(toSummary);
 };

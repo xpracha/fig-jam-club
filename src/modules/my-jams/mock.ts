@@ -6,7 +6,9 @@ export const MOCK_MY_JAMS: MyJam[] = [
     id: "britpop-night",
     title: "Britpop Night",
     startsAt: "2026-10-28T19:00:00+01:00",
-    location: "FI MUNI, Room A217",
+    venue: "FI MUNI, Room A217",
+    venueShort: "A217",
+    status: "SIGNUPS_OPEN",
     signups: [
       {
         id: "s1",
@@ -28,7 +30,9 @@ export const MOCK_MY_JAMS: MyJam[] = [
     id: "funk-soul-jam",
     title: "Funk & Soul Jam",
     startsAt: "2026-11-11T19:00:00+01:00",
-    location: "FI MUNI, Room A217",
+    venue: "FI MUNI, Room A217",
+    venueShort: "A217",
+    status: "SIGNUPS_OPEN",
     signups: [
       {
         id: "s3",

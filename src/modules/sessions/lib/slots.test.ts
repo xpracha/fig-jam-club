@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { SlotPerson } from "@/components/slot/slot-state";
 
-import { MOCK_CURRENT_USER_ID, MOCK_SESSION_DETAILS } from "../mock";
+import { getMockSession, MOCK_CURRENT_USER_ID } from "../mock";
 import type { SetlistItem, SetlistSlot } from "../types";
 import {
   countPlaces,
@@ -14,7 +14,9 @@ import {
   markViewer,
 } from "./slots";
 
-const { setlist } = markViewer(MOCK_SESSION_DETAILS[0], MOCK_CURRENT_USER_ID);
+const BRITPOP = getMockSession("britpop-night");
+
+const { setlist } = markViewer(BRITPOP, MOCK_CURRENT_USER_ID);
 
 const person = (id: string, isViewer = false): SlotPerson => ({
   id,
@@ -57,7 +59,7 @@ describe("getSetlistSlotState", () => {
 
 describe("markViewer", () => {
   it("flags only the viewer", () => {
-    const marked = markViewer(MOCK_SESSION_DETAILS[0], MOCK_CURRENT_USER_ID);
+    const marked = markViewer(BRITPOP, MOCK_CURRENT_USER_ID);
     const people = marked.setlist.flatMap((i) =>
       i.slots.flatMap((s) => s.players)
     );
@@ -68,7 +70,7 @@ describe("markViewer", () => {
   });
 
   it("flags nobody for an anonymous visitor", () => {
-    const marked = markViewer(MOCK_SESSION_DETAILS[0], undefined);
+    const marked = markViewer(BRITPOP, undefined);
     expect(
       marked.setlist.some((i) =>
         i.slots.some((s) => s.players.some((p) => p.isViewer))

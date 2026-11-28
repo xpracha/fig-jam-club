@@ -32,7 +32,7 @@ export const MyJamCard = ({ jam, onLeave }: MyJamCardProps) => {
                   <time dateTime={jam.startsAt}>
                     {formatSessionDateTime(jam.startsAt)}
                   </time>{" "}
-                  · {jam.location}
+                  · {jam.venue}
                 </p>
               </div>
               <div className="flex items-center gap-2">

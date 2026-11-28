@@ -42,7 +42,7 @@ export const SessionHeader = ({ session }: SessionHeaderProps) => {
           {formatSessionDateTime(session.startsAt)}
         </time>
         {" · "}
-        {session.location}
+        {session.venue}
       </p>
 
       {details.length > 0 && (

@@ -1,62 +1,14 @@
 // Mocked data until the sessions backend exists.
 import type { SlotPerson } from "@/components/slot/slot-state";
 
-import type {
-  PastSession,
-  SessionDetail,
-  SetlistSlot,
-  UpcomingSession,
-} from "./types";
+import { toPastSession, toUpcomingSession } from "./lib/list";
+import type { SessionDetail, SetlistItem, SetlistSlot } from "./types";
 
 /** Matches the mocked signed-in user in users/server.ts. */
 export const MOCK_CURRENT_USER_ID = "mock";
 
-export const MOCK_NEXT_SESSION: UpcomingSession = {
-  id: "britpop-night",
-  title: "Britpop Night",
-  startsAt: "2026-10-28T19:00:00+01:00",
-  location: "FI MUNI, Room A217",
-  signupsOpen: true,
-  songCount: 4,
-  freeSlotCount: 7,
-  musicianCount: 13,
-};
-
-export const MOCK_PAST_SESSIONS: PastSession[] = [
-  {
-    id: "90s-rock-jam",
-    title: "90s Rock Jam",
-    startsAt: "2026-10-14T19:00:00+02:00",
-    location: "FI MUNI, Room A217",
-    setlist: [
-      { title: "Smells Like Teen Spirit", artist: "Nirvana" },
-      { title: "Zombie", artist: "The Cranberries" },
-      { title: "Black Hole Sun", artist: "Soundgarden" },
-    ],
-  },
-  {
-    id: "indie-classics",
-    title: "Indie Classics",
-    startsAt: "2026-09-30T19:00:00+02:00",
-    location: "FI MUNI, Room A217",
-    setlist: [
-      { title: "Mr. Brightside", artist: "The Killers" },
-      { title: "Take Me Out", artist: "Franz Ferdinand" },
-      { title: "Seven Nation Army", artist: "The White Stripes" },
-    ],
-  },
-  {
-    id: "welcome-jam",
-    title: "Welcome Jam",
-    startsAt: "2026-09-16T19:00:00+02:00",
-    location: "FI MUNI, Room A217",
-    setlist: [
-      { title: "Valerie", artist: "Amy Winehouse" },
-      { title: "Superstition", artist: "Stevie Wonder" },
-      { title: "Hey Jude", artist: "The Beatles" },
-    ],
-  },
-];
+const VENUE = "FI MUNI, Room A217";
+const VENUE_SHORT = "A217";
 
 const performers = {
   demo: { id: MOCK_CURRENT_USER_ID, name: "Demo", surname: "Demovič" },
@@ -83,15 +35,193 @@ const slots = (...assigned: (SlotPerson | null)[]): SetlistSlot[] =>
     };
   });
 
-export const MOCK_SESSION_DETAILS: SessionDetail[] = [
+const p = performers;
+
+const playedSong = (
+  id: number,
+  position: number,
+  title: string,
+  artist: string,
+  lineup: SlotPerson[]
+): SetlistItem => ({
+  id,
+  position,
+  song: { id: String(id), title, artist },
+  slots: slots(...lineup),
+});
+
+export const MOCK_SESSIONS: SessionDetail[] = [
   {
-    id: MOCK_NEXT_SESSION.id,
-    title: MOCK_NEXT_SESSION.title,
+    id: "welcome-jam",
+    title: "Welcome Jam",
+    theme: null,
+    description: "First jam of the semester. Come meet the club!",
+    startsAt: "2026-09-16T19:00:00+02:00",
+    venue: VENUE,
+    venueShort: VENUE_SHORT,
+    status: "FINISHED",
+    setlist: [
+      playedSong(101, 1, "Valerie", "Amy Winehouse", [
+        p.eva,
+        p.tomas,
+        p.jakub,
+        p.marek,
+        p.klara,
+      ]),
+      playedSong(102, 2, "Superstition", "Stevie Wonder", [
+        p.adam,
+        p.lucie,
+        p.ondrej,
+        p.marek,
+        p.klara,
+      ]),
+      playedSong(103, 3, "Hey Jude", "The Beatles", [
+        p.lucie,
+        p.tomas,
+        p.demo,
+        p.jakub,
+        p.eva,
+      ]),
+    ],
+  },
+  {
+    id: "indie-classics",
+    title: "Indie Classics",
+    theme: "2000s indie rock",
+    description: null,
+    startsAt: "2026-09-30T19:00:00+02:00",
+    venue: VENUE,
+    venueShort: VENUE_SHORT,
+    status: "FINISHED",
+    setlist: [
+      playedSong(104, 1, "Mr. Brightside", "The Killers", [
+        p.marek,
+        p.tomas,
+        p.ondrej,
+        p.jakub,
+        p.eva,
+      ]),
+      playedSong(105, 2, "Take Me Out", "Franz Ferdinand", [
+        p.adam,
+        p.lucie,
+        p.demo,
+        p.jakub,
+        p.klara,
+      ]),
+      playedSong(106, 3, "Seven Nation Army", "The White Stripes", [
+        p.klara,
+        p.tomas,
+        p.ondrej,
+        p.marek,
+        p.eva,
+      ]),
+    ],
+  },
+  {
+    id: "90s-rock-jam",
+    title: "90s Rock Jam",
+    theme: "Grunge and alternative",
+    description: null,
+    startsAt: "2026-10-14T19:00:00+02:00",
+    venue: VENUE,
+    venueShort: VENUE_SHORT,
+    status: "FINISHED",
+    setlist: [
+      playedSong(107, 1, "Smells Like Teen Spirit", "Nirvana", [
+        p.adam,
+        p.tomas,
+        p.ondrej,
+        p.jakub,
+        p.eva,
+      ]),
+      playedSong(108, 2, "Zombie", "The Cranberries", [
+        p.lucie,
+        p.marek,
+        p.demo,
+        p.jakub,
+        p.klara,
+      ]),
+      playedSong(109, 3, "Black Hole Sun", "Soundgarden", [
+        p.adam,
+        p.tomas,
+        p.ondrej,
+        p.marek,
+        p.eva,
+      ]),
+    ],
+  },
+  {
+    id: "halloween-covers",
+    title: "Halloween Covers",
+    theme: "Spooky classics",
+    description: "Cancelled — the room is booked for an exam.",
+    startsAt: "2026-10-28T19:00:00+01:00",
+    venue: VENUE,
+    venueShort: VENUE_SHORT,
+    status: "CANCELLED",
+    setlist: [],
+  },
+  {
+    id: "motown-night",
+    title: "Motown Night",
+    theme: "60s soul",
+    description: null,
+    startsAt: "2026-11-11T19:00:00+01:00",
+    venue: VENUE,
+    venueShort: VENUE_SHORT,
+    status: "FINISHED",
+    setlist: [
+      playedSong(110, 1, "My Girl", "The Temptations", [
+        p.eva,
+        p.tomas,
+        p.demo,
+        p.marek,
+        p.klara,
+      ]),
+      playedSong(111, 2, "I Want You Back", "The Jackson 5", [
+        p.lucie,
+        p.adam,
+        p.ondrej,
+        p.jakub,
+        p.eva,
+      ]),
+    ],
+  },
+  {
+    id: "grunge-revival",
+    title: "Grunge Revival",
+    theme: null,
+    description: null,
+    startsAt: "2026-11-25T19:00:00+01:00",
+    venue: VENUE,
+    venueShort: VENUE_SHORT,
+    status: "FINISHED",
+    setlist: [
+      playedSong(112, 1, "Plush", "Stone Temple Pilots", [
+        p.adam,
+        p.tomas,
+        p.ondrej,
+        p.jakub,
+        p.klara,
+      ]),
+      playedSong(113, 2, "Alive", "Pearl Jam", [
+        p.marek,
+        p.lucie,
+        p.demo,
+        p.jakub,
+        p.eva,
+      ]),
+    ],
+  },
+  {
+    id: "britpop-night",
+    title: "Britpop Night",
     theme: "90s British guitar pop",
     description:
       "Grab an instrument slot on any song — each slot holds one musician. Arrangements are agreed on Discord.",
-    startsAt: MOCK_NEXT_SESSION.startsAt,
-    location: MOCK_NEXT_SESSION.location,
+    startsAt: "2026-12-02T19:00:00+01:00",
+    venue: VENUE,
+    venueShort: VENUE_SHORT,
     status: "SIGNUPS_OPEN",
     setlist: [
       {
@@ -138,4 +268,99 @@ export const MOCK_SESSION_DETAILS: SessionDetail[] = [
       },
     ],
   },
+  {
+    id: "punk-night",
+    title: "Punk Night",
+    theme: "70s and 80s punk",
+    description: "Cancelled — not enough drummers this time.",
+    startsAt: "2026-12-09T19:00:00+01:00",
+    venue: VENUE,
+    venueShort: VENUE_SHORT,
+    status: "CANCELLED",
+    setlist: [],
+  },
+  {
+    id: "funk-soul-jam",
+    title: "Funk & Soul Jam",
+    theme: "Grooves from the 70s",
+    description: null,
+    startsAt: "2026-12-16T19:00:00+01:00",
+    venue: VENUE,
+    venueShort: VENUE_SHORT,
+    status: "SIGNUPS_OPEN",
+    setlist: [
+      {
+        id: 114,
+        position: 1,
+        song: { id: "114", title: "September", artist: "Earth, Wind & Fire" },
+        slots: slots(p.eva, null, p.ondrej),
+      },
+      {
+        id: 115,
+        position: 2,
+        song: { id: "115", title: "Get Lucky", artist: "Daft Punk" },
+        slots: slots(null, p.tomas),
+      },
+      {
+        id: 116,
+        position: 3,
+        song: { id: "116", title: "Ain't No Sunshine", artist: "Bill Withers" },
+        slots: slots(),
+      },
+    ],
+  },
+  {
+    id: "unplugged-evening",
+    title: "Unplugged Evening",
+    theme: "Acoustic only",
+    description: null,
+    startsAt: "2027-01-13T19:00:00+01:00",
+    venue: VENUE,
+    venueShort: VENUE_SHORT,
+    status: "SIGNUPS_CLOSED",
+    setlist: [
+      {
+        id: 117,
+        position: 1,
+        song: { id: "117", title: "Wish You Were Here", artist: "Pink Floyd" },
+        slots: slots(p.lucie, p.tomas, p.marek, null, p.klara),
+      },
+      {
+        id: 118,
+        position: 2,
+        song: { id: "118", title: "Hallelujah", artist: "Jeff Buckley" },
+        slots: slots(p.eva, p.adam),
+      },
+    ],
+  },
+  {
+    id: "movie-soundtracks",
+    title: "Movie Soundtracks",
+    theme: "Songs from films",
+    description: null,
+    startsAt: "2027-01-27T19:00:00+01:00",
+    venue: VENUE,
+    venueShort: VENUE_SHORT,
+    status: "DRAFT",
+    setlist: [],
+  },
 ];
+
+// getMockSession — mock session by id, throws for unknown ids
+export const getMockSession = (id: string): SessionDetail => {
+  const session = MOCK_SESSIONS.find((candidate) => candidate.id === id);
+  if (!session) {
+    throw new Error(`Unknown mock session ${id}`);
+  }
+  return session;
+};
+
+export const MOCK_NEXT_SESSION = toUpcomingSession(
+  getMockSession("britpop-night")
+);
+
+export const MOCK_PAST_SESSIONS = [
+  "grunge-revival",
+  "motown-night",
+  "90s-rock-jam",
+].map((id) => toPastSession(getMockSession(id)));
