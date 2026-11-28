@@ -28,7 +28,7 @@ export const Slot = ({ slot, currentUserId }: SlotProps) => {
         "flex h-10 items-center justify-between gap-2 rounded-lg px-3 text-sm",
         state === "none" && "border-border border border-dashed",
         state === "mine" &&
-          "bg-highlight ring-highlight-foreground text-highlight-foreground ring-1",
+          "bg-primary-soft ring-primary text-primary-soft-foreground ring-1",
         state === "other" && "bg-muted"
       )}
     >
@@ -37,17 +37,13 @@ export const Slot = ({ slot, currentUserId }: SlotProps) => {
       </span>
 
       {slot.performer === null ? (
-        <Button variant="highlight" size="xs" className="hover:cursor-pointer">
+        <Button variant="cta" size="sm" className="hover:cursor-pointer">
           <PlusIcon data-icon="inline-start" aria-hidden />
           Sign up
         </Button>
       ) : (
         <span className="flex min-w-0 items-center gap-1.5">
-          <Avatar
-            size="sm"
-            variant={state === "mine" ? "highlight" : "amber"}
-            aria-hidden
-          >
+          <Avatar size="sm" aria-hidden>
             <AvatarFallback />
           </Avatar>
 

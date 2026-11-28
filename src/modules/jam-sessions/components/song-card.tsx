@@ -14,12 +14,12 @@ import type { SetlistItem } from "../types";
 import { Slot } from "./slot";
 
 const songColors = [
-  "bg-amber-400",
-  "bg-emerald-600",
-  "bg-red-500",
-  "bg-violet-600",
-  "bg-sky-500",
-  "bg-pink-500",
+  "bg-cta",
+  "bg-success",
+  "bg-punch",
+  "bg-primary",
+  "bg-chart-5",
+  "bg-destructive",
 ];
 
 interface SongCardProps {
@@ -57,7 +57,7 @@ export const SongCard = ({ item, currentUserId }: SongCardProps) => {
           {free === 0 ? (
             <Badge variant="success">Full</Badge>
           ) : (
-            <Badge variant="warning">{free} free</Badge>
+            <Badge variant="cta">{free} free</Badge>
           )}
         </CardAction>
       </CardHeader>
