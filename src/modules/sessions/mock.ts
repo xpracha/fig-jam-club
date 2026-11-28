@@ -59,15 +59,15 @@ export const MOCK_PAST_SESSIONS: PastSession[] = [
 ];
 
 const performers = {
-  demo: { id: MOCK_CURRENT_USER_ID, name: "Demo" },
-  lucie: { id: "user-lucie", name: "Lucie Pokorná" },
-  tomas: { id: "user-tomas", name: "Tomáš Kovář" },
-  jakub: { id: "user-jakub", name: "Jakub Veselý" },
-  eva: { id: "user-eva", name: "Eva Malá" },
-  adam: { id: "user-adam", name: "Adam Říha" },
-  marek: { id: "user-marek", name: "Marek Svoboda" },
-  ondrej: { id: "user-ondrej", name: "Ondřej Hájek" },
-  klara: { id: "user-klara", name: "Klára Novotná" },
+  demo: { id: MOCK_CURRENT_USER_ID, name: "Demo", surname: "Demovič" },
+  lucie: { id: "user-lucie", name: "Lucie", surname: "Pokorná" },
+  tomas: { id: "user-tomas", name: "Tomáš", surname: "Kovář" },
+  jakub: { id: "user-jakub", name: "Jakub", surname: "Veselý" },
+  eva: { id: "user-eva", name: "Eva", surname: "Malá" },
+  adam: { id: "user-adam", name: "Adam", surname: "Říha" },
+  marek: { id: "user-marek", name: "Marek", surname: "Svoboda" },
+  ondrej: { id: "user-ondrej", name: "Ondřej", surname: "Hájek" },
+  klara: { id: "user-klara", name: "Klára", surname: "Novotná" },
 } satisfies Record<string, SlotPerson>;
 
 const instruments = ["Microphone", "Guitar", "Bass", "Drums", "Keys"];

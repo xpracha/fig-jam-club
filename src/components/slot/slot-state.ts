@@ -2,6 +2,7 @@
 export interface SlotPerson {
   id: string;
   name: string;
+  surname: string;
   /** True when this person is the logged-in viewer. */
   isViewer?: boolean;
 }
