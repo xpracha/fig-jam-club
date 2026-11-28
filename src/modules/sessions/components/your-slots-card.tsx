@@ -1,20 +1,16 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
-import { countSlots, filterSlotsByState } from "../lib/slots";
+import { countPlaces, filterSlots, isViewerSlot } from "../lib/slots";
 import type { SetlistItem } from "../types";
 
 interface YourSlotsCardProps {
   setlist: SetlistItem[];
-  currentUserId: string;
 }
 
-// YourSlotsCard — the current user's sign-ups and the session's free slot count
-export const YourSlotsCard = ({
-  setlist,
-  currentUserId,
-}: YourSlotsCardProps) => {
-  const mine = filterSlotsByState(setlist, "mine", currentUserId);
-  const free = countSlots(filterSlotsByState(setlist, "none", currentUserId));
+// YourSlotsCard — the viewer's sign-ups and the session's free place count
+export const YourSlotsCard = ({ setlist }: YourSlotsCardProps) => {
+  const mine = filterSlots(setlist, isViewerSlot);
+  const { total, free } = countPlaces(setlist);
 
   return (
     <Card size="sm" className="w-full sm:w-64">
@@ -25,10 +21,10 @@ export const YourSlotsCard = ({
         <div className="flex flex-col gap-2">
           {mine.length > 0 ? (
             <ul className="font-medium">
-              {mine.flatMap(({ song, slots }) =>
+              {mine.flatMap(({ id, song, slots }) =>
                 slots.map((slot) => (
-                  <li key={`${slot.setlistItemId}-${slot.instrument.id}`}>
-                    {slot.instrument.name} · {song.title}
+                  <li key={`${id}-${slot.instrument}`}>
+                    {slot.instrument} · {song.title}
                   </li>
                 ))
               )}
@@ -39,7 +35,7 @@ export const YourSlotsCard = ({
             </p>
           )}
           <p className="text-muted-foreground text-xs">
-            {free} of {countSlots(setlist)} slots still free
+            {free} of {total} slots still free
           </p>
         </div>
       </CardContent>

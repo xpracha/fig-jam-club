@@ -1,87 +1,128 @@
 import { describe, expect, it } from "vitest";
 
+import type { SlotPerson } from "@/components/slot/slot-state";
+
 import { MOCK_CURRENT_USER_ID, MOCK_SESSION_DETAILS } from "../mock";
-import type { SetlistItem, Slot } from "../types";
+import type { SetlistItem, SetlistSlot } from "../types";
 import {
-  countSlots,
-  filterSlotsByState,
+  countPlaces,
+  filterSlots,
   formatStillNeeded,
-  getSlotState,
+  getSetlistSlotState,
+  hasFreePlace,
+  isViewerSlot,
+  markViewer,
 } from "./slots";
 
-const [{ setlist }] = MOCK_SESSION_DETAILS;
+const { setlist } = markViewer(MOCK_SESSION_DETAILS[0], MOCK_CURRENT_USER_ID);
 
-const slot = (performerId: string | null, name = "Bass"): Slot => ({
-  setlistItemId: 1,
-  instrument: { id: 1, name },
-  performer: performerId ? { id: performerId, name: performerId } : null,
+const person = (id: string, isViewer = false): SlotPerson => ({
+  id,
+  name: id,
+  isViewer,
 });
 
-const item = (position: number, slots: Slot[]): SetlistItem => ({
+const slot = (
+  players: SlotPerson[],
+  { capacity = 1, queue = [] as SlotPerson[], instrument = "Bass" } = {}
+): SetlistSlot => ({ instrument, capacity, players, queue });
+
+const item = (position: number, slots: SetlistSlot[]): SetlistItem => ({
   id: position,
   position,
   song: { id: position, title: `Song ${position}`, artist: "Artist" },
   slots,
 });
 
-describe("getSlotState", () => {
-  it("is none when nobody holds the slot", () => {
-    expect(getSlotState(slot(null), "me")).toBe("none");
+describe("getSetlistSlotState", () => {
+  it("is open when a place is free", () => {
+    expect(getSetlistSlotState(slot([]))).toBe("open");
   });
 
-  it("is mine when the current user holds the slot", () => {
-    expect(getSlotState(slot("me"), "me")).toBe("mine");
+  it("is full when someone else holds every place", () => {
+    expect(getSetlistSlotState(slot([person("a")]))).toBe("full");
   });
 
-  it("is other when someone else holds the slot", () => {
-    expect(getSlotState(slot("you"), "me")).toBe("other");
+  it("is mine when the viewer plays", () => {
+    expect(getSetlistSlotState(slot([person("me", true)]))).toBe("mine");
   });
 
-  it("is other for a held slot when nobody is logged in", () => {
-    expect(getSlotState(slot("you"), null)).toBe("other");
+  it("is queued when the viewer waits in the queue", () => {
+    expect(
+      getSetlistSlotState(slot([person("a")], { queue: [person("me", true)] }))
+    ).toBe("queued");
   });
 });
 
-describe("filterSlotsByState", () => {
-  it("keeps only the current user's slots with their songs", () => {
-    const mine = filterSlotsByState(setlist, "mine", MOCK_CURRENT_USER_ID);
+describe("markViewer", () => {
+  it("flags only the viewer", () => {
+    const marked = markViewer(MOCK_SESSION_DETAILS[0], MOCK_CURRENT_USER_ID);
+    const people = marked.setlist.flatMap((i) =>
+      i.slots.flatMap((s) => s.players)
+    );
+    expect(people.filter((p) => p.isViewer).map((p) => p.id)).toEqual([
+      MOCK_CURRENT_USER_ID,
+      MOCK_CURRENT_USER_ID,
+    ]);
+  });
+
+  it("flags nobody for an anonymous visitor", () => {
+    const marked = markViewer(MOCK_SESSION_DETAILS[0], undefined);
     expect(
-      mine.flatMap(({ song, slots }) =>
-        slots.map((s) => `${s.instrument.name} · ${song.title}`)
+      marked.setlist.some((i) =>
+        i.slots.some((s) => s.players.some((p) => p.isViewer))
+      )
+    ).toBe(false);
+  });
+});
+
+describe("filterSlots", () => {
+  it("keeps only the viewer's slots with their songs", () => {
+    expect(
+      filterSlots(setlist, isViewerSlot).flatMap(({ song, slots }) =>
+        slots.map((s) => `${s.instrument} · ${song.title}`)
       )
     ).toEqual(["Bass · Wonderwall", "Bass · Common People"]);
   });
 
   it("drops items without matching slots and sorts by position", () => {
-    const result = filterSlotsByState(
-      [item(3, [slot(null)]), item(2, [slot("a")]), item(1, [slot(null)])],
-      "none",
-      null
+    const result = filterSlots(
+      [
+        item(3, [slot([])]),
+        item(2, [slot([person("a")])]),
+        item(1, [slot([])]),
+      ],
+      hasFreePlace
     );
     expect(result.map(({ position }) => position)).toEqual([1, 3]);
   });
 
   it("does not modify the input", () => {
-    const input = [item(1, [slot(null), slot("a")])];
-    filterSlotsByState(input, "none", null);
+    const input = [item(1, [slot([]), slot([person("a")])])];
+    filterSlots(input, hasFreePlace);
     expect(input[0].slots).toHaveLength(2);
   });
 });
 
-describe("countSlots", () => {
-  it("counts all and free slots of the mock session", () => {
-    expect(countSlots(setlist)).toBe(20);
-    expect(countSlots(filterSlotsByState(setlist, "none", null))).toBe(7);
+describe("countPlaces", () => {
+  it("counts total and free places of the mock session", () => {
+    expect(countPlaces(setlist)).toEqual({ total: 20, free: 7 });
+  });
+
+  it("counts free places in multi-player slots", () => {
+    expect(
+      countPlaces([item(1, [slot([person("a")], { capacity: 3 })])])
+    ).toEqual({ total: 3, free: 2 });
   });
 
   it("is 0 for an empty setlist", () => {
-    expect(countSlots([])).toBe(0);
+    expect(countPlaces([])).toEqual({ total: 0, free: 0 });
   });
 });
 
 describe("formatStillNeeded", () => {
   it("matches the design text for the mock session", () => {
-    expect(formatStillNeeded(filterSlotsByState(setlist, "none", null))).toBe(
+    expect(formatStillNeeded(filterSlots(setlist, hasFreePlace))).toBe(
       "Drums on #2 · Guitar, Keys on #3 · 4 slots on #4"
     );
   });

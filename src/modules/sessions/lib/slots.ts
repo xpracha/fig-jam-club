@@ -1,37 +1,50 @@
-import type { SetlistItem, Slot, SlotState } from "../types";
+import { getSlotState, getViewerStatus } from "@/components/slot/slot-state";
+import type { SlotState } from "@/components/slot/slot-state";
+
+import type { SessionDetail, SetlistItem, SetlistSlot } from "../types";
 
 const MAX_LISTED_INSTRUMENTS = 2;
 
-// getSlotState — whether a slot is free, the current user's, or someone else's
-export const getSlotState = (
-  slot: Slot,
-  currentUserId: string | null
-): SlotState => {
-  if (slot.performer === null) {
-    return "none";
-  }
-  return slot.performer.id === currentUserId ? "mine" : "other";
-};
+// getSetlistSlotState — visual state of a setlist slot for the viewer
+export const getSetlistSlotState = (slot: SetlistSlot): SlotState =>
+  getSlotState({
+    filled: slot.players.length,
+    capacity: slot.capacity,
+    viewerStatus: getViewerStatus(slot.players, slot.queue),
+  });
 
-// filterSlotsByState — setlist items narrowed to slots in the given state
-export const filterSlotsByState = (
+// countFreePlaces — places still open in a slot
+const countFreePlaces = (slot: SetlistSlot): number =>
+  Math.max(0, slot.capacity - slot.players.length);
+
+// hasFreePlace — whether a slot still takes players
+export const hasFreePlace = (slot: SetlistSlot): boolean =>
+  countFreePlaces(slot) > 0;
+
+// isViewerSlot — whether the viewer plays in a slot
+export const isViewerSlot = (slot: SetlistSlot): boolean =>
+  getSetlistSlotState(slot) === "mine";
+
+// filterSlots — setlist items narrowed to matching slots, sorted by position
+export const filterSlots = (
   setlist: SetlistItem[],
-  state: SlotState,
-  currentUserId: string | null
+  predicate: (slot: SetlistSlot) => boolean
 ): SetlistItem[] =>
   setlist
-    .map((item) => ({
-      ...item,
-      slots: item.slots.filter(
-        (slot) => getSlotState(slot, currentUserId) === state
-      ),
-    }))
+    .map((item) => ({ ...item, slots: item.slots.filter(predicate) }))
     .filter((item) => item.slots.length > 0)
     .toSorted((a, b) => a.position - b.position);
 
-// countSlots — number of slots across setlist items
-export const countSlots = (setlist: SetlistItem[]): number =>
-  setlist.reduce((sum, item) => sum + item.slots.length, 0);
+// countPlaces — total and free places across setlist items
+export const countPlaces = (
+  setlist: SetlistItem[]
+): { total: number; free: number } => {
+  const slots = setlist.flatMap((item) => item.slots);
+  return {
+    total: slots.reduce((sum, slot) => sum + slot.capacity, 0),
+    free: slots.reduce((sum, slot) => sum + countFreePlaces(slot), 0),
+  };
+};
 
 // formatStillNeeded — "Drums on #2 · Guitar, Keys on #3 · 4 slots on #4"
 export const formatStillNeeded = (freeItems: SetlistItem[]): string =>
@@ -40,7 +53,23 @@ export const formatStillNeeded = (freeItems: SetlistItem[]): string =>
       const what =
         slots.length > MAX_LISTED_INSTRUMENTS
           ? `${slots.length} slots`
-          : slots.map((slot) => slot.instrument.name).join(", ");
+          : slots.map((slot) => slot.instrument).join(", ");
       return `${what} on #${position}`;
     })
     .join(" · ");
+
+// markViewer — session with the viewer flagged among players and queues
+export const markViewer = (
+  session: SessionDetail,
+  viewerId: string | undefined
+): SessionDetail => ({
+  ...session,
+  setlist: session.setlist.map((item) => ({
+    ...item,
+    slots: item.slots.map((slot) => ({
+      ...slot,
+      players: slot.players.map((p) => ({ ...p, isViewer: p.id === viewerId })),
+      queue: slot.queue.map((p) => ({ ...p, isViewer: p.id === viewerId })),
+    })),
+  })),
+});

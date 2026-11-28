@@ -1,3 +1,4 @@
+import { SlotChip } from "@/components/slot/slot-chip";
 import { Badge } from "@/components/ui/badge";
 import {
   Card,
@@ -9,9 +10,8 @@ import {
 } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 
-import { countSlots, filterSlotsByState } from "../lib/slots";
+import { countPlaces } from "../lib/slots";
 import type { SetlistItem } from "../types";
-import { Slot } from "./slot";
 
 const songColors = [
   "bg-cta",
@@ -24,12 +24,11 @@ const songColors = [
 
 interface SongCardProps {
   item: SetlistItem;
-  currentUserId: string | null;
 }
 
 // SongCard — one setlist song with its instrument slots
-export const SongCard = ({ item, currentUserId }: SongCardProps) => {
-  const free = countSlots(filterSlotsByState([item], "none", currentUserId));
+export const SongCard = ({ item }: SongCardProps) => {
+  const { free } = countPlaces([item]);
 
   return (
     <Card>
@@ -65,8 +64,12 @@ export const SongCard = ({ item, currentUserId }: SongCardProps) => {
       <CardContent>
         <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-5">
           {item.slots.map((slot) => (
-            <li key={slot.instrument.id}>
-              <Slot slot={slot} currentUserId={currentUserId} />
+            <li key={slot.instrument}>
+              <SlotChip
+                instrument={slot.instrument}
+                player={slot.players[0]}
+                queue={slot.queue}
+              />
             </li>
           ))}
         </ul>
