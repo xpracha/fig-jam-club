@@ -1,10 +1,10 @@
 // Mocked data until the sessions backend exists.
+import type { SlotPerson } from "@/components/slot/slot-state";
+
 import type {
-  Instrument,
   PastSession,
-  Performer,
   SessionDetail,
-  Slot,
+  SetlistSlot,
   UpcomingSession,
 } from "./types";
 
@@ -68,25 +68,20 @@ const performers = {
   marek: { id: "user-marek", name: "Marek Svoboda" },
   ondrej: { id: "user-ondrej", name: "Ondřej Hájek" },
   klara: { id: "user-klara", name: "Klára Novotná" },
-} satisfies Record<string, Performer>;
+} satisfies Record<string, SlotPerson>;
 
-const instruments = [
-  { id: "1", name: "Microphone", active: true },
-  { id: "2", name: "Guitar", active: true },
-  { id: "3", name: "Bass", active: true },
-  { id: "4", name: "Drums", active: true },
-  { id: "5", name: "Keys", active: true },
-] satisfies Instrument[];
+const instruments = ["Microphone", "Guitar", "Bass", "Drums", "Keys"];
 
-const slots = (
-  setlistItemId: number,
-  ...assigned: (Performer | null)[]
-): Slot[] =>
-  instruments.map((instrument, index) => ({
-    setlistItemId,
-    instrument,
-    performer: assigned[index] ?? null,
-  }));
+const slots = (...assigned: (SlotPerson | null)[]): SetlistSlot[] =>
+  instruments.map((instrument, index) => {
+    const player = assigned[index];
+    return {
+      instrument,
+      capacity: 1,
+      players: player ? [player] : [],
+      queue: [],
+    };
+  });
 
 export const MOCK_SESSION_DETAILS: SessionDetail[] = [
   {
@@ -104,7 +99,6 @@ export const MOCK_SESSION_DETAILS: SessionDetail[] = [
         position: 1,
         song: { id: "1", title: "Wonderwall", artist: "Oasis" },
         slots: slots(
-          1,
           performers.lucie,
           performers.tomas,
           performers.demo,
@@ -117,7 +111,6 @@ export const MOCK_SESSION_DETAILS: SessionDetail[] = [
         position: 2,
         song: { id: "2", title: "Song 2", artist: "Blur" },
         slots: slots(
-          2,
           performers.adam,
           performers.marek,
           performers.ondrej,
@@ -130,7 +123,6 @@ export const MOCK_SESSION_DETAILS: SessionDetail[] = [
         position: 3,
         song: { id: "3", title: "Common People", artist: "Pulp" },
         slots: slots(
-          3,
           performers.klara,
           null,
           performers.demo,
@@ -142,7 +134,7 @@ export const MOCK_SESSION_DETAILS: SessionDetail[] = [
         id: 4,
         position: 4,
         song: { id: "4", title: "Bitter Sweet Symphony", artist: "The Verve" },
-        slots: slots(4, null, performers.tomas),
+        slots: slots(null, performers.tomas),
       },
     ],
   },

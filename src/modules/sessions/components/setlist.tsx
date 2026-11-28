@@ -1,17 +1,14 @@
-import { filterSlotsByState, formatStillNeeded } from "../lib/slots";
+import { filterSlots, formatStillNeeded, hasFreePlace } from "../lib/slots";
 import type { SetlistItem } from "../types";
 import { SongCard } from "./song-card";
 
 interface SetlistProps {
   setlist: SetlistItem[];
-  currentUserId: string | null;
 }
 
 // Setlist — the session's songs with what is still needed
-export const Setlist = ({ setlist, currentUserId }: SetlistProps) => {
-  const stillNeeded = formatStillNeeded(
-    filterSlotsByState(setlist, "none", currentUserId)
-  );
+export const Setlist = ({ setlist }: SetlistProps) => {
+  const stillNeeded = formatStillNeeded(filterSlots(setlist, hasFreePlace));
   const sorted = setlist.toSorted((a, b) => a.position - b.position);
 
   return (
@@ -31,7 +28,7 @@ export const Setlist = ({ setlist, currentUserId }: SetlistProps) => {
         <ol className="flex flex-col gap-4">
           {sorted.map((item) => (
             <li key={item.id}>
-              <SongCard item={item} currentUserId={currentUserId} />
+              <SongCard item={item} />
             </li>
           ))}
         </ol>
