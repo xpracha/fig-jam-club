@@ -1,0 +1,42 @@
+import { cn } from "cn";
+import Link from "next/link";
+
+import { songsTabHref } from "../routes";
+import type { AgendaTab, SongAgendaCounts } from "../types";
+
+const TABS: { tab: AgendaTab; label: string }[] = [
+  { tab: "suggestions", label: "Suggestions" },
+  { tab: "played", label: "Played" },
+];
+
+interface AgendaTabsProps {
+  active: AgendaTab;
+  /** Omit while loading. */
+  counts?: SongAgendaCounts;
+}
+
+// AgendaTabs — switches between suggestions and played songs (SONG-7)
+export const AgendaTabs = ({ active, counts }: AgendaTabsProps) => (
+  <nav aria-label="Song lists" className="flex gap-7">
+    {TABS.map(({ tab, label }) => (
+      <Link
+        key={tab}
+        href={songsTabHref(tab)}
+        aria-current={tab === active ? "page" : undefined}
+        className={cn(
+          "font-heading focus-ring -mb-0.5 border-b-(length:--border-w-heavy) border-transparent pb-1.5 text-base",
+          tab === active
+            ? "border-cta font-bold"
+            : "text-muted-foreground hover:text-foreground"
+        )}
+      >
+        {label}
+        {counts ? (
+          <span className="text-muted-foreground ml-1.5 font-normal">
+            {counts[tab]}
+          </span>
+        ) : null}
+      </Link>
+    ))}
+  </nav>
+);

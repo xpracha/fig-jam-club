@@ -1,0 +1,136 @@
+"use client";
+
+import { ChevronDownIcon } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useEffect, useState, useTransition } from "react";
+import type { ReactNode } from "react";
+
+import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+
+import { songsHref } from "../routes";
+import type { SongsRoute } from "../routes";
+import type { AgendaParams } from "../types";
+
+const SEARCH_DELAY_MS = 300;
+
+// The agenda's state lives in the URL, so every control just navigates.
+const useReplace = () => {
+  const router = useRouter();
+  const [, startTransition] = useTransition();
+  return (href: SongsRoute) =>
+    startTransition(() => router.replace(href, { scroll: false }));
+};
+
+// AgendaSearch — search by title, artist or album; updates the URL while typing
+export const AgendaSearch = ({ params }: { params: AgendaParams }) => {
+  const replace = useReplace();
+  const [query, setQuery] = useState(params.q);
+
+  useEffect(() => {
+    const q = query.trim();
+    if (q === params.q) {
+      return;
+    }
+    const timer = setTimeout(
+      () => replace(songsHref({ ...params, q })),
+      SEARCH_DELAY_MS
+    );
+    return () => clearTimeout(timer);
+  }, [query, params, replace]);
+
+  return (
+    <search className="flex w-full flex-col gap-2 sm:max-w-md">
+      <Label htmlFor="song-search">Search</Label>
+      <Input
+        id="song-search"
+        type="search"
+        placeholder="Search by title or artist…"
+        value={query}
+        onChange={(event) => setQuery(event.target.value)}
+      />
+    </search>
+  );
+};
+
+export interface FilterOption {
+  value: string;
+  label: string;
+  href: SongsRoute;
+}
+
+interface FilterMenuProps {
+  /** "Sort", "Genre", … — shown on the button and as the menu heading. */
+  label: string;
+  value: string;
+  options: FilterOption[];
+}
+
+// FilterMenu — "Sort: Most votes ▾" button with a single-choice menu
+export const FilterMenu = ({ label, value, options }: FilterMenuProps) => {
+  const replace = useReplace();
+  const selected = options.find((option) => option.value === value);
+
+  const select = (next: unknown) => {
+    const option = options.find((candidate) => candidate.value === next);
+    if (option) {
+      replace(option.href);
+    }
+  };
+
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger render={<Button variant="outline" />}>
+        {label}: {selected?.label}
+        <ChevronDownIcon aria-hidden className="size-3.5" />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        <DropdownMenuGroup>
+          <DropdownMenuLabel>{label}</DropdownMenuLabel>
+          <DropdownMenuRadioGroup value={value} onValueChange={select}>
+            {options.map((option) => (
+              <DropdownMenuRadioItem key={option.value} value={option.value}>
+                {option.label}
+              </DropdownMenuRadioItem>
+            ))}
+          </DropdownMenuRadioGroup>
+        </DropdownMenuGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+};
+
+interface FilterToggleProps {
+  pressed: boolean;
+  /** Where to go when toggled. */
+  href: SongsRoute;
+  children: ReactNode;
+}
+
+// FilterToggle — on/off filter button, e.g. "Hide songs on setlist"
+export const FilterToggle = ({
+  pressed,
+  href,
+  children,
+}: FilterToggleProps) => {
+  const replace = useReplace();
+  return (
+    <Button
+      variant={pressed ? "default" : "outline"}
+      aria-pressed={pressed}
+      onClick={() => replace(href)}
+    >
+      {children}
+    </Button>
+  );
+};

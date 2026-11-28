@@ -185,6 +185,12 @@ export const MOCK_SESSIONS: SessionDetail[] = [
         p.jakub,
         p.eva,
       ]),
+      {
+        id: 122,
+        position: 3,
+        song: { id: 101, title: "Valerie", artist: "Amy Winehouse" },
+        slots: slots(p.klara, p.tomas, p.demo, p.marek, p.lucie),
+      },
     ],
   },
   {
@@ -325,6 +331,12 @@ export const MOCK_SESSIONS: SessionDetail[] = [
         position: 3,
         song: { id: 116, title: "Ain't No Sunshine", artist: "Bill Withers" },
         slots: slots(),
+      },
+      {
+        id: 121,
+        position: 4,
+        song: { id: 102, title: "Superstition", artist: "Stevie Wonder" },
+        slots: slots(p.lucie),
       },
     ],
   },

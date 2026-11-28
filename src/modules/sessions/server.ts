@@ -15,6 +15,14 @@ import type { SessionDetail, SessionSummary } from "./types";
 const visibleSessions = (viewer: CurrentUser | undefined) =>
   MOCK_SESSIONS.filter((session) => isVisibleTo(session, viewer?.role));
 
+// getVisibleSessions — every session the viewer may see, with setlists (song agenda status)
+export const getVisibleSessions = async (
+  viewer?: CurrentUser
+): Promise<SessionDetail[]> => {
+  await Promise.resolve();
+  return visibleSessions(viewer);
+};
+
 // getSessionDetail — session with its setlist and slots, mocked until the db is chosen
 export const getSessionDetail = async (
   id: string,
