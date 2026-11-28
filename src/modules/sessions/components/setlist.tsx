@@ -17,7 +17,7 @@ export const Setlist = ({ setlist, currentUserId }: SetlistProps) => {
   return (
     <section aria-labelledby="setlist-heading" className="flex flex-col gap-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 id="setlist-heading" className="font-heading text-xl font-semibold">
+        <h2 id="setlist-heading" className="type-heading-lg">
           Setlist
         </h2>
 

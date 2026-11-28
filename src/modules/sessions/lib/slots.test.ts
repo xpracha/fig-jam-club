@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { MOCK_CURRENT_USER_ID, mockJamSessions } from "../mock-data";
+import { MOCK_CURRENT_USER_ID, MOCK_SESSION_DETAILS } from "../mock";
 import type { SetlistItem, Slot } from "../types";
 import {
   countSlots,
@@ -9,18 +9,18 @@ import {
   getSlotState,
 } from "./slots";
 
-const [{ setlist }] = mockJamSessions;
+const [{ setlist }] = MOCK_SESSION_DETAILS;
 
 const slot = (performerId: string | null, name = "Bass"): Slot => ({
   setlistItemId: 1,
-  instrument: { id: 1, name },
+  instrument: { id: "1", name, active: true },
   performer: performerId ? { id: performerId, name: performerId } : null,
 });
 
 const item = (position: number, slots: Slot[]): SetlistItem => ({
   id: position,
   position,
-  song: { id: position, title: `Song ${position}`, artist: "Artist" },
+  song: { id: String(position), title: `Song ${position}`, artist: "Artist" },
   slots,
 });
 

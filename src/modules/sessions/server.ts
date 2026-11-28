@@ -5,7 +5,13 @@ import {
   MOCK_EDITABLE_SESSIONS,
   MOCK_INSTRUMENTS,
 } from "./editor-mock";
-import type { AgendaSong, EditableSession, Instrument } from "./types";
+import { MOCK_SESSION_DETAILS } from "./mock";
+import type {
+  AgendaSong,
+  EditableSession,
+  Instrument,
+  SessionDetail,
+} from "./types";
 
 // Not implemented yet: these read mocked data; later they query `db` from
 // "@/server/db" (sessions with their setlist, instruments, song votes).
@@ -33,4 +39,13 @@ export const getActiveInstruments = async (): Promise<Instrument[]> => {
 export const getSongAgenda = async (): Promise<AgendaSong[]> => {
   await Promise.resolve();
   return MOCK_AGENDA.toSorted((a, b) => b.votes - a.votes);
+};
+
+// getSessionDetail — session with its setlist and slots, mocked until the db is chosen
+export const getSessionDetail = async (
+  id: string
+): Promise<SessionDetail | null> => {
+  await Promise.resolve();
+  const session = MOCK_SESSION_DETAILS.find((candidate) => candidate.id === id);
+  return session ? structuredClone(session) : null;
 };

@@ -43,7 +43,7 @@ export const SongCard = ({ item, currentUserId }: SongCardProps) => {
             aria-hidden
             className={cn(
               "size-10 shrink-0 rounded-md",
-              songColors[item.song.id % songColors.length]
+              songColors[(item.position - 1) % songColors.length]
             )}
           />
 

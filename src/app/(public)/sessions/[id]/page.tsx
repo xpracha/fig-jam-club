@@ -1,14 +1,14 @@
 import { notFound } from "next/navigation";
 
-import { SessionHeader } from "@/modules/jam-sessions/components/session-header";
-import { Setlist } from "@/modules/jam-sessions/components/setlist";
-import { YourSlotsCard } from "@/modules/jam-sessions/components/your-slots-card";
-import { MOCK_CURRENT_USER_ID } from "@/modules/jam-sessions/mock-data";
-import { getJamSessionDetail } from "@/modules/jam-sessions/server";
+import { SessionHeader } from "@/modules/sessions/components/session-header";
+import { Setlist } from "@/modules/sessions/components/setlist";
+import { YourSlotsCard } from "@/modules/sessions/components/your-slots-card";
+import { MOCK_CURRENT_USER_ID } from "@/modules/sessions/mock";
+import { getSessionDetail } from "@/modules/sessions/server";
 
 const SessionPage = async ({ params }: PageProps<"/sessions/[id]">) => {
   const { id } = await params;
-  const session = await getJamSessionDetail(Number(id));
+  const session = await getSessionDetail(id);
 
   if (!session) {
     notFound();
