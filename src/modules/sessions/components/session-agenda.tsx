@@ -1,3 +1,5 @@
+import { Skeleton } from "@/components/ui/skeleton";
+
 import { formatSessionDate } from "../format";
 import { isPast } from "../lib/list";
 import type { SessionSummary } from "../types";
@@ -32,3 +34,14 @@ export const SessionAgenda = ({ sessions, now }: SessionAgendaProps) =>
   ) : (
     <p className="type-body text-muted-foreground">No sessions this month.</p>
   );
+
+const AGENDA_PLACEHOLDERS = 2;
+
+// SessionAgendaSkeleton — placeholder rows while the month's sessions load
+export const SessionAgendaSkeleton = () => (
+  <div className="flex flex-col gap-3">
+    {Array.from({ length: AGENDA_PLACEHOLDERS }, (_row, row) => (
+      <Skeleton key={row} className="h-11" />
+    ))}
+  </div>
+);

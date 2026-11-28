@@ -6,11 +6,12 @@ import { CLUB_TIME_ZONE } from "../format";
 import { isPast } from "../lib/list";
 import type { SessionSummary } from "../types";
 import { CalendarSessionChip } from "./calendar-session-chip";
-import { SessionAgenda } from "./session-agenda";
+import { SessionAgenda, SessionAgendaSkeleton } from "./session-agenda";
 
 interface SessionsCalendarProps {
   month: YearMonth;
-  sessions: SessionSummary[];
+  /** Omit while the sessions load: the grid is drawn without chips. */
+  sessions?: SessionSummary[];
   now: Date;
 }
 
@@ -20,12 +21,12 @@ export const SessionsCalendar = ({
   sessions,
   now,
 }: SessionsCalendarProps) => {
-  const byDay = Map.groupBy(sessions, (session) =>
+  const byDay = Map.groupBy(sessions ?? [], (session) =>
     toZonedIsoDate(session.startsAt, CLUB_TIME_ZONE)
   );
 
   return (
-    <>
+    <div aria-busy={sessions === undefined}>
       <MonthCalendar
         month={month}
         today={toZonedIsoDate(now, CLUB_TIME_ZONE)}
@@ -43,8 +44,12 @@ export const SessionsCalendar = ({
         }
       />
       <div className="sm:hidden">
-        <SessionAgenda sessions={sessions} now={now} />
+        {sessions ? (
+          <SessionAgenda sessions={sessions} now={now} />
+        ) : (
+          <SessionAgendaSkeleton />
+        )}
       </div>
-    </>
+    </div>
   );
 };

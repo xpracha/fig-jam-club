@@ -101,6 +101,21 @@ describe("SessionsCalendar", () => {
   });
 });
 
+describe("SessionsCalendar while loading", () => {
+  it("draws the month grid without chips and marks it busy", () => {
+    const { container } = render(
+      <SessionsCalendar month={OCTOBER} now={NOW} />
+    );
+
+    expect(grid()).toBeInTheDocument();
+    expect(within(grid()).queryAllByRole("link")).toHaveLength(0);
+    expect(container.firstElementChild).toHaveAttribute("aria-busy", "true");
+    expect(
+      screen.queryByText("No sessions this month.")
+    ).not.toBeInTheDocument();
+  });
+});
+
 describe("MonthNav", () => {
   it("links to the neighbouring months across a year boundary", () => {
     render(<MonthNav month={{ year: 2026, month: 12 }} />);
