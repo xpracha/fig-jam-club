@@ -1,4 +1,13 @@
 import { SongCover } from "@/components/song-cover";
+import {
+  AlertDialog,
+  AlertDialogClose,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 
@@ -33,14 +42,38 @@ export const MySignupRow = ({ signup, onLeave }: MySignupRowProps) => {
         ) : (
           <Badge raised>{signup.instrument}</Badge>
         )}
-        <Button
-          variant={queued ? "outline" : "destructive"}
-          size="sm"
-          onClick={onLeave}
-          aria-label={`${action}: ${signup.songTitle} (${signup.instrument})`}
-        >
-          {action}
-        </Button>
+        <AlertDialog>
+          <AlertDialogTrigger
+            render={
+              <Button
+                variant={queued ? "outline" : "destructive"}
+                size="sm"
+                aria-label={`${action}: ${signup.songTitle} (${signup.instrument})`}
+              />
+            }
+          >
+            {action}
+          </AlertDialogTrigger>
+          <AlertDialogContent>
+            <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {queued
+                ? `You will leave the ${signup.instrument} substitute queue for ${signup.songTitle} and lose your position #${signup.queuePosition}.`
+                : `You will be signed out of ${signup.songTitle} (${signup.instrument}). Someone else may take the slot.`}
+            </AlertDialogDescription>
+            <AlertDialogFooter>
+              <AlertDialogClose render={<Button variant="outline" />}>
+                Cancel
+              </AlertDialogClose>
+              <AlertDialogClose
+                render={<Button variant="destructive" />}
+                onClick={onLeave}
+              >
+                {action}
+              </AlertDialogClose>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
       </div>
     </li>
   );
