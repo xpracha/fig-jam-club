@@ -15,9 +15,7 @@ interface MyJamCardProps {
 /** One upcoming session with the songs the member plays or waits for. */
 export const MyJamCard = ({ jam, onLeave }: MyJamCardProps) => {
   // Queued sign-ups are not slots yet, so they are not counted.
-  const slotCount = jam.signups.filter(
-    (s) => s.queuePosition === undefined
-  ).length;
+  const slotCount = jam.signups.filter((s) => s.status === "playing").length;
   const headingId = `jam-${jam.id}`;
 
   return (

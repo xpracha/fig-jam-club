@@ -20,7 +20,7 @@ interface MySignupRowProps {
 }
 
 export const MySignupRow = ({ signup, onLeave }: MySignupRowProps) => {
-  const queued = signup.queuePosition !== undefined;
+  const queued = signup.status === "substitute";
   const action = queued ? "Leave queue" : "Sign out";
 
   return (

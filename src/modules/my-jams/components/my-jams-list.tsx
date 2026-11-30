@@ -37,7 +37,7 @@ export const MyJamsList = ({ initialJams }: MyJamsListProps) => {
         .filter((j) => j.signups.length > 0)
     );
     toast.success(
-      signup.queuePosition === undefined
+      signup.status === "playing"
         ? `Signed out of ${signup.songTitle} (${signup.instrument})`
         : `Left the ${signup.instrument} queue for ${signup.songTitle}`
     );
