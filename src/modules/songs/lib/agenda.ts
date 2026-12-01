@@ -6,6 +6,7 @@ import type {
   AgendaSong,
   PlayedSong,
   PlayedSort,
+  RemoveBlock,
   SessionRef,
   SongBase,
   SongSuggestion,
@@ -64,6 +65,20 @@ export const findSongSessions = (
   };
 };
 
+// toRemoveBlock — what stops deleting the song, whoever looks at it.
+// A song on a setlist is taken off the setlist first. The author's own upvote
+// doesn't count: `every` is true for no votes or only the author's (SONG-1).
+const toRemoveBlock = (
+  song: AgendaSong,
+  onSetlist: SessionRef | null
+): RemoveBlock | null => {
+  if (onSetlist !== null) {
+    return "onSetlist";
+  }
+  const authorId = song.suggestedBy?.id;
+  return song.voterIds.every((id) => id === authorId) ? null : "voted";
+};
+
 // toSuggestion — a catalogue song as a "Suggestions" row for the viewer
 const toSuggestion = (
   song: AgendaSong,
@@ -73,11 +88,12 @@ const toSuggestion = (
   const votes = song.voterIds.length;
   const own = viewer !== undefined && song.suggestedBy?.id === viewer.id;
   const onSetlist = upcoming ? toRef(upcoming) : null;
-  // A song on a setlist is taken off the setlist first, then removed.
-  const removable =
-    onSetlist === null &&
-    (canManageSongs(viewer?.role) ||
-      (own && canVote(viewer?.role) && votes === 0));
+  const removeBlock = toRemoveBlock(song, onSetlist);
+  // Managers remove any suggestion that isn't on a setlist (SONG-9);
+  // authors delete theirs while nothing blocks it (SONG-1).
+  const removable = canManageSongs(viewer?.role)
+    ? removeBlock !== "onSetlist"
+    : own && canVote(viewer?.role) && removeBlock === null;
 
   return {
     ...toBase(song),
@@ -89,6 +105,7 @@ const toSuggestion = (
     voted: viewer !== undefined && song.voterIds.includes(viewer.id),
     own,
     removable,
+    removeBlock,
     onSetlist,
   };
 };

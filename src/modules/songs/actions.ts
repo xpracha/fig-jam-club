@@ -34,7 +34,7 @@ export const toggleVoteAction = async (
   return { ok: true };
 };
 
-// removeSuggestionAction — delete your own unvoted suggestion, or any as a manager (SONG-1, SONG-9)
+// removeSuggestionAction — delete your own suggestion until someone else upvotes it, or any as a manager (SONG-1, SONG-9)
 export const removeSuggestionAction = async (
   input: unknown
 ): Promise<ActionResult> => {

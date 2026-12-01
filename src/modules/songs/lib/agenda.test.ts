@@ -135,14 +135,62 @@ describe("toAgenda", () => {
   });
 });
 
+// removeBlock — what stops deleting the song, as the viewer sees it
+const removeBlock = (
+  input: AgendaSong,
+  viewer: CurrentUser,
+  sessions: SessionDetail[] = []
+) => toAgenda([input], sessions, viewer).suggestions[0]?.removeBlock;
+
+describe("removeBlock", () => {
+  const own = { id: "me", name: "Me", surname: "Self" };
+
+  it("ignores the author's own upvote", () => {
+    expect(removeBlock(song(1, { suggestedBy: own }), MEMBER)).toBeNull();
+    expect(
+      removeBlock(song(1, { suggestedBy: own, voterIds: ["me"] }), MEMBER)
+    ).toBeNull();
+  });
+
+  it("is 'voted' once someone else upvotes, for every viewer", () => {
+    const voted = song(1, { suggestedBy: own, voterIds: ["me", "x"] });
+    expect(removeBlock(voted, MEMBER)).toBe("voted");
+    expect(removeBlock(voted, MANAGER)).toBe("voted");
+  });
+
+  it("is 'onSetlist' for a song on an upcoming setlist, even with votes", () => {
+    const next = session(
+      "next",
+      "2026-12-01T19:00:00+01:00",
+      "SIGNUPS_OPEN",
+      [1]
+    );
+    expect(
+      removeBlock(song(1, { suggestedBy: own, voterIds: ["x"] }), MEMBER, [
+        next,
+      ])
+    ).toBe("onSetlist");
+  });
+});
+
 describe("removable", () => {
   const own = { id: "me", name: "Me", surname: "Self" };
 
-  it("lets members delete their own suggestion until the first vote", () => {
+  it("lets members delete their own suggestion until someone else votes", () => {
+    // no votes at all (the author took their vote back)
     expect(removable(song(1, { suggestedBy: own }), MEMBER)).toBe(true);
+    // only the author's own vote
+    expect(
+      removable(song(1, { suggestedBy: own, voterIds: ["me"] }), MEMBER)
+    ).toBe(true);
+    // someone else voted, with or without the author
     expect(
       removable(song(1, { suggestedBy: own, voterIds: ["x"] }), MEMBER)
     ).toBe(false);
+    expect(
+      removable(song(1, { suggestedBy: own, voterIds: ["me", "x"] }), MEMBER)
+    ).toBe(false);
+    // not the author
     expect(removable(song(1), MEMBER)).toBe(false);
   });
 

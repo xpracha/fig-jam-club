@@ -62,6 +62,12 @@ export interface SessionRef {
   startsAt: string;
 }
 
+/**
+ * Why a suggestion can't be deleted, whoever looks at it: it is on an upcoming
+ * setlist, or someone other than its author upvoted it (SONG-1).
+ */
+export type RemoveBlock = "onSetlist" | "voted";
+
 /** A row of the "Suggestions" tab, seen by one viewer. */
 export interface SongSuggestion extends SongBase {
   fromDeezer: boolean;
@@ -75,6 +81,8 @@ export interface SongSuggestion extends SongBase {
   own: boolean;
   /** The viewer may delete or remove it (SONG-1, SONG-9). */
   removable: boolean;
+  /** What stops deleting it; null when nothing does. */
+  removeBlock: RemoveBlock | null;
   /** The upcoming session whose setlist has the song (SONG-6). */
   onSetlist: SessionRef | null;
 }

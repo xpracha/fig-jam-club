@@ -38,6 +38,10 @@ interface SongInput {
   manual?: { link: string | null };
 }
 
+// A suggestion starts with its author's upvote (SONG-1).
+const withAuthorVote = (votes: string[], by: SongPerson | undefined) =>
+  by && !votes.includes(by.id) ? [by.id, ...votes] : votes;
+
 const song = ({
   id,
   title,
@@ -59,7 +63,7 @@ const song = ({
   link: manual?.link ?? null,
   suggestedBy: by ?? null,
   suggestedAt: at,
-  voterIds: votes,
+  voterIds: withAuthorVote(votes, by),
 });
 
 const p = people;
@@ -75,6 +79,16 @@ export const MOCK_SONGS: AgendaSong[] = [
     by: p.tomas,
     at: "2026-10-18T18:12:00+02:00",
     votes: voters(12),
+  }),
+  song({
+    id: 209,
+    title: "Paranoid Android",
+    artist: "Radiohead",
+    album: "OK Computer",
+    genre: "Alternative",
+    by: p.demo,
+    at: "2026-11-20T18:30:00+01:00",
+    votes: voters(5),
   }),
   song({
     id: 202,
@@ -245,6 +259,26 @@ export const MOCK_SONGS: AgendaSong[] = [
     album: "In Between Dreams",
     genre: "Pop",
     at: "2026-11-22T10:00:00+01:00",
+  }),
+  // Demo user's suggestions on a setlist: blocked as "onSetlist" whatever the votes.
+  song({
+    id: 121,
+    title: "Riptide",
+    artist: "Vance Joy",
+    album: "Dream Your Life Away",
+    genre: "Indie",
+    by: p.demo,
+    at: "2026-11-18T20:00:00+01:00",
+  }),
+  song({
+    id: 122,
+    title: "Fast Car",
+    artist: "Tracy Chapman",
+    album: "Tracy Chapman",
+    genre: "Rock",
+    by: p.demo,
+    at: "2026-11-12T19:00:00+01:00",
+    votes: voters(4),
   }),
 
   // Played at finished sessions

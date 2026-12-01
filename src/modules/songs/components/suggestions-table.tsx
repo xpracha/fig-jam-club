@@ -125,8 +125,12 @@ export const SuggestionsTable = ({
         </td>
         <td className={cn(cellClass, "w-px")}>
           <div className="flex flex-col items-end gap-1 md:flex-row md:items-center md:justify-end">
-            {song.own && song.removable ? (
-              <DeleteSuggestionButton songId={song.id} title={song.title} />
+            {song.own && canVote ? (
+              <DeleteSuggestionButton
+                songId={song.id}
+                title={song.title}
+                block={song.removable ? null : song.removeBlock}
+              />
             ) : null}
             {canManage ? (
               <SuggestionMenu

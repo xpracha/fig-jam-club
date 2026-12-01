@@ -42,28 +42,15 @@ const SongsPage = async ({ searchParams }: PageProps<"/songs">) => {
         />
 
         {agenda.tab === "suggestions" ? (
-          <>
-            <SuggestionsTable
-              rows={agenda.rows}
-              now={now}
-              canVote={viewerCanVote}
-              canManage={canManageSongs(user?.role)}
-              filtered={isFiltered(params)}
-            />
-            {viewerCanVote ? (
-              <p className="text-muted-foreground text-xs">
-                You can delete your own suggestion until it gets its first vote.
-              </p>
-            ) : null}
-          </>
+          <SuggestionsTable
+            rows={agenda.rows}
+            now={now}
+            canVote={viewerCanVote}
+            canManage={canManageSongs(user?.role)}
+            filtered={isFiltered(params)}
+          />
         ) : (
-          <>
-            <PlayedTable rows={agenda.rows} filtered={isFiltered(params)} />
-            <p className="text-muted-foreground text-xs">
-              When a session is archived, its setlist songs move here with the
-              date and session they were played at.
-            </p>
-          </>
+          <PlayedTable rows={agenda.rows} filtered={isFiltered(params)} />
         )}
       </div>
     </main>
