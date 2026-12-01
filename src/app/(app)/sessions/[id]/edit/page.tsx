@@ -10,6 +10,7 @@ import {
   getEditableSessionIds,
   getSongAgenda,
 } from "@/modules/sessions/server";
+import { getSongGenres } from "@/modules/songs/server";
 import { canManageSessions } from "@/modules/users/permissions";
 import { getCurrentUser } from "@/modules/users/server";
 
@@ -40,10 +41,11 @@ const EditSessionContent = async ({ params }: EditSessionPageProps) => {
     notFound();
   }
 
-  const [session, instruments, agenda] = await Promise.all([
+  const [session, instruments, agenda, genres] = await Promise.all([
     getEditableSession(id),
     getActiveInstruments(),
     getSongAgenda(),
+    getSongGenres(),
   ]);
   if (!session) {
     notFound();
@@ -54,6 +56,7 @@ const EditSessionContent = async ({ params }: EditSessionPageProps) => {
       session={session}
       instruments={instruments}
       agenda={agenda}
+      genres={genres}
     />
   );
 };

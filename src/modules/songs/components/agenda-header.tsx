@@ -1,9 +1,19 @@
-import { PlusIcon } from "lucide-react";
+import { SuggestSongDialog } from "./suggest-song-dialog";
 
-import { Button } from "@/components/ui/button";
+interface AgendaHeaderProps {
+  /** The viewer may suggest songs (members and up). */
+  canSuggest: boolean;
+  /** Deezer ids already in the catalogue (SONG-3). */
+  deezerIds: number[];
+  genres: string[];
+}
 
 // AgendaHeader — page title, intro and the "Suggest a song" action
-export const AgendaHeader = ({ canSuggest }: { canSuggest: boolean }) => (
+export const AgendaHeader = ({
+  canSuggest,
+  deezerIds,
+  genres,
+}: AgendaHeaderProps) => (
   <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
     <div className="flex flex-col gap-2">
       <h1 className="type-heading-xl">Song agenda</h1>
@@ -13,11 +23,7 @@ export const AgendaHeader = ({ canSuggest }: { canSuggest: boolean }) => (
       </p>
     </div>
     {canSuggest ? (
-      // Not implemented yet: Deezer search and manual entry dialog (SONG-1 … SONG-3).
-      <Button variant="cta" className="self-start sm:self-auto" disabled>
-        <PlusIcon aria-hidden />
-        Suggest a song
-      </Button>
+      <SuggestSongDialog deezerIds={deezerIds} genres={genres} />
     ) : null}
   </div>
 );

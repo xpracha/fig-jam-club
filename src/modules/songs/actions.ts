@@ -9,8 +9,15 @@ import type { ActionResult } from "@/modules/users/actions";
 import { getCurrentUser } from "@/modules/users/server";
 
 import { canVote } from "./lib/agenda";
-import { songIdSchema } from "./schemas";
-import { getSuggestion, removeSong, toggleSongVote } from "./server";
+import { songsHref } from "./routes";
+import type { SongsRoute } from "./routes";
+import { parseAgendaParams, songIdSchema, suggestSongSchema } from "./schemas";
+import {
+  addSuggestion,
+  getSuggestion,
+  removeSong,
+  toggleSongVote,
+} from "./server";
 
 // toggleVoteAction — upvote a suggestion, or take the vote back (SONG-4)
 export const toggleVoteAction = async (
@@ -52,6 +59,42 @@ export const removeSuggestionAction = async (
   }
 
   await removeSong(suggestion.id);
+  revalidatePath("/songs");
+  return { ok: true };
+};
+
+export type SuggestSongResult =
+  | ActionResult
+  /** The song is already in the agenda: where to find it (SONG-3). */
+  | { ok: false; error: string; existingHref: SongsRoute };
+
+// suggestSongAction — suggest a Deezer track or a manual song; it starts with
+// the author's upvote (SONG-1 … SONG-3)
+export const suggestSongAction = async (
+  input: unknown
+): Promise<SuggestSongResult> => {
+  const parsed = suggestSongSchema.safeParse(input);
+  if (!parsed.success) {
+    return { ok: false, error: "Invalid input" };
+  }
+  const user = await getCurrentUser();
+  if (!(user && canVote(user.role))) {
+    return { ok: false, error: "Only approved members can suggest songs" };
+  }
+
+  const result = await addSuggestion(parsed.data, user);
+  if (!result.ok) {
+    if (result.reason === "notFound") {
+      return { ok: false, error: "This song wasn't found on Deezer" };
+    }
+    const { existing, tab } = result;
+    return {
+      ok: false,
+      error: `“${existing.title}” is already in the song agenda`,
+      existingHref: songsHref(parseAgendaParams({ tab, q: existing.title })),
+    };
+  }
+
   revalidatePath("/songs");
   return { ok: true };
 };

@@ -22,6 +22,7 @@ const renderEditor = (session: EditableSession = DRAFT) => {
       session={session}
       instruments={MOCK_INSTRUMENTS.filter((i) => i.active)}
       agenda={MOCK_AGENDA}
+      genres={["Funk", "Soul"]}
     />
   );
   return user;
@@ -105,6 +106,53 @@ describe("SessionEditor", () => {
     await user.click(screen.getByRole("button", { name: "Add to setlist" }));
 
     expect(setlistTitles().slice(-2)).toEqual(["Get Lucky", "Our Own Jam"]);
+  });
+
+  it("adds a manual song with a genre, refusing an invalid link", async () => {
+    const user = renderEditor();
+    const add = () =>
+      user.click(screen.getByRole("button", { name: "Add to setlist" }));
+
+    await user.click(screen.getByRole("tab", { name: "Add manually" }));
+    await user.type(screen.getByLabelText("Song title"), "Our Own Jam");
+    await user.type(screen.getByLabelText("Artist"), "FI-g House Band");
+    await user.click(
+      screen.getByRole("combobox", { name: "Genre (optional)" })
+    );
+    await user.click(await screen.findByRole("option", { name: "Funk" }));
+    await user.type(screen.getByLabelText("Link (optional)"), "not-a-link");
+    await add();
+
+    expect(screen.getByText("Enter a full link, e.g. https://…")).toBeVisible();
+    expect(setlistTitles()).not.toContain("Our Own Jam");
+
+    await user.clear(screen.getByLabelText("Link (optional)"));
+    await user.type(
+      screen.getByLabelText("Link (optional)"),
+      "https://example.com/jam"
+    );
+    await add();
+
+    const setlist = screen.getByRole("list", { name: "Setlist" });
+    const row = within(setlist).getByText("Our Own Jam").closest("li");
+    expect(row).toHaveTextContent("FI-g House Band · Funk");
+  });
+
+  it("brings the genre of a Deezer track to the setlist", async () => {
+    const user = renderEditor();
+
+    await user.click(screen.getByRole("tab", { name: "Search Deezer" }));
+    await user.type(
+      screen.getByRole("searchbox", { name: "Search Deezer" }),
+      "lovely day"
+    );
+    await user.click(
+      screen.getByRole("button", { name: "Add Lovely Day by Bill Withers" })
+    );
+
+    const setlist = screen.getByRole("list", { name: "Setlist" });
+    const row = within(setlist).getByText("Lovely Day").closest("li");
+    expect(row).toHaveTextContent("Bill Withers · Soul");
   });
 
   it("does not publish an invalid session", async () => {

@@ -2,6 +2,7 @@
 // it in memory, so votes and removals last until the dev server restarts.
 // Ids of songs on a setlist match the song ids in sessions/mock.ts.
 import { MOCK_CURRENT_USER_ID } from "@/modules/sessions/mock";
+import type { CurrentUser } from "@/modules/users/types";
 
 import type { AgendaSong, SongPerson } from "./types";
 
@@ -16,6 +17,15 @@ const people = {
   ondrej: { id: "user-ondrej", name: "Ondřej", surname: "Hájek" },
   klara: { id: "user-klara", name: "Klára", surname: "Novotná" },
 } satisfies Record<string, SongPerson>;
+
+// mockSongPerson — the user as a suggestion's author. Until auth exists the
+// current user has no surname, so it is taken from the people above.
+export const mockSongPerson = ({ id, name }: CurrentUser): SongPerson =>
+  Object.values(people).find((person) => person.id === id) ?? {
+    id,
+    name,
+    surname: "",
+  };
 
 /** `count` voter ids; the signed-in mock user is one of them when `viewer`. */
 const voters = (count: number, { viewer = false } = {}): string[] => {

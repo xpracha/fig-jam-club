@@ -10,6 +10,7 @@ import {
   canManageSongs,
   canVote,
   filterSongs,
+  findDuplicate,
   listValues,
   sortPlayed,
   sortSuggestions,
@@ -302,5 +303,42 @@ describe("mock songs", () => {
 
   it("have unique ids", () => {
     expect(new Set(ids(MOCK_SONGS)).size).toBe(MOCK_SONGS.length);
+  });
+});
+
+describe("findDuplicate", () => {
+  const songs = [
+    song(1, { title: "Kolíbka", artist: "Tomáš Klus", deezerId: null }),
+    song(2, { title: "Zombie", artist: "The Cranberries", deezerId: 42 }),
+  ];
+
+  it("finds the same Deezer track", () => {
+    expect(
+      findDuplicate(songs, {
+        deezerId: 42,
+        title: "Zombie (Live)",
+        artist: "X",
+      })
+    ).toBe(songs[1]);
+  });
+
+  it("finds the same title and artist, ignoring case, accents and spaces", () => {
+    expect(
+      findDuplicate(songs, {
+        deezerId: null,
+        title: " kolibka ",
+        artist: "TOMAS KLUS",
+      })
+    ).toBe(songs[0]);
+  });
+
+  it("lets a different song or a cover by another artist through", () => {
+    expect(
+      findDuplicate(songs, {
+        deezerId: 7,
+        title: "Zombie",
+        artist: "Bad Wolves",
+      })
+    ).toBeUndefined();
   });
 });

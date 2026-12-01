@@ -165,6 +165,29 @@ export const filterSongs = <T extends SongBase>(
   );
 };
 
+/** What tells two songs apart when looking for a duplicate. */
+export interface SongIdentity {
+  deezerId: number | null;
+  title: string;
+  artist: string;
+}
+
+const identityKey = ({ title, artist }: SongIdentity) =>
+  `${normalize(title.trim())}
+${normalize(artist.trim())}`;
+
+// findDuplicate — the catalogue song a new suggestion would repeat (SONG-3):
+// the same Deezer track, or the same title and artist ignoring case and accents
+export const findDuplicate = <T extends SongIdentity>(
+  songs: T[],
+  candidate: SongIdentity
+): T | undefined =>
+  songs.find(
+    (song) =>
+      (candidate.deezerId !== null && song.deezerId === candidate.deezerId) ||
+      identityKey(song) === identityKey(candidate)
+  );
+
 const byTitle = (a: SongBase, b: SongBase) => a.title.localeCompare(b.title);
 const byArtist = (a: SongBase, b: SongBase) =>
   a.artist.localeCompare(b.artist) || byTitle(a, b);

@@ -22,6 +22,7 @@ interface SetlistEditorProps {
 const songMeta = (item: SetlistItemInput) =>
   [
     item.artist,
+    item.genre,
     item.songKey && `Key ${item.songKey}`,
     item.bpm && `${item.bpm} BPM`,
   ]

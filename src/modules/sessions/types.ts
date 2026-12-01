@@ -27,6 +27,9 @@ export interface Song {
   title: string;
   artist: string;
   coverUrl?: string;
+  /** Optional link for a song added manually (SONG-2). */
+  link?: string;
+  genre?: string;
 }
 
 /** A song from the songs agenda with its upvotes. */

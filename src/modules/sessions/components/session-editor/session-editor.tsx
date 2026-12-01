@@ -41,6 +41,8 @@ interface SessionEditorProps {
   /** Active club instruments. */
   instruments: Instrument[];
   agenda: AgendaSong[];
+  /** Genres to choose from for a manually added song. */
+  genres?: string[];
 }
 
 const ACTION_BUTTONS: Record<
@@ -89,6 +91,7 @@ export const SessionEditor = ({
   session,
   instruments,
   agenda,
+  genres,
 }: SessionEditorProps) => {
   const [state, setState] = useState<SessionState>(session.state);
   const editable = isEditable(state);
@@ -263,6 +266,7 @@ export const SessionEditor = ({
                 agenda={agenda}
                 isOnSetlist={isOnSetlist}
                 onAdd={addSong}
+                genres={genres}
               />
             ) : null}
             <SetlistEditor

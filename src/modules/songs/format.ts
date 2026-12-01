@@ -28,4 +28,4 @@ export const formatPlayedDate = (iso: string) => longDate.format(new Date(iso));
 
 /** "Lucie P." */
 export const formatPersonName = ({ name, surname }: SongPerson) =>
-  `${name} ${surname.at(0) ?? ""}.`;
+  surname ? `${name} ${surname.at(0)}.` : name;

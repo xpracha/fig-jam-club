@@ -61,3 +61,41 @@ export const songIdSchema = z.object({
 });
 
 export type SongIdInput = z.infer<typeof songIdSchema>;
+
+// Only http(s): the link is rendered as an <a href>, so no "javascript:" URLs.
+const optionalLink = z
+  .string()
+  .trim()
+  .pipe(
+    z.union([
+      z.literal(""),
+      z.url({
+        protocol: /^https?$/u,
+        error: "Enter a full link, e.g. https://…",
+      }),
+    ])
+  );
+
+/**
+ * A song entered by hand (SONG-2, JAM-2). The setlist builder uses title and
+ * artist; a suggestion also keeps the optional link and genre.
+ */
+export const manualSongSchema = z.object({
+  title: z.string().trim().min(1, "Title is required").max(200),
+  artist: z.string().trim().min(1, "Artist is required").max(200),
+  link: optionalLink,
+  genre: z.string().trim().max(50),
+});
+
+export type ManualSongInput = z.infer<typeof manualSongSchema>;
+
+/** A new suggestion: a Deezer track by id (the server looks it up) or a manual song. */
+export const suggestSongSchema = z.discriminatedUnion("source", [
+  z.object({
+    source: z.literal("deezer"),
+    deezerId: z.number().int().positive(),
+  }),
+  manualSongSchema.extend({ source: z.literal("manual") }),
+]);
+
+export type SuggestSongInput = z.infer<typeof suggestSongSchema>;
