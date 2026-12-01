@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 
 import { MonthCalendar } from "@/components/calendar/month-calendar";
+import { describedBy, FormField } from "@/components/form-field";
 import { SetlistRow } from "@/components/setlist-row";
 import { AuthButtons } from "@/components/site-header/auth-buttons";
 import { MainNavigation } from "@/components/site-header/main-navigation";
@@ -23,9 +24,12 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NumberStepper } from "@/components/ui/number-stepper";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Textarea } from "@/components/ui/textarea";
 import { VoteButton } from "@/components/vote-button";
 
 export const metadata: Metadata = { title: "Kitchen sink · FI-g Jam Club" };
@@ -199,6 +203,49 @@ export default function KitchenSinkPage() {
               <Label htmlFor="ks-disabled">Disabled</Label>
               <Input id="ks-disabled" disabled placeholder="Can't touch this" />
             </div>
+            <FormField
+              id="ks-field"
+              label="Form field (label + hint + error)"
+              hint="Helper text under the control"
+              error="Validation message"
+            >
+              <Input
+                id="ks-field"
+                aria-invalid
+                aria-describedby={describedBy("ks-field", {
+                  hint: true,
+                  error: true,
+                })}
+              />
+            </FormField>
+            <FormField id="ks-textarea" label="Textarea">
+              <Textarea
+                id="ks-textarea"
+                defaultValue="Grows with its content."
+              />
+            </FormField>
+            <Row label="Checkbox">
+              {/* oxlint-disable-next-line jsx-a11y/label-has-associated-control -- Base UI checkbox renders a button inside the label */}
+              <label className="flex items-center gap-2 text-sm">
+                <Checkbox defaultChecked />
+                Checked
+              </label>
+              {/* oxlint-disable-next-line jsx-a11y/label-has-associated-control -- Base UI checkbox renders a button inside the label */}
+              <label className="flex items-center gap-2 text-sm">
+                <Checkbox />
+                Unchecked
+              </label>
+            </Row>
+            <Tabs defaultValue="agenda">
+              <TabsList>
+                <TabsTrigger value="agenda">From song agenda</TabsTrigger>
+                <TabsTrigger value="deezer">Search Deezer</TabsTrigger>
+                <TabsTrigger value="manual">Add manually</TabsTrigger>
+              </TabsList>
+              <TabsContent value="agenda">Agenda panel</TabsContent>
+              <TabsContent value="deezer">Deezer panel</TabsContent>
+              <TabsContent value="manual">Manual panel</TabsContent>
+            </Tabs>
             <Row label="Stepper">
               <NumberStepper label="Capacity" defaultValue={1} min={1} />
             </Row>

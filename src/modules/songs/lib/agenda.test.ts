@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { MOCK_SESSIONS } from "@/modules/sessions/mock";
-import type { SessionDetail, SessionStatus } from "@/modules/sessions/types";
+import type { SessionDetail, SessionState } from "@/modules/sessions/types";
 import type { CurrentUser } from "@/modules/users/types";
 
 import { MOCK_SONGS } from "../mock";
@@ -37,7 +37,7 @@ const song = (id: number, overrides: Partial<AgendaSong> = {}): AgendaSong => ({
 const session = (
   id: string,
   startsAt: string,
-  status: SessionStatus,
+  status: SessionState,
   songIds: number[]
 ): SessionDetail => ({
   id,

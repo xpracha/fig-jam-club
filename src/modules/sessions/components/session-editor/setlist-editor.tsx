@@ -1,0 +1,149 @@
+"use client";
+
+import { cn } from "cn";
+import { ArrowDown, ArrowUp, GripVertical, X } from "lucide-react";
+import { useState } from "react";
+
+import { SongCover } from "@/components/song-cover";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
+
+import type { SetlistItemInput } from "../../schemas";
+
+interface SetlistEditorProps {
+  /** `useFieldArray` fields: items plus a stable `id` for keys. */
+  items: (SetlistItemInput & { id: string })[];
+  onMove: (from: number, to: number) => void;
+  onRemove: (index: number) => void;
+  disabled?: boolean;
+  error?: string;
+}
+
+const songMeta = (item: SetlistItemInput) =>
+  [
+    item.artist,
+    item.songKey && `Key ${item.songKey}`,
+    item.bpm && `${item.bpm} BPM`,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+
+/** Setlist being built: reorder by drag or arrow buttons, remove (JAM-2, JAM-4). */
+export const SetlistEditor = ({
+  items,
+  onMove,
+  onRemove,
+  disabled = false,
+  error,
+}: SetlistEditorProps) => {
+  // Index of the row being dragged (mouse); keyboard users use the arrows.
+  const [dragIndex, setDragIndex] = useState<number>();
+  const count = items.length;
+
+  return (
+    <Card>
+      <CardHeader>
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="type-heading-md">
+            Setlist · {count} {count === 1 ? "song" : "songs"}
+          </h2>
+          <p className="text-muted-foreground text-xs">
+            Drag or use the arrows to reorder
+          </p>
+        </div>
+      </CardHeader>
+      <CardContent>
+        <div className="flex flex-col gap-2">
+          {count === 0 ? (
+            <p className="rounded-card edge border-border text-muted-foreground border-dashed p-4 text-sm">
+              No songs yet. Add some from the agenda, Deezer or manually.
+            </p>
+          ) : (
+            <ol aria-label="Setlist" className="flex flex-col gap-2">
+              {items.map((item, index) => (
+                // Mouse-only drag & drop; the arrow buttons are the keyboard way.
+                // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions
+                <li
+                  key={item.id}
+                  draggable={!disabled}
+                  onDragStart={() => setDragIndex(index)}
+                  onDragEnd={() => setDragIndex(undefined)}
+                  onDragOver={(e) => e.preventDefault()}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    if (dragIndex !== undefined && dragIndex !== index) {
+                      onMove(dragIndex, index);
+                    }
+                    setDragIndex(undefined);
+                  }}
+                  className={cn(
+                    "rounded-card edge border-border bg-card shadow-elevation-sm flex items-center gap-3 p-2.5",
+                    dragIndex === index && "opacity-50"
+                  )}
+                >
+                  <GripVertical
+                    className={cn(
+                      "text-muted-foreground size-4 shrink-0",
+                      disabled ? "hidden" : "cursor-grab"
+                    )}
+                    aria-hidden
+                  />
+                  <span className="text-muted-foreground w-5 shrink-0 font-mono text-sm font-semibold">
+                    {index + 1}
+                  </span>
+                  <SongCover coverUrl={item.coverUrl} />
+                  <span className="flex min-w-0 flex-1 flex-col">
+                    <span className="type-heading-sm truncate">
+                      {item.title}
+                    </span>
+                    <span className="text-muted-foreground truncate font-mono text-xs">
+                      {songMeta(item)}
+                    </span>
+                  </span>
+                  <span className="text-muted-foreground hidden shrink-0 font-mono text-xs sm:inline">
+                    {item.slotCount} {item.slotCount === 1 ? "slot" : "slots"}
+                  </span>
+                  <span className="flex shrink-0 items-center">
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon-sm"
+                      disabled={disabled || index === 0}
+                      onClick={() => onMove(index, index - 1)}
+                      aria-label={`Move ${item.title} up`}
+                    >
+                      <ArrowUp aria-hidden />
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon-sm"
+                      disabled={disabled || index === count - 1}
+                      onClick={() => onMove(index, index + 1)}
+                      aria-label={`Move ${item.title} down`}
+                    >
+                      <ArrowDown aria-hidden />
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon-sm"
+                      disabled={disabled}
+                      onClick={() => onRemove(index)}
+                      aria-label={`Remove ${item.title}`}
+                    >
+                      <X aria-hidden />
+                    </Button>
+                  </span>
+                </li>
+              ))}
+            </ol>
+          )}
+          {error ? (
+            <p className="text-destructive text-xs font-semibold">{error}</p>
+          ) : null}
+        </div>
+      </CardContent>
+    </Card>
+  );
+};

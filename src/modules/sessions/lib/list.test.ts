@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { getMockSession, MOCK_SESSIONS } from "../mock";
-import type { SessionStatus, SessionSummary } from "../types";
+import type { SessionState, SessionSummary } from "../types";
 import {
   canSeeDrafts,
   isPast,
@@ -15,7 +15,7 @@ import {
 const session = (
   id: string,
   startsAt: string,
-  status: SessionStatus = "SIGNUPS_OPEN"
+  status: SessionState = "SIGNUPS_OPEN"
 ): SessionSummary => ({
   id,
   title: id,

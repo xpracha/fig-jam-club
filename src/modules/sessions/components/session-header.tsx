@@ -11,9 +11,9 @@ import {
 } from "@/components/ui/breadcrumb";
 
 import { formatSessionDateTime } from "../format";
-import type { SessionDetail, SessionStatus } from "../types";
+import type { SessionDetail, SessionState } from "../types";
 
-const statusLabels: Record<SessionStatus, string> = {
+const statusLabels: Record<SessionState, string> = {
   DRAFT: "Draft",
   SIGNUPS_OPEN: "Published · sign-ups open",
   SIGNUPS_CLOSED: "Sign-ups closed",

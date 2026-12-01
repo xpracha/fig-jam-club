@@ -1,9 +1,9 @@
 import { Badge } from "@/components/ui/badge";
 
-import type { SessionStatus } from "../types";
+import type { SessionState } from "../types";
 
 const STATUS_BADGES: Record<
-  SessionStatus,
+  SessionState,
   { label: string; variant: "default" | "neutral" | "cta" | "destructive" }
 > = {
   DRAFT: { label: "Draft", variant: "cta" },
@@ -13,8 +13,8 @@ const STATUS_BADGES: Record<
   CANCELLED: { label: "Cancelled", variant: "destructive" },
 };
 
-// SessionStatusBadge — badge naming a session's status
-export const SessionStatusBadge = ({ status }: { status: SessionStatus }) => {
+// SessionStateBadge — badge naming a session's status
+export const SessionStateBadge = ({ status }: { status: SessionState }) => {
   const { label, variant } = STATUS_BADGES[status];
   return <Badge variant={variant}>{label}</Badge>;
 };

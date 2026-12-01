@@ -1,4 +1,4 @@
-import type { SessionDetail, SessionStatus } from "@/modules/sessions/types";
+import type { SessionDetail, SessionState } from "@/modules/sessions/types";
 import type { CurrentUser, Role } from "@/modules/users/types";
 
 import type {
@@ -13,7 +13,7 @@ import type {
 } from "../types";
 
 /** Sessions whose setlist still lies ahead (README: song status UPCOMING). */
-const UPCOMING_STATUSES: ReadonlySet<SessionStatus> = new Set([
+const UPCOMING_STATUSES: ReadonlySet<SessionState> = new Set([
   "DRAFT",
   "SIGNUPS_OPEN",
   "SIGNUPS_CLOSED",
