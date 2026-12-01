@@ -60,7 +60,7 @@ export const AgendaToolbar = ({
   <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
     {/* Remount on tab change so the field shows the new tab's (empty) search. */}
     <AgendaSearch key={params.tab} params={params} />
-    <div className="flex flex-wrap gap-3">
+    <div className="grid grid-cols-2 gap-3 *:last:odd:col-span-2 sm:flex sm:flex-wrap">
       <FilterMenu
         label="Sort"
         value={params.sort}

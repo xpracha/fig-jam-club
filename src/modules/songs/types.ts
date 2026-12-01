@@ -10,6 +10,7 @@ export type PlayedSort = (typeof PLAYED_SORTS)[number];
 
 /** Search, genre and artist filters shared by both tabs. */
 export interface AgendaFilters {
+  /** Search text (the `q` URL param); "" when not searching. */
   q: string;
   genre: string | null;
   artist: string | null;

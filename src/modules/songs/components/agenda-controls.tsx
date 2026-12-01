@@ -88,10 +88,23 @@ export const FilterMenu = ({ label, value, options }: FilterMenuProps) => {
     }
   };
 
+  const text = `${label}: ${selected?.label ?? ""}`;
+
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger render={<Button variant="outline" />}>
-        {label}: {selected?.label}
+      <DropdownMenuTrigger
+        title={text}
+        render={
+          <Button
+            variant="outline"
+            className="w-full min-w-0 justify-between sm:w-auto sm:max-w-48"
+          />
+        }
+      >
+        <span className="flex min-w-0 gap-1">
+          <span className="shrink-0">{label}:</span>
+          <span className="truncate">{selected?.label}</span>
+        </span>
         <ChevronDownIcon aria-hidden className="size-3.5" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
@@ -129,8 +142,9 @@ export const FilterToggle = ({
       variant={pressed ? "default" : "outline"}
       aria-pressed={pressed}
       onClick={() => replace(href)}
+      className="w-full min-w-0 sm:w-auto"
     >
-      {children}
+      <span className="truncate">{children}</span>
     </Button>
   );
 };
