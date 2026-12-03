@@ -72,7 +72,7 @@ export const SlotChip = ({
               state === "mine" && "text-primary"
             )}
           >
-            {player.name}
+            {player.name} {player.surname.at(0) ?? ""}.
           </span>
           {showViewerPosition ? (
             <Badge variant="highlight" raised>

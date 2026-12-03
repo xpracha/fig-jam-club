@@ -1,7 +1,6 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import Link from "next/link";
 import { useState } from "react";
 import {
   FormProvider,
@@ -11,6 +10,7 @@ import {
 } from "react-hook-form";
 import { toast } from "sonner";
 
+import { PageBreadcrumbs } from "@/components/page-breadcrumbs";
 import { Button } from "@/components/ui/button";
 
 import { sessionHref } from "../../routes";
@@ -185,26 +185,13 @@ export const SessionEditor = ({
       >
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="flex min-w-0 flex-col gap-2">
-            <nav aria-label="Breadcrumb">
-              <ol className="text-muted-foreground flex flex-wrap items-center gap-1.5 text-xs">
-                <li>
-                  <Link href="/sessions" className="focus-ring hover:underline">
-                    Sessions
-                  </Link>
-                </li>
-                <li aria-hidden>/</li>
-                <li>
-                  <Link
-                    href={sessionHref(session.id)}
-                    className="focus-ring hover:underline"
-                  >
-                    {title}
-                  </Link>
-                </li>
-                <li aria-hidden>/</li>
-                <li aria-current="page">Edit</li>
-              </ol>
-            </nav>
+            <PageBreadcrumbs
+              items={[
+                { label: "Sessions", href: "/sessions" },
+                { label: title, href: sessionHref(session.id) },
+                { label: "Edit" },
+              ]}
+            />
             <div className="flex flex-wrap items-center gap-3">
               <h1 id="session-editor-heading" className="type-heading-xl">
                 Edit session

@@ -1,3 +1,5 @@
+import type { Slot, SlotPerson } from "@/components/slot/slot-state";
+
 export interface SetlistSong {
   title: string;
   artist: string;
@@ -71,4 +73,25 @@ export interface EditableSession {
   listenerCapacity: number;
   instrumentIds: string[];
   setlist: SetlistEntry[];
+}
+
+// SetlistSlot — one instrument on one setlist item, with its substitute queue
+export interface SetlistSlot extends Slot {
+  queue: SlotPerson[];
+}
+
+// SetlistItem — a song at a position in a session's setlist
+export interface SetlistItem {
+  id: number;
+  position: number;
+  song: Song;
+  slots: SetlistSlot[];
+}
+
+// SessionDetail — everything the session detail page shows
+export interface SessionDetail extends SessionSummary {
+  theme: string | null;
+  description: string | null;
+  status: SessionState;
+  setlist: SetlistItem[];
 }
