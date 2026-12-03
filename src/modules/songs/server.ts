@@ -22,8 +22,8 @@ import type {
   SongSuggestion,
 } from "./types";
 
-// getSongAgenda — one tab of the agenda, filtered and sorted, mocked until the db is chosen
-export const getSongAgenda = async (
+// getAgendaTab — one tab of the agenda, filtered and sorted, mocked until the db is chosen
+export const getAgendaTab = async (
   params: AgendaParams,
   viewer?: CurrentUser
 ): Promise<SongAgenda> => {

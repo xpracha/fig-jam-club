@@ -8,8 +8,8 @@ import { PlayedTable } from "@/modules/songs/components/played-table";
 import { SuggestionsTable } from "@/modules/songs/components/suggestions-table";
 import { parseAgendaParams } from "@/modules/songs/schemas";
 import {
+  getAgendaTab,
   getCatalogueDeezerIds,
-  getSongAgenda,
   getSongGenres,
 } from "@/modules/songs/server";
 import type { AgendaParams } from "@/modules/songs/types";
@@ -30,7 +30,7 @@ const SongsPage = async ({ searchParams }: PageProps<"/songs">) => {
   await connection();
   const now = new Date();
   const user = await getCurrentUser();
-  const agenda = await getSongAgenda(params, user);
+  const agenda = await getAgendaTab(params, user);
   const viewerCanVote = canVote(user?.role);
   const [deezerIds, genres] = viewerCanVote
     ? await Promise.all([getCatalogueDeezerIds(), getSongGenres()])
