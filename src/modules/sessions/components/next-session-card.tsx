@@ -25,7 +25,9 @@ export const NextSessionCard = ({ session }: NextSessionCardProps) => {
             <span className="type-mono text-muted-foreground text-xs">
               Next session
             </span>
-            {session.signupsOpen && <Badge raised>Sign-ups open</Badge>}
+            {session.status === "SIGNUPS_OPEN" && (
+              <Badge raised>Sign-ups open</Badge>
+            )}
           </div>
 
           <div className="flex flex-col gap-1">
@@ -35,7 +37,7 @@ export const NextSessionCard = ({ session }: NextSessionCardProps) => {
                 {formatSessionDateTime(session.startsAt)}
               </time>
               <br />
-              {session.location}
+              {session.venue}
             </p>
           </div>
 

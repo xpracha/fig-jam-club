@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 
+import { MonthCalendar } from "@/components/calendar/month-calendar";
 import { describedBy, FormField } from "@/components/form-field";
 import { SetlistRow } from "@/components/setlist-row";
 import { AuthButtons } from "@/components/site-header/auth-buttons";
@@ -343,6 +344,20 @@ export default function KitchenSinkPage() {
             <SlotChip instrument="Guitar" player={tomas} queue={[jakub, eva]} />
             <SlotChip instrument="Guitar" player={tomas} queue={[me, jakub]} />
           </div>
+        </Section>
+
+        <Section title="Month calendar">
+          <MonthCalendar
+            month={{ year: 2026, month: 10 }}
+            today="2026-10-15"
+            renderDay={(day) =>
+              day.date === "2026-10-14" || day.date === "2026-10-28" ? (
+                <span className="rounded-control bg-primary-soft text-primary-soft-foreground px-2 py-1 text-xs font-semibold">
+                  Event
+                </span>
+              ) : null
+            }
+          />
         </Section>
 
         <Section title="Card">
