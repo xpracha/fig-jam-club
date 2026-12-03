@@ -3,7 +3,8 @@ import type {
   SessionState,
   SetlistSongSession,
 } from "@/modules/sessions/types";
-import type { CurrentUser, Role } from "@/modules/users/types";
+import { canManageSongs, canVote } from "@/modules/users/permissions";
+import type { CurrentUser } from "@/modules/users/types";
 
 import type {
   AgendaFilters,
@@ -23,17 +24,6 @@ const UPCOMING_STATUSES: ReadonlySet<SessionState> = new Set([
   "SIGNUPS_OPEN",
   "SIGNUPS_CLOSED",
 ]);
-
-const VOTERS: ReadonlySet<Role> = new Set(["member", "manager", "admin"]);
-const SONG_MANAGERS: ReadonlySet<Role> = new Set(["manager", "admin"]);
-
-// canVote — whether a role may suggest songs and upvote them
-export const canVote = (role: Role | undefined): boolean =>
-  role !== undefined && VOTERS.has(role);
-
-// canManageSongs — whether a role may edit and remove any suggestion
-export const canManageSongs = (role: Role | undefined): boolean =>
-  role !== undefined && SONG_MANAGERS.has(role);
 
 const startTime = (session: { startsAt: string }) =>
   new Date(session.startsAt).getTime();

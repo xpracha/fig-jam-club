@@ -6,9 +6,9 @@
 import { revalidatePath } from "next/cache";
 
 import type { ActionResult } from "@/modules/users/actions";
+import { canVote } from "@/modules/users/permissions";
 import { getCurrentUser } from "@/modules/users/server";
 
-import { canVote } from "./lib/agenda";
 import { songsHref } from "./routes";
 import type { SongsRoute } from "./routes";
 import { parseAgendaParams, songIdSchema, suggestSongSchema } from "./schemas";

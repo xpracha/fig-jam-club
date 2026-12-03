@@ -6,7 +6,6 @@ import { AgendaTabs } from "@/modules/songs/components/agenda-tabs";
 import { AgendaToolbar } from "@/modules/songs/components/agenda-toolbar";
 import { PlayedTable } from "@/modules/songs/components/played-table";
 import { SuggestionsTable } from "@/modules/songs/components/suggestions-table";
-import { canManageSongs, canVote } from "@/modules/songs/lib/agenda";
 import { parseAgendaParams } from "@/modules/songs/schemas";
 import {
   getCatalogueDeezerIds,
@@ -14,6 +13,7 @@ import {
   getSongGenres,
 } from "@/modules/songs/server";
 import type { AgendaParams } from "@/modules/songs/types";
+import { canManageSongs, canVote } from "@/modules/users/permissions";
 import { getCurrentUser } from "@/modules/users/server";
 
 export const metadata: Metadata = { title: "Songs · FI-g Jam Club" };

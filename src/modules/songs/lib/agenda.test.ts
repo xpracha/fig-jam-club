@@ -10,8 +10,6 @@ import type { CurrentUser } from "@/modules/users/types";
 import { MOCK_SONGS } from "../mock";
 import type { AgendaSong, SongSuggestion } from "../types";
 import {
-  canManageSongs,
-  canVote,
   filterSongs,
   findDuplicate,
   listValues,
@@ -69,19 +67,6 @@ const suggestion = (
 ) => ({ id, votes, title, artist: "A", suggestedAt }) as SongSuggestion;
 
 const ids = (rows: { id: number }[]) => rows.map(({ id }) => id);
-
-describe("permissions", () => {
-  it.each([
-    ["guest", false, false],
-    ["member", true, false],
-    ["manager", true, true],
-    ["admin", true, true],
-    [undefined, false, false],
-  ] as const)("%s → vote %s, manage %s", (role, vote, manage) => {
-    expect(canVote(role)).toBe(vote);
-    expect(canManageSongs(role)).toBe(manage);
-  });
-});
 
 describe("toAgenda", () => {
   const setlistSongs = [

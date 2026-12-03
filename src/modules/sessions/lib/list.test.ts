@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 import { getMockSession, MOCK_SESSIONS } from "../mock";
 import type { SessionState, SessionSummary } from "../types";
 import {
-  canSeeDrafts,
   isPast,
   isVisibleTo,
   selectInMonth,
@@ -28,18 +27,6 @@ const session = (
 const ids = (sessions: SessionSummary[]) => sessions.map(({ id }) => id);
 
 const NOW = new Date("2026-11-28T12:00:00+01:00");
-
-describe("canSeeDrafts", () => {
-  it.each([
-    ["manager", true],
-    ["admin", true],
-    ["member", false],
-    ["guest", false],
-    [undefined, false],
-  ] as const)("is %s → %s", (role, expected) => {
-    expect(canSeeDrafts(role)).toBe(expected);
-  });
-});
 
 describe("isVisibleTo", () => {
   const draft = session("draft", "2027-01-27T19:00:00+01:00", "DRAFT");
