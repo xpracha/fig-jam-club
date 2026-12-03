@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 
 import { MOCK_SESSIONS } from "@/modules/sessions/mock";
-import type { SessionDetail, SessionState } from "@/modules/sessions/types";
+import type {
+  SessionState,
+  SetlistSongSession,
+} from "@/modules/sessions/types";
 import type { CurrentUser } from "@/modules/users/types";
 
 import { MOCK_SONGS } from "../mock";
@@ -35,34 +38,27 @@ const song = (id: number, overrides: Partial<AgendaSong> = {}): AgendaSong => ({
   ...overrides,
 });
 
+// session — the setlist rows of one session, as `getSetlistSongSessions` returns them
 const session = (
   id: string,
   startsAt: string,
   status: SessionState,
   songIds: number[]
-): SessionDetail => ({
-  id,
-  title: id,
-  startsAt,
-  venue: "FI MUNI, Room A217",
-  venueShort: "A217",
-  status,
-  theme: null,
-  description: null,
-  setlist: songIds.map((songId, index) => ({
-    id: songId,
-    position: index + 1,
-    song: { id: songId, title: `Song ${songId}`, artist: "Artist" },
-    slots: [],
-  })),
-});
+): SetlistSongSession[] =>
+  songIds.map((songId) => ({
+    songId,
+    sessionId: id,
+    title: id,
+    startsAt,
+    status,
+  }));
 
 // removable — whether the viewer may remove the song
 const removable = (
   input: AgendaSong,
   viewer: CurrentUser,
-  sessions: SessionDetail[] = []
-) => toAgenda([input], sessions, viewer).suggestions[0]?.removable;
+  setlistSongs: SetlistSongSession[] = []
+) => toAgenda([input], setlistSongs, viewer).suggestions[0]?.removable;
 
 // suggestion — a minimal suggestion row for sorting
 const suggestion = (
@@ -88,14 +84,14 @@ describe("permissions", () => {
 });
 
 describe("toAgenda", () => {
-  const sessions = [
-    session("old", "2026-09-01T19:00:00+02:00", "FINISHED", [1, 2]),
-    session("recent", "2026-10-01T19:00:00+02:00", "FINISHED", [2]),
-    session("next", "2026-12-01T19:00:00+01:00", "SIGNUPS_OPEN", [1, 3]),
-    session("cancelled", "2026-12-08T19:00:00+01:00", "CANCELLED", [4]),
+  const setlistSongs = [
+    ...session("old", "2026-09-01T19:00:00+02:00", "FINISHED", [1, 2]),
+    ...session("recent", "2026-10-01T19:00:00+02:00", "FINISHED", [2]),
+    ...session("next", "2026-12-01T19:00:00+01:00", "SIGNUPS_OPEN", [1, 3]),
+    ...session("cancelled", "2026-12-08T19:00:00+01:00", "CANCELLED", [4]),
   ];
   const songs = [1, 2, 3, 4, 5].map((id) => song(id));
-  const agenda = toAgenda(songs, sessions, MEMBER);
+  const agenda = toAgenda(songs, setlistSongs, MEMBER);
 
   it("keeps songs on an upcoming setlist among suggestions, even if played before", () => {
     expect(ids(agenda.suggestions)).toEqual([1, 3, 4, 5]);
@@ -140,8 +136,8 @@ describe("toAgenda", () => {
 const removeBlock = (
   input: AgendaSong,
   viewer: CurrentUser,
-  sessions: SessionDetail[] = []
-) => toAgenda([input], sessions, viewer).suggestions[0]?.removeBlock;
+  setlistSongs: SetlistSongSession[] = []
+) => toAgenda([input], setlistSongs, viewer).suggestions[0]?.removeBlock;
 
 describe("removeBlock", () => {
   const own = { id: "me", name: "Me", surname: "Self" };
@@ -167,9 +163,7 @@ describe("removeBlock", () => {
       [1]
     );
     expect(
-      removeBlock(song(1, { suggestedBy: own, voterIds: ["x"] }), MEMBER, [
-        next,
-      ])
+      removeBlock(song(1, { suggestedBy: own, voterIds: ["x"] }), MEMBER, next)
     ).toBe("onSetlist");
   });
 });
@@ -206,7 +200,21 @@ describe("removable", () => {
       "SIGNUPS_OPEN",
       [1]
     );
-    expect(removable(song(1), MANAGER, [next])).toBe(false);
+    expect(removable(song(1), MANAGER, next)).toBe(false);
+  });
+
+  it("keeps songs on a draft setlist, even for members who can't see the draft", () => {
+    const draft = session("draft", "2027-01-27T19:00:00+01:00", "DRAFT", [1]);
+    const ownSong = song(1, { suggestedBy: own });
+    const [row] = toAgenda([ownSong], draft, MEMBER).suggestions;
+    expect(row).toMatchObject({
+      removable: false,
+      removeBlock: "onSetlist",
+      onSetlist: null,
+    });
+    expect(
+      toAgenda([ownSong], draft, MANAGER).suggestions[0]?.onSetlist
+    ).toMatchObject({ id: "draft" });
   });
 
   it("does not let guests delete", () => {
@@ -266,8 +274,8 @@ describe("sorting", () => {
         song(3),
       ],
       [
-        session("sep", "2026-09-01T19:00:00+02:00", "FINISHED", [3]),
-        session("oct", "2026-10-01T19:00:00+02:00", "FINISHED", [1, 2]),
+        ...session("sep", "2026-09-01T19:00:00+02:00", "FINISHED", [3]),
+        ...session("oct", "2026-10-01T19:00:00+02:00", "FINISHED", [1, 2]),
       ],
       MEMBER
     );

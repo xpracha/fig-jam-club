@@ -1,6 +1,6 @@
 // Queries and business logic for the songs module. Server-only: never import this from a client component.
 import "server-only";
-import { getVisibleSessions } from "@/modules/sessions/server";
+import { getSetlistSongSessions } from "@/modules/sessions/server";
 import type { CurrentUser } from "@/modules/users/types";
 
 import { getDeezerTrack } from "./deezer";
@@ -27,8 +27,8 @@ export const getSongAgenda = async (
   params: AgendaParams,
   viewer?: CurrentUser
 ): Promise<SongAgenda> => {
-  const sessions = await getVisibleSessions(viewer);
-  const { suggestions, played } = toAgenda(MOCK_SONGS, sessions, viewer);
+  const setlistSongs = await getSetlistSongSessions();
+  const { suggestions, played } = toAgenda(MOCK_SONGS, setlistSongs, viewer);
   const counts = { suggestions: suggestions.length, played: played.length };
 
   if (params.tab === "played") {
@@ -58,8 +58,8 @@ export const getSuggestion = async (
   songId: number,
   viewer: CurrentUser
 ): Promise<SongSuggestion | null> => {
-  const sessions = await getVisibleSessions(viewer);
-  const { suggestions } = toAgenda(MOCK_SONGS, sessions, viewer);
+  const setlistSongs = await getSetlistSongSessions();
+  const { suggestions } = toAgenda(MOCK_SONGS, setlistSongs, viewer);
   return suggestions.find((song) => song.id === songId) ?? null;
 };
 
@@ -143,8 +143,8 @@ export const addSuggestion = async (
 
   const existing = findDuplicate(MOCK_SONGS, newSong);
   if (existing) {
-    const sessions = await getVisibleSessions(user);
-    const { played } = toAgenda(MOCK_SONGS, sessions, user);
+    const setlistSongs = await getSetlistSongSessions();
+    const { played } = toAgenda(MOCK_SONGS, setlistSongs, user);
     const tab = played.some((song) => song.id === existing.id)
       ? "played"
       : "suggestions";

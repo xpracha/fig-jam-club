@@ -1,4 +1,8 @@
-import type { SessionDetail, SessionState } from "@/modules/sessions/types";
+import { isVisibleTo } from "@/modules/sessions/lib/list";
+import type {
+  SessionState,
+  SetlistSongSession,
+} from "@/modules/sessions/types";
 import type { CurrentUser, Role } from "@/modules/users/types";
 
 import type {
@@ -34,11 +38,11 @@ export const canManageSongs = (role: Role | undefined): boolean =>
 const startTime = (session: { startsAt: string }) =>
   new Date(session.startsAt).getTime();
 
-const toRef = ({ id, title, startsAt }: SessionDetail): SessionRef => ({
-  id,
+const toRef = ({
+  sessionId,
   title,
   startsAt,
-});
+}: SetlistSongSession): SessionRef => ({ id: sessionId, title, startsAt });
 
 const toBase = ({
   id,
@@ -52,16 +56,17 @@ const toBase = ({
 // findSongSessions — the next upcoming session with the song and the finished ones that played it
 export const findSongSessions = (
   songId: number,
-  sessions: SessionDetail[]
-): { upcoming: SessionDetail | undefined; played: SessionDetail[] } => {
-  const withSong = sessions
-    .filter((session) =>
-      session.setlist.some((item) => item.song.id === songId)
-    )
+  setlistSongs: SetlistSongSession[]
+): {
+  upcoming: SetlistSongSession | undefined;
+  played: SetlistSongSession[];
+} => {
+  const withSong = setlistSongs
+    .filter((row) => row.songId === songId)
     .toSorted((a, b) => startTime(a) - startTime(b));
   return {
-    upcoming: withSong.find((session) => UPCOMING_STATUSES.has(session.status)),
-    played: withSong.filter((session) => session.status === "FINISHED"),
+    upcoming: withSong.find((row) => UPCOMING_STATUSES.has(row.status)),
+    played: withSong.filter((row) => row.status === "FINISHED"),
   };
 };
 
@@ -70,9 +75,9 @@ export const findSongSessions = (
 // doesn't count: `every` is true for no votes or only the author's (SONG-1).
 const toRemoveBlock = (
   song: AgendaSong,
-  onSetlist: SessionRef | null
+  upcoming: SetlistSongSession | undefined
 ): RemoveBlock | null => {
-  if (onSetlist !== null) {
+  if (upcoming !== undefined) {
     return "onSetlist";
   }
   const authorId = song.suggestedBy?.id;
@@ -82,13 +87,16 @@ const toRemoveBlock = (
 // toSuggestion — a catalogue song as a "Suggestions" row for the viewer
 const toSuggestion = (
   song: AgendaSong,
-  upcoming: SessionDetail | undefined,
+  upcoming: SetlistSongSession | undefined,
   viewer: CurrentUser | undefined
 ): SongSuggestion => {
   const votes = song.voterIds.length;
   const own = viewer !== undefined && song.suggestedBy?.id === viewer.id;
-  const onSetlist = upcoming ? toRef(upcoming) : null;
-  const removeBlock = toRemoveBlock(song, onSetlist);
+  // A draft setlist blocks deleting for everyone, but only viewers who may see
+  // the draft get the link to it.
+  const removeBlock = toRemoveBlock(song, upcoming);
+  const onSetlist =
+    upcoming && isVisibleTo(upcoming, viewer?.role) ? toRef(upcoming) : null;
   // Managers remove any suggestion that isn't on a setlist (SONG-9);
   // authors delete theirs while nothing blocks it (SONG-1).
   const removable = canManageSongs(viewer?.role)
@@ -117,14 +125,17 @@ const toSuggestion = (
  */
 export const toAgenda = (
   songs: AgendaSong[],
-  sessions: SessionDetail[],
+  setlistSongs: SetlistSongSession[],
   viewer: CurrentUser | undefined
 ): { suggestions: SongSuggestion[]; played: PlayedSong[] } => {
   const suggestions: SongSuggestion[] = [];
   const played: PlayedSong[] = [];
 
   for (const song of songs) {
-    const { upcoming, played: playedAt } = findSongSessions(song.id, sessions);
+    const { upcoming, played: playedAt } = findSongSessions(
+      song.id,
+      setlistSongs
+    );
     const lastPlayed = playedAt.at(-1);
     if (upcoming === undefined && lastPlayed !== undefined) {
       played.push({

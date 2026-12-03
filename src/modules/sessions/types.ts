@@ -59,6 +59,20 @@ export interface EditableSession {
   setlist: SetlistEntry[];
 }
 
+/**
+ * One song on one session's setlist, with just enough of the session to tell
+ * the song's status in the song agenda (SONG-6, SONG-7).
+ */
+export interface SetlistSongSession {
+  songId: number;
+  sessionId: string;
+  /** Session title. */
+  title: string;
+  /** ISO date-time of the session start. */
+  startsAt: string;
+  status: SessionState;
+}
+
 export interface SessionSummary {
   id: string;
   title: string;

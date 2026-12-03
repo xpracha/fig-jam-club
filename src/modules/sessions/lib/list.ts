@@ -19,7 +19,7 @@ export const canSeeDrafts = (role: Role | undefined): boolean =>
 
 // isVisibleTo — whether a session may be shown to a viewer with the role
 export const isVisibleTo = (
-  session: SessionSummary,
+  session: Pick<SessionSummary, "status">,
   role: Role | undefined
 ): boolean => session.status !== "DRAFT" || canSeeDrafts(role);
 
