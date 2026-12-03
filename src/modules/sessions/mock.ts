@@ -46,7 +46,7 @@ const playedSong = (
 ): SetlistItem => ({
   id,
   position,
-  song: { id, title, artist },
+  song: { id: String(id), title, artist },
   slots: slots(...lineup),
 });
 
@@ -188,7 +188,7 @@ export const MOCK_SESSIONS: SessionDetail[] = [
       {
         id: 122,
         position: 3,
-        song: { id: 101, title: "Valerie", artist: "Amy Winehouse" },
+        song: { id: "101", title: "Valerie", artist: "Amy Winehouse" },
         slots: slots(p.klara, p.tomas, p.demo, p.marek, p.lucie),
       },
     ],
@@ -252,7 +252,7 @@ export const MOCK_SESSIONS: SessionDetail[] = [
       {
         id: 1,
         position: 1,
-        song: { id: 1, title: "Wonderwall", artist: "Oasis" },
+        song: { id: "1", title: "Wonderwall", artist: "Oasis" },
         slots: slots(
           performers.lucie,
           performers.tomas,
@@ -264,7 +264,7 @@ export const MOCK_SESSIONS: SessionDetail[] = [
       {
         id: 2,
         position: 2,
-        song: { id: 2, title: "Song 2", artist: "Blur" },
+        song: { id: "2", title: "Song 2", artist: "Blur" },
         slots: slots(
           performers.adam,
           performers.marek,
@@ -276,7 +276,7 @@ export const MOCK_SESSIONS: SessionDetail[] = [
       {
         id: 3,
         position: 3,
-        song: { id: 3, title: "Common People", artist: "Pulp" },
+        song: { id: "3", title: "Common People", artist: "Pulp" },
         slots: slots(
           performers.klara,
           null,
@@ -288,7 +288,7 @@ export const MOCK_SESSIONS: SessionDetail[] = [
       {
         id: 4,
         position: 4,
-        song: { id: 4, title: "Bitter Sweet Symphony", artist: "The Verve" },
+        song: { id: "4", title: "Bitter Sweet Symphony", artist: "The Verve" },
         slots: slots(null, performers.tomas),
       },
     ],
@@ -317,25 +317,25 @@ export const MOCK_SESSIONS: SessionDetail[] = [
       {
         id: 114,
         position: 1,
-        song: { id: 114, title: "September", artist: "Earth, Wind & Fire" },
+        song: { id: "114", title: "September", artist: "Earth, Wind & Fire" },
         slots: slots(p.eva, null, p.ondrej),
       },
       {
         id: 115,
         position: 2,
-        song: { id: 115, title: "Get Lucky", artist: "Daft Punk" },
+        song: { id: "115", title: "Get Lucky", artist: "Daft Punk" },
         slots: slots(null, p.tomas),
       },
       {
         id: 116,
         position: 3,
-        song: { id: 116, title: "Ain't No Sunshine", artist: "Bill Withers" },
+        song: { id: "116", title: "Ain't No Sunshine", artist: "Bill Withers" },
         slots: slots(),
       },
       {
         id: 121,
         position: 4,
-        song: { id: 102, title: "Superstition", artist: "Stevie Wonder" },
+        song: { id: "102", title: "Superstition", artist: "Stevie Wonder" },
         slots: slots(p.lucie),
       },
     ],
@@ -353,19 +353,19 @@ export const MOCK_SESSIONS: SessionDetail[] = [
       {
         id: 120,
         position: 1,
-        song: { id: 120, title: "Banana Pancakes", artist: "Jack Johnson" },
+        song: { id: "120", title: "Banana Pancakes", artist: "Jack Johnson" },
         slots: slots(p.lucie),
       },
       {
         id: 121,
         position: 2,
-        song: { id: 121, title: "Riptide", artist: "Vance Joy" },
+        song: { id: "121", title: "Riptide", artist: "Vance Joy" },
         slots: slots(),
       },
       {
         id: 122,
         position: 3,
-        song: { id: 122, title: "Fast Car", artist: "Tracy Chapman" },
+        song: { id: "122", title: "Fast Car", artist: "Tracy Chapman" },
         slots: slots(null, p.tomas),
       },
     ],
@@ -394,13 +394,13 @@ export const MOCK_SESSIONS: SessionDetail[] = [
       {
         id: 117,
         position: 1,
-        song: { id: 117, title: "Wish You Were Here", artist: "Pink Floyd" },
+        song: { id: "117", title: "Wish You Were Here", artist: "Pink Floyd" },
         slots: slots(p.lucie, p.tomas, p.marek, null, p.klara),
       },
       {
         id: 118,
         position: 2,
-        song: { id: 118, title: "Hallelujah", artist: "Jeff Buckley" },
+        song: { id: "118", title: "Hallelujah", artist: "Jeff Buckley" },
         slots: slots(p.eva, p.adam),
       },
     ],

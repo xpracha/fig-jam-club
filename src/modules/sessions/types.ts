@@ -13,13 +13,29 @@ export type SessionState =
   | "FINISHED"
   | "CANCELLED";
 
-/** A club instrument a session can offer. */
-export interface Instrument {
+export interface SessionSummary {
   id: string;
-  name: string;
-  /** Removed instruments stay `false` and can't be offered in new sessions. */
-  active: boolean;
+  title: string;
+  /** ISO date-time of the start. */
+  startsAt: string;
+  /** Full venue, e.g. "FI MUNI, Room A217". */
+  venue: string;
+  /** Compact venue for tight spaces, e.g. "A217". */
+  venueShort: string;
+  status: SessionState;
 }
+
+export interface UpcomingSession extends SessionSummary {
+  songCount: number;
+  freeSlotCount: number;
+  musicianCount: number;
+}
+
+export interface PastSession extends SessionSummary {
+  setlist: SetlistSong[];
+}
+
+export type { Instrument } from "@/modules/instruments/types";
 
 /** A song that can be put on a setlist. */
 export interface Song {
@@ -64,7 +80,7 @@ export interface EditableSession {
  * the song's status in the song agenda (SONG-6, SONG-7).
  */
 export interface SetlistSongSession {
-  songId: number;
+  songId: string;
   sessionId: string;
   /** Session title. */
   title: string;
@@ -73,43 +89,16 @@ export interface SetlistSongSession {
   status: SessionState;
 }
 
-export interface SessionSummary {
-  id: string;
-  title: string;
-  /** ISO date-time of the start. */
-  startsAt: string;
-  /** Full venue, e.g. "FI MUNI, Room A217". */
-  venue: string;
-  /** Compact venue for tight spaces, e.g. "A217". */
-  venueShort: string;
-  status: SessionState;
-}
-
-export interface UpcomingSession extends SessionSummary {
-  songCount: number;
-  freeSlotCount: number;
-  musicianCount: number;
-}
-
-export interface PastSession extends SessionSummary {
-  setlist: SetlistSong[];
-}
-
 // SetlistSlot — one instrument on one setlist item, with its substitute queue
 export interface SetlistSlot extends Slot {
   queue: SlotPerson[];
-}
-
-// SetlistItemSong — a song as shown in a session's setlist (number id like the songs module)
-export interface SetlistItemSong extends SetlistSong {
-  id: number;
 }
 
 // SetlistItem — a song at a position in a session's setlist
 export interface SetlistItem {
   id: number;
   position: number;
-  song: SetlistItemSong;
+  song: Song;
   slots: SetlistSlot[];
 }
 

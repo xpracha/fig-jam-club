@@ -52,7 +52,8 @@ export const findSongSessions = (
   played: SetlistSongSession[];
 } => {
   const withSong = setlistSongs
-    .filter((row) => row.songId === songId)
+    // Sessions use string song ids since main #30; songs still use numbers (review comment 4).
+    .filter((row) => row.songId === String(songId))
     .toSorted((a, b) => startTime(a) - startTime(b));
   return {
     upcoming: withSong.find((row) => UPCOMING_STATUSES.has(row.status)),

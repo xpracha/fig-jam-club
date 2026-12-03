@@ -33,7 +33,7 @@ const slot = (
 const item = (position: number, slots: SetlistSlot[]): SetlistItem => ({
   id: position,
   position,
-  song: { id: position, title: `Song ${position}`, artist: "Artist" },
+  song: { id: String(position), title: `Song ${position}`, artist: "Artist" },
   slots,
 });
 

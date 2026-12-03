@@ -17,3 +17,9 @@ export const canSeeDrafts = (role: Role | undefined) =>
 /** Session managers (and admins) edit and remove any song suggestion (SONG-9). */
 export const canManageSongs = (role: Role | undefined) =>
   role === "manager" || role === "admin";
+
+/** Only admins approve registrations and change roles. */
+export const canManageUsers = (role: Role) => role === "admin";
+
+/** Only admins manage the instrument inventory. */
+export const canManageInstruments = (role: Role) => role === "admin";

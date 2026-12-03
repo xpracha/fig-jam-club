@@ -44,7 +44,7 @@ const session = (
   songIds: number[]
 ): SetlistSongSession[] =>
   songIds.map((songId) => ({
-    songId,
+    songId: String(songId),
     sessionId: id,
     title: id,
     startsAt,
@@ -285,7 +285,7 @@ describe("mock songs", () => {
     for (const { setlist } of MOCK_SESSIONS) {
       for (const { song: setlistSong } of setlist) {
         expect(
-          MOCK_SONGS.find(({ id }) => id === setlistSong.id)
+          MOCK_SONGS.find(({ id }) => String(id) === setlistSong.id)
         ).toMatchObject({
           title: setlistSong.title,
           artist: setlistSong.artist,

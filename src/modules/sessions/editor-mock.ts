@@ -1,15 +1,5 @@
 // Mocked data for the session editor until the sessions backend exists.
-import type { AgendaSong, EditableSession, Instrument } from "./types";
-
-export const MOCK_INSTRUMENTS: Instrument[] = [
-  { id: "vocals", name: "Vocals", active: true },
-  { id: "guitar", name: "Guitar", active: true },
-  { id: "bass", name: "Bass", active: true },
-  { id: "drums", name: "Drums", active: true },
-  { id: "keys", name: "Keys", active: true },
-  { id: "sax", name: "Saxophone", active: true },
-  { id: "violin", name: "Violin", active: false },
-];
+import type { AgendaSong, EditableSession } from "./types";
 
 export const MOCK_EDITABLE_SESSIONS: EditableSession[] = [
   {

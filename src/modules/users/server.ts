@@ -2,8 +2,13 @@
 import "server-only";
 import { cache } from "react";
 
-import type { UpdateProfileInput } from "./schemas";
-import type { CurrentUser } from "./types";
+import { MOCK_USERS } from "./mock";
+import type {
+  ReviewUserInput,
+  SetUserRoleInput,
+  UpdateProfileInput,
+} from "./schemas";
+import type { CurrentUser, UserRecord } from "./types";
 
 // Mock until auth is implemented. Change `role` to "guest", "member" or
 // "manager" to see how the header changes.
@@ -23,25 +28,47 @@ export const getCurrentUser = cache(
   }
 );
 
-export interface UserProfile {
-  id: string;
-  name: string;
-  email: string;
-}
-
-// Not implemented yet: query the user table via `db` from "@/server/db".
 export const getUserProfile = async (
-  _userId: string
-): Promise<UserProfile | null> => {
+  userId: string
+): Promise<UserRecord | undefined> => {
   await Promise.resolve();
-  throw new Error("Not implemented");
+  return MOCK_USERS.find((u) => u.id === userId);
 };
 
-// Not implemented yet: update the user table via `db` from "@/server/db".
+export const listUsers = async (): Promise<UserRecord[]> => {
+  await Promise.resolve();
+  return MOCK_USERS;
+};
+
 export const updateUserProfile = async (
-  _userId: string,
-  _input: UpdateProfileInput
+  userId: string,
+  input: UpdateProfileInput
 ): Promise<void> => {
   await Promise.resolve();
-  throw new Error("Not implemented");
+  const user = MOCK_USERS.find((u) => u.id === userId);
+  if (user) {
+    Object.assign(user, input);
+  }
+};
+
+export const reviewUser = async ({
+  userId,
+  decision,
+}: ReviewUserInput): Promise<void> => {
+  await Promise.resolve();
+  const user = MOCK_USERS.find((u) => u.id === userId);
+  if (user) {
+    user.status = decision === "approve" ? "APPROVED" : "REJECTED";
+  }
+};
+
+export const setUserRole = async ({
+  userId,
+  role,
+}: SetUserRoleInput): Promise<void> => {
+  await Promise.resolve();
+  const user = MOCK_USERS.find((u) => u.id === userId);
+  if (user) {
+    user.role = role;
+  }
 };

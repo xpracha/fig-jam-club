@@ -5,7 +5,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { formatSessionDateTime } from "../format";
 import { sessionHref } from "../routes";
 import type { SessionSummary } from "../types";
-import { SessionStateBadge } from "./session-status-badge";
+import { SessionStatusBadge } from "./session-status-badge";
 
 // UpcomingSessionCard — date, status, title and venue of a planned session
 export const UpcomingSessionCard = ({
@@ -23,7 +23,7 @@ export const UpcomingSessionCard = ({
           >
             {formatSessionDateTime(session.startsAt)}
           </time>
-          <SessionStateBadge status={session.status} />
+          <SessionStatusBadge status={session.status} />
         </div>
         <h3 className="type-heading-md">
           <Link

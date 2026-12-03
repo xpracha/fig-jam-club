@@ -13,8 +13,8 @@ const STATUS_BADGES: Record<
   CANCELLED: { label: "Cancelled", variant: "destructive" },
 };
 
-// SessionStateBadge — badge naming a session's status
-export const SessionStateBadge = ({ status }: { status: SessionState }) => {
+// SessionStatusBadge — badge naming a session's status
+export const SessionStatusBadge = ({ status }: { status: SessionState }) => {
   const { label, variant } = STATUS_BADGES[status];
   return <Badge variant={variant}>{label}</Badge>;
 };

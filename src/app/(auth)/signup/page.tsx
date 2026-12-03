@@ -1,13 +1,28 @@
 import type { Metadata } from "next";
+import Link from "next/link";
+
+import { AuthCard } from "@/modules/users/components/auth-card";
+import { SignUpForm } from "@/modules/users/components/sign-up-form";
 
 export const metadata: Metadata = { title: "Sign up · FI-g Jam Club" };
 
-// Placeholder so typed routes (typedRoutes) accept links to this page.
 export default function SignupPage() {
   return (
-    <main className="mx-auto flex max-w-6xl flex-col gap-2 px-4 py-10 sm:px-6">
-      <h1 className="type-heading-lg">Sign up</h1>
-      <p className="type-body text-muted-foreground">Coming soon.</p>
-    </main>
+    <AuthCard
+      title="Create account"
+      footer={
+        <>
+          Already a member?{" "}
+          <Link
+            href="/login"
+            className="text-primary focus-ring rounded-control font-bold hover:underline"
+          >
+            Log in
+          </Link>
+        </>
+      }
+    >
+      <SignUpForm />
+    </AuthCard>
   );
 }

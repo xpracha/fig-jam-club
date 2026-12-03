@@ -5,7 +5,7 @@
 
 import { revalidatePath } from "next/cache";
 
-import type { ActionResult } from "@/modules/users/actions";
+import type { ActionResult } from "@/lib/action-result";
 import { canVote } from "@/modules/users/permissions";
 import { getCurrentUser } from "@/modules/users/server";
 

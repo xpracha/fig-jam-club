@@ -3,10 +3,27 @@
 // Server actions for the users module. Each one is a public endpoint:
 // validate the input and check the session before doing anything.
 
-import { updateProfileSchema } from "./schemas";
-import { updateUserProfile } from "./server";
+import { revalidatePath } from "next/cache";
 
-export type ActionResult = { ok: true } | { ok: false; error: string };
+import type { ActionResult } from "@/lib/action-result";
+import { listActiveInstruments } from "@/modules/instruments/server";
+
+import { canManageUsers } from "./permissions";
+import {
+  reviewUserSchema,
+  setUserRoleSchema,
+  updateProfileSchema,
+} from "./schemas";
+import {
+  getCurrentUser,
+  getUserProfile,
+  reviewUser,
+  setUserRole,
+  updateUserProfile,
+} from "./server";
+
+// Other modules (songs) still import it from here.
+export type { ActionResult } from "@/lib/action-result";
 
 export const updateProfileAction = async (
   input: unknown
@@ -15,12 +32,62 @@ export const updateProfileAction = async (
   if (!parsed.success) {
     return { ok: false, error: "Invalid input" };
   }
+  const user = await getCurrentUser();
+  if (!user) {
+    return { ok: false, error: "Unauthorized" };
+  }
+  const active = await listActiveInstruments();
+  const activeIds = new Set(active.map((i) => i.id));
+  if (!parsed.data.instrumentIds.every((id) => activeIds.has(id))) {
+    return { ok: false, error: "Pick instruments from the list" };
+  }
 
-  // Not implemented yet: read the signed-in user from the session, e.g.
-  //   const session = await auth.api.getSession({ headers: await headers() });
-  //   if (!session) return { ok: false, error: "Unauthorized" };
-  const userId = "";
+  await updateUserProfile(user.id, parsed.data);
+  revalidatePath("/profile");
+  return { ok: true };
+};
 
-  await updateUserProfile(userId, parsed.data);
+export const reviewUserAction = async (
+  input: unknown
+): Promise<ActionResult> => {
+  const parsed = reviewUserSchema.safeParse(input);
+  if (!parsed.success) {
+    return { ok: false, error: "Invalid input" };
+  }
+  const user = await getCurrentUser();
+  if (!(user && canManageUsers(user.role))) {
+    return { ok: false, error: "Unauthorized" };
+  }
+  const target = await getUserProfile(parsed.data.userId);
+  if (target?.status !== "PENDING") {
+    return { ok: false, error: "This registration is no longer pending" };
+  }
+
+  await reviewUser(parsed.data);
+  revalidatePath("/admin/users");
+  return { ok: true };
+};
+
+export const setUserRoleAction = async (
+  input: unknown
+): Promise<ActionResult> => {
+  const parsed = setUserRoleSchema.safeParse(input);
+  if (!parsed.success) {
+    return { ok: false, error: "Invalid input" };
+  }
+  const user = await getCurrentUser();
+  if (!(user && canManageUsers(user.role))) {
+    return { ok: false, error: "Unauthorized" };
+  }
+  // Keeps at least one admin: nobody can demote themselves.
+  if (parsed.data.userId === user.id) {
+    return { ok: false, error: "You can't change your own role" };
+  }
+  if (!(await getUserProfile(parsed.data.userId))) {
+    return { ok: false, error: "User not found" };
+  }
+
+  await setUserRole(parsed.data);
+  revalidatePath("/admin/users");
   return { ok: true };
 };
