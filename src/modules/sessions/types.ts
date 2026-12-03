@@ -35,13 +35,7 @@ export interface PastSession extends SessionSummary {
   setlist: SetlistSong[];
 }
 
-/** A club instrument a session can offer. */
-export interface Instrument {
-  id: string;
-  name: string;
-  /** Removed instruments stay `false` and can't be offered in new sessions. */
-  active: boolean;
-}
+export type { Instrument } from "@/modules/instruments/types";
 
 /** A song that can be put on a setlist. */
 export interface Song {

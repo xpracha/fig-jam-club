@@ -1,13 +1,65 @@
 import type { Metadata } from "next";
+import { notFound, redirect } from "next/navigation";
+
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent } from "@/components/ui/card";
+import { listActiveInstruments } from "@/modules/instruments/server";
+import { ProfileForm } from "@/modules/users/components/profile-form";
+import { formatMonthYear } from "@/modules/users/format";
+import { getCurrentUser, getUserProfile } from "@/modules/users/server";
+import { ROLE_LABELS } from "@/modules/users/types";
 
 export const metadata: Metadata = { title: "Profile · FI-g Jam Club" };
 
-// Placeholder so typed routes (typedRoutes) accept links to this page.
-export default function ProfilePage() {
+export default async function ProfilePage() {
+  const user = await getCurrentUser();
+  if (!user) {
+    redirect("/login");
+  }
+  const [profile, instruments] = await Promise.all([
+    getUserProfile(user.id),
+    listActiveInstruments(),
+  ]);
+  if (!profile) {
+    notFound();
+  }
+
   return (
-    <main className="mx-auto flex max-w-6xl flex-col gap-2 px-4 py-10 sm:px-6">
-      <h1 className="type-heading-lg">Profile</h1>
-      <p className="type-body text-muted-foreground">Coming soon.</p>
+    <main className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-10 sm:px-6">
+      <div className="flex items-center gap-3">
+        <h1 className="type-heading-xl">Profile</h1>
+        <Badge variant="success">{ROLE_LABELS[profile.role]}</Badge>
+      </div>
+
+      <Card className="max-w-lg">
+        <CardContent>
+          <div className="flex flex-col gap-6">
+            <div className="flex items-center gap-4">
+              <Avatar size="xl">
+                <AvatarFallback>
+                  {profile.name.charAt(0).toUpperCase()}
+                </AvatarFallback>
+              </Avatar>
+              <div>
+                <p className="type-heading-md">{profile.name}</p>
+                <p className="text-muted-foreground text-sm">
+                  Member since {formatMonthYear(profile.createdAt)}
+                </p>
+              </div>
+            </div>
+
+            <ProfileForm
+              defaultValues={{
+                name: profile.name,
+                email: profile.email,
+                instrumentIds: profile.instrumentIds,
+              }}
+              instruments={instruments}
+            />
+          </div>
+        </CardContent>
+      </Card>
     </main>
   );
 }

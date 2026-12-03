@@ -3,11 +3,7 @@ import "server-only";
 import type { YearMonth } from "@/lib/calendar";
 import type { CurrentUser } from "@/modules/users/types";
 
-import {
-  MOCK_AGENDA,
-  MOCK_EDITABLE_SESSIONS,
-  MOCK_INSTRUMENTS,
-} from "./editor-mock";
+import { MOCK_AGENDA, MOCK_EDITABLE_SESSIONS } from "./editor-mock";
 import {
   isVisibleTo,
   selectInMonth,
@@ -19,7 +15,6 @@ import { MOCK_SESSIONS } from "./mock";
 import type {
   AgendaSong,
   EditableSession,
-  Instrument,
   SessionDetail,
   SessionSummary,
 } from "./types";
@@ -38,12 +33,6 @@ export const getEditableSession = async (
 ): Promise<EditableSession | undefined> => {
   await Promise.resolve();
   return MOCK_EDITABLE_SESSIONS.find((s) => s.id === id);
-};
-
-/** Instruments that can be offered in a session (business rule 7). */
-export const getActiveInstruments = async (): Promise<Instrument[]> => {
-  await Promise.resolve();
-  return MOCK_INSTRUMENTS.filter((i) => i.active);
 };
 
 /** Songs agenda, most-voted first. */

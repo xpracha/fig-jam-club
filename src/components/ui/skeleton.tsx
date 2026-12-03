@@ -2,11 +2,22 @@ import { cn } from "cn";
 import type { ComponentProps } from "react";
 
 // Skeleton — placeholder block shown while content loads
-const Skeleton = ({ className, ...props }: ComponentProps<"span">) => (
+const Skeleton = ({
+  className,
+  shape = "default",
+  ...props
+}: ComponentProps<"span"> & {
+  /** "circle" = round placeholder, e.g. for an avatar. */
+  shape?: "default" | "circle";
+}) => (
   <span
     data-slot="skeleton"
+    data-shape={shape}
     aria-hidden
-    className={cn("rounded-control bg-muted block animate-pulse", className)}
+    className={cn(
+      "rounded-control bg-muted block animate-pulse data-[shape=circle]:rounded-full",
+      className
+    )}
     {...props}
   />
 );

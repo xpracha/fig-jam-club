@@ -2,11 +2,9 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 
-import {
-  MOCK_AGENDA,
-  MOCK_EDITABLE_SESSIONS,
-  MOCK_INSTRUMENTS,
-} from "../../editor-mock";
+import { MOCK_INSTRUMENTS } from "@/modules/instruments/mock";
+
+import { MOCK_AGENDA, MOCK_EDITABLE_SESSIONS } from "../../editor-mock";
 import type { EditableSession } from "../../types";
 import { SessionEditor } from "./session-editor";
 
