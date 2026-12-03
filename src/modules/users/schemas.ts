@@ -1,6 +1,8 @@
 // Zod schemas for the users module. Browser-safe: used by forms and by server actions.
 import { z } from "zod";
 
+import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from "@/lib/password";
+
 import { ASSIGNABLE_ROLES } from "./types";
 
 const name = z.string().trim().min(1, "Name is required").max(100);
@@ -20,6 +22,17 @@ export const updateProfileSchema = z.object({
 
 export type UpdateProfileInput = z.infer<typeof updateProfileSchema>;
 
+export const signUpSchema = z.object({
+  name,
+  email,
+  password: z
+    .string()
+    .min(PASSWORD_MIN_LENGTH, `Use at least ${PASSWORD_MIN_LENGTH} characters`)
+    .max(PASSWORD_MAX_LENGTH, `Use at most ${PASSWORD_MAX_LENGTH} characters`),
+});
+
+export type SignUpInput = z.infer<typeof signUpSchema>;
+
 export const reviewUserSchema = z.object({
   userId: z.string().min(1),
   decision: z.enum(["approve", "reject"]),
@@ -37,3 +50,10 @@ export const setUserRoleSchema = z.object({
 });
 
 export type SetUserRoleInput = z.infer<typeof setUserRoleSchema>;
+
+export const signInSchema = z.object({
+  email,
+  password: z.string().min(1, "Enter your password"),
+});
+
+export type SignInInput = z.infer<typeof signInSchema>;
