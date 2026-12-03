@@ -1,7 +1,7 @@
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
-import type { SessionStatus, SessionSummary } from "../types";
+import type { SessionState, SessionSummary } from "../types";
 import { MonthNav } from "./month-nav";
 import { SessionsCalendar } from "./sessions-calendar";
 
@@ -11,7 +11,7 @@ const NOW = new Date("2026-10-20T12:00:00+02:00");
 const session = (
   id: string,
   startsAt: string,
-  status: SessionStatus = "SIGNUPS_OPEN"
+  status: SessionState = "SIGNUPS_OPEN"
 ): SessionSummary => ({
   id,
   title: id,
