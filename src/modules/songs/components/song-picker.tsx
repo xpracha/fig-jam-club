@@ -10,10 +10,10 @@ import { useId, useState } from "react";
 import type { KeyboardEvent } from "react";
 import { Controller, useForm } from "react-hook-form";
 
-import { describedBy, FormField } from "@/components/form-field";
 import { SongCover } from "@/components/song-cover";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -108,7 +108,8 @@ export const DeezerSearch = ({
 
   return (
     <>
-      <FormField id={id} label="Search Deezer">
+      <Field>
+        <FieldLabel htmlFor={id}>Search Deezer</FieldLabel>
         <Input
           id={id}
           type="search"
@@ -122,7 +123,7 @@ export const DeezerSearch = ({
             }
           }}
         />
-      </FormField>
+      </Field>
       {query.trim() && results.length === 0 ? (
         <p className="text-muted-foreground text-xs">
           Nothing found for “{query.trim()}”.
@@ -211,38 +212,40 @@ export const ManualSongForm = ({
     }
   };
 
+  // The error below a control is linked to it, so a screen reader reads it on focus.
+  const errorId = (name: keyof ManualSongInput) => `${ids[name]}-error`;
+  const describedBy = (name: keyof ManualSongInput) =>
+    errors[name] ? errorId(name) : undefined;
+
   const fieldProps = (name: keyof ManualSongInput) => ({
     id: ids[name],
     "aria-invalid": Boolean(errors[name]),
-    "aria-describedby": describedBy(ids[name], { error: !!errors[name] }),
+    "aria-describedby": describedBy(name),
     onKeyDown: submitOnEnter,
     ...form.register(name),
   });
 
+  const fieldError = (name: keyof ManualSongInput) => (
+    <FieldError id={errorId(name)} errors={[errors[name]]} />
+  );
+
   return (
     <>
       <div className="grid gap-3 sm:grid-cols-2">
-        <FormField
-          id={ids.title}
-          label="Song title"
-          error={errors.title?.message}
-        >
+        <Field data-invalid={Boolean(errors.title)}>
+          <FieldLabel htmlFor={ids.title}>Song title</FieldLabel>
           <Input {...fieldProps("title")} />
-        </FormField>
-        <FormField
-          id={ids.artist}
-          label="Artist"
-          error={errors.artist?.message}
-        >
+          {fieldError("title")}
+        </Field>
+        <Field data-invalid={Boolean(errors.artist)}>
+          <FieldLabel htmlFor={ids.artist}>Artist</FieldLabel>
           <Input {...fieldProps("artist")} />
-        </FormField>
+          {fieldError("artist")}
+        </Field>
         {withDetails ? (
           <>
-            <FormField
-              id={ids.genre}
-              label="Genre (optional)"
-              error={errors.genre?.message}
-            >
+            <Field data-invalid={Boolean(errors.genre)}>
+              <FieldLabel htmlFor={ids.genre}>Genre (optional)</FieldLabel>
               {/* A Select, not free text, so the genre filter stays tidy. */}
               <Controller
                 control={form.control}
@@ -257,6 +260,7 @@ export const ManualSongForm = ({
                       ref={field.ref}
                       onBlur={() => field.onBlur()}
                       aria-invalid={Boolean(errors.genre)}
+                      aria-describedby={describedBy("genre")}
                     >
                       <SelectValue placeholder="No genre" />
                     </SelectTrigger>
@@ -271,19 +275,18 @@ export const ManualSongForm = ({
                   </Select>
                 )}
               />
-            </FormField>
-            <FormField
-              id={ids.link}
-              label="Link (optional)"
-              error={errors.link?.message}
-            >
+              {fieldError("genre")}
+            </Field>
+            <Field data-invalid={Boolean(errors.link)}>
+              <FieldLabel htmlFor={ids.link}>Link (optional)</FieldLabel>
               <Input
                 {...fieldProps("link")}
                 type="url"
                 inputMode="url"
                 placeholder="https://…"
               />
-            </FormField>
+              {fieldError("link")}
+            </Field>
           </>
         ) : null}
       </div>
