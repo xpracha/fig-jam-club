@@ -1,14 +1,5 @@
-import Link from "next/link";
-
+import { PageBreadcrumbs } from "@/components/page-breadcrumbs";
 import { Badge } from "@/components/ui/badge";
-import {
-  Breadcrumb,
-  BreadcrumbItem,
-  BreadcrumbLink,
-  BreadcrumbList,
-  BreadcrumbPage,
-  BreadcrumbSeparator,
-} from "@/components/ui/breadcrumb";
 
 import { formatSessionDateTime } from "../format";
 import type { SessionDetail, SessionState } from "../types";
@@ -34,19 +25,12 @@ export const SessionHeader = ({ session }: SessionHeaderProps) => {
 
   return (
     <header className="flex flex-col gap-3">
-      <Breadcrumb>
-        <BreadcrumbList>
-          <BreadcrumbItem>
-            <BreadcrumbLink render={<Link href="/sessions" />}>
-              Sessions
-            </BreadcrumbLink>
-          </BreadcrumbItem>
-          <BreadcrumbSeparator />
-          <BreadcrumbItem>
-            <BreadcrumbPage>{session.title}</BreadcrumbPage>
-          </BreadcrumbItem>
-        </BreadcrumbList>
-      </Breadcrumb>
+      <PageBreadcrumbs
+        items={[
+          { label: "Sessions", href: "/sessions" },
+          { label: session.title },
+        ]}
+      />
 
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="type-heading-xl">{session.title}</h1>
