@@ -1,5 +1,7 @@
 // Queries and business logic for the sessions module. Server-only: never import this from a client component.
 import "server-only";
+import { canManageSessions } from "../users/permissions";
+import type { CurrentUser } from "../users/types";
 import {
   MOCK_AGENDA,
   MOCK_EDITABLE_SESSIONS,
@@ -45,9 +47,18 @@ export const getSongAgenda = async (): Promise<AgendaSong[]> => {
 // getSessionDetail — session with its setlist and slots, mocked until the db is chosen
 export const getSessionDetail = async (
   id: string,
-  viewerId?: string
+  viewer?: CurrentUser
 ): Promise<SessionDetail | null> => {
   await Promise.resolve();
-  const session = MOCK_SESSION_DETAILS.find((candidate) => candidate.id === id);
-  return session ? markViewer(session, viewerId) : null;
+  const session = MOCK_SESSION_DETAILS.find((s) => s.id === id);
+  if (!session) {
+    return null;
+  }
+
+  const canSeeDraft = viewer !== undefined && canManageSessions(viewer.role);
+  if (session.status === "DRAFT" && !canSeeDraft) {
+    return null;
+  }
+
+  return markViewer(session, viewer?.id);
 };

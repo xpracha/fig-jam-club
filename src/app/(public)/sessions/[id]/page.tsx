@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { SessionHeader } from "@/modules/sessions/components/session-header";
@@ -6,10 +7,23 @@ import { YourSlotsCard } from "@/modules/sessions/components/your-slots-card";
 import { getSessionDetail } from "@/modules/sessions/server";
 import { getCurrentUser } from "@/modules/users/server";
 
+export const generateMetadata = async ({
+  params,
+}: PageProps<"/sessions/[id]">): Promise<Metadata> => {
+  const { id } = await params;
+  const user = await getCurrentUser();
+  const session = await getSessionDetail(id, user);
+  return {
+    title: session
+      ? `${session.title} · FI-g Jam Club`
+      : "Session not found · FI-g Jam Club",
+  };
+};
+
 const SessionPage = async ({ params }: PageProps<"/sessions/[id]">) => {
   const { id } = await params;
   const user = await getCurrentUser();
-  const session = await getSessionDetail(id, user?.id);
+  const session = await getSessionDetail(id, user);
 
   if (!session) {
     notFound();
