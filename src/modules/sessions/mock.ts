@@ -341,7 +341,7 @@ export const MOCK_SESSIONS: SessionDetail[] = [
       {
         id: 120,
         position: 1,
-        song: { id: 120, title: "Banana Pancakes", artist: "Jack Johnson" },
+        song: { id: "120", title: "Banana Pancakes", artist: "Jack Johnson" },
         slots: slots(p.lucie),
       },
     ],
