@@ -8,7 +8,7 @@ import { VoteButton } from "@/components/vote-button";
 import { toggleVoteAction } from "../actions";
 
 interface SongVoteButtonProps {
-  songId: number;
+  songId: string;
   title: string;
   votes: number;
   voted: boolean;

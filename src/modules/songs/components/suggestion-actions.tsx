@@ -23,7 +23,7 @@ import { removeSuggestionAction } from "../actions";
 import type { RemoveBlock } from "../types";
 
 interface SuggestionActionProps {
-  songId: number;
+  songId: string;
   title: string;
 }
 

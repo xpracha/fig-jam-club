@@ -45,15 +45,14 @@ const toBase = ({
 
 // findSongSessions — the next upcoming session with the song and the finished ones that played it
 export const findSongSessions = (
-  songId: number,
+  songId: string,
   setlistSongs: SetlistSongSession[]
 ): {
   upcoming: SetlistSongSession | undefined;
   played: SetlistSongSession[];
 } => {
   const withSong = setlistSongs
-    // Sessions use string song ids since main #30; songs still use numbers (review comment 4).
-    .filter((row) => row.songId === String(songId))
+    .filter((row) => row.songId === songId)
     .toSorted((a, b) => startTime(a) - startTime(b));
   return {
     upcoming: withSong.find((row) => UPCOMING_STATUSES.has(row.status)),

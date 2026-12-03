@@ -13,9 +13,9 @@ const PLACEHOLDER_COLORS = [
   "bg-destructive",
 ];
 
-const placeholderColor = (songId: string | number) => {
+const placeholderColor = (songId: string) => {
   let hash = 0;
-  for (const char of String(songId)) {
+  for (const char of songId) {
     hash = (hash * 31 + (char.codePointAt(0) ?? 0)) % 1_000_003;
   }
   return PLACEHOLDER_COLORS[hash % PLACEHOLDER_COLORS.length];
@@ -25,7 +25,7 @@ interface SongCoverProps {
   /** Album art; without it a coloured music-note tile is shown. */
   coverUrl?: string | null;
   /** Picks a stable placeholder colour when there is no cover. */
-  songId?: string | number;
+  songId?: string;
   size?: "sm" | "md";
   className?: string;
 }

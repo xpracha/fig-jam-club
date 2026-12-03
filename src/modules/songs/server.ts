@@ -55,7 +55,7 @@ export const getSongAgenda = async (
 
 // getSuggestion — one "Suggestions" row as the viewer sees it, or null
 export const getSuggestion = async (
-  songId: number,
+  songId: string,
   viewer: CurrentUser
 ): Promise<SongSuggestion | null> => {
   const setlistSongs = await getSetlistSongSessions();
@@ -65,7 +65,7 @@ export const getSuggestion = async (
 
 // toggleSongVote — adds or takes back the user's vote (SONG-4)
 export const toggleSongVote = async (
-  songId: number,
+  songId: string,
   userId: string
 ): Promise<void> => {
   await Promise.resolve();
@@ -79,7 +79,7 @@ export const toggleSongVote = async (
 };
 
 // removeSong — deletes a suggestion from the catalogue (SONG-1, SONG-9)
-export const removeSong = async (songId: number): Promise<void> => {
+export const removeSong = async (songId: string): Promise<void> => {
   await Promise.resolve();
   const index = MOCK_SONGS.findIndex((candidate) => candidate.id === songId);
   if (index !== -1) {
@@ -154,7 +154,7 @@ export const addSuggestion = async (
   // Not implemented yet: insert the song and the author's vote in one transaction.
   const song: AgendaSong = {
     ...newSong,
-    id: Math.max(0, ...MOCK_SONGS.map((candidate) => candidate.id)) + 1,
+    id: crypto.randomUUID(),
     suggestedBy: mockSongPerson(user),
     suggestedAt: new Date().toISOString(),
     voterIds: [user.id],

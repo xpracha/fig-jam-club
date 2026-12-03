@@ -37,7 +37,7 @@ const voters = (count: number, { viewer = false } = {}): string[] => {
 };
 
 interface SongInput {
-  id: number;
+  id: string;
   title: string;
   artist: string;
   album?: string;
@@ -69,7 +69,7 @@ const song = ({
   album: album ?? null,
   genre,
   coverUrl: null,
-  deezerId: manual ? null : 3_000_000 + id,
+  deezerId: manual ? null : 3_000_000 + Number(id),
   link: manual?.link ?? null,
   suggestedBy: by ?? null,
   suggestedAt: at,
@@ -81,7 +81,7 @@ const p = people;
 export const MOCK_SONGS: AgendaSong[] = [
   // Suggestions
   song({
-    id: 201,
+    id: "201",
     title: "Dreams",
     artist: "Fleetwood Mac",
     album: "Rumours",
@@ -91,7 +91,7 @@ export const MOCK_SONGS: AgendaSong[] = [
     votes: voters(12),
   }),
   song({
-    id: 209,
+    id: "209",
     title: "Paranoid Android",
     artist: "Radiohead",
     album: "OK Computer",
@@ -101,7 +101,7 @@ export const MOCK_SONGS: AgendaSong[] = [
     votes: voters(5),
   }),
   song({
-    id: 202,
+    id: "202",
     title: "Rolling in the Deep",
     artist: "Adele",
     album: "21",
@@ -111,7 +111,7 @@ export const MOCK_SONGS: AgendaSong[] = [
     votes: voters(11, { viewer: true }),
   }),
   song({
-    id: 203,
+    id: "203",
     title: "Creep",
     artist: "Radiohead",
     album: "Pablo Honey",
@@ -121,7 +121,7 @@ export const MOCK_SONGS: AgendaSong[] = [
     votes: voters(9),
   }),
   song({
-    id: 204,
+    id: "204",
     title: "Jam Blues in F (club original)",
     artist: "FI-g house band",
     genre: "Blues",
@@ -131,7 +131,7 @@ export const MOCK_SONGS: AgendaSong[] = [
     manual: { link: "https://example.com/jam-blues-in-f" },
   }),
   song({
-    id: 205,
+    id: "205",
     title: "Take On Me",
     artist: "a-ha",
     album: "Hunting High and Low",
@@ -140,7 +140,7 @@ export const MOCK_SONGS: AgendaSong[] = [
     at: "2026-11-28T10:15:00+01:00",
   }),
   song({
-    id: 206,
+    id: "206",
     title: "Feeling Good",
     artist: "Nina Simone",
     album: "I Put a Spell on You",
@@ -150,7 +150,7 @@ export const MOCK_SONGS: AgendaSong[] = [
     votes: voters(6, { viewer: true }),
   }),
   song({
-    id: 207,
+    id: "207",
     title: "Mr. Blue Sky",
     artist: "Electric Light Orchestra",
     album: "Out of the Blue",
@@ -160,7 +160,7 @@ export const MOCK_SONGS: AgendaSong[] = [
     votes: voters(4),
   }),
   song({
-    id: 208,
+    id: "208",
     title: "Use Somebody",
     artist: "Kings of Leon",
     album: "Only by the Night",
@@ -172,7 +172,7 @@ export const MOCK_SONGS: AgendaSong[] = [
 
   // On an upcoming setlist
   song({
-    id: 102,
+    id: "102",
     title: "Superstition",
     artist: "Stevie Wonder",
     album: "Talking Book",
@@ -182,7 +182,7 @@ export const MOCK_SONGS: AgendaSong[] = [
     votes: voters(14, { viewer: true }),
   }),
   song({
-    id: 1,
+    id: "1",
     title: "Wonderwall",
     artist: "Oasis",
     album: "(What's the Story) Morning Glory?",
@@ -192,7 +192,7 @@ export const MOCK_SONGS: AgendaSong[] = [
     votes: voters(10),
   }),
   song({
-    id: 2,
+    id: "2",
     title: "Song 2",
     artist: "Blur",
     album: "Blur",
@@ -200,7 +200,7 @@ export const MOCK_SONGS: AgendaSong[] = [
     at: "2026-11-15T10:00:00+01:00",
   }),
   song({
-    id: 3,
+    id: "3",
     title: "Common People",
     artist: "Pulp",
     album: "Different Class",
@@ -210,7 +210,7 @@ export const MOCK_SONGS: AgendaSong[] = [
     votes: voters(8, { viewer: true }),
   }),
   song({
-    id: 4,
+    id: "4",
     title: "Bitter Sweet Symphony",
     artist: "The Verve",
     album: "Urban Hymns",
@@ -218,7 +218,7 @@ export const MOCK_SONGS: AgendaSong[] = [
     at: "2026-11-15T10:00:00+01:00",
   }),
   song({
-    id: 114,
+    id: "114",
     title: "September",
     artist: "Earth, Wind & Fire",
     genre: "Funk",
@@ -227,7 +227,7 @@ export const MOCK_SONGS: AgendaSong[] = [
     votes: voters(7),
   }),
   song({
-    id: 115,
+    id: "115",
     title: "Get Lucky",
     artist: "Daft Punk",
     album: "Random Access Memories",
@@ -235,7 +235,7 @@ export const MOCK_SONGS: AgendaSong[] = [
     at: "2026-11-20T10:00:00+01:00",
   }),
   song({
-    id: 116,
+    id: "116",
     title: "Ain't No Sunshine",
     artist: "Bill Withers",
     album: "Just As I Am",
@@ -245,7 +245,7 @@ export const MOCK_SONGS: AgendaSong[] = [
     votes: voters(5),
   }),
   song({
-    id: 117,
+    id: "117",
     title: "Wish You Were Here",
     artist: "Pink Floyd",
     album: "Wish You Were Here",
@@ -255,7 +255,7 @@ export const MOCK_SONGS: AgendaSong[] = [
     votes: voters(7),
   }),
   song({
-    id: 118,
+    id: "118",
     title: "Hallelujah",
     artist: "Jeff Buckley",
     album: "Grace",
@@ -263,7 +263,7 @@ export const MOCK_SONGS: AgendaSong[] = [
     at: "2026-11-22T10:00:00+01:00",
   }),
   song({
-    id: 120,
+    id: "120",
     title: "Banana Pancakes",
     artist: "Jack Johnson",
     album: "In Between Dreams",
@@ -272,7 +272,7 @@ export const MOCK_SONGS: AgendaSong[] = [
   }),
   // Demo user's suggestions on a setlist: blocked as "onSetlist" whatever the votes.
   song({
-    id: 121,
+    id: "121",
     title: "Riptide",
     artist: "Vance Joy",
     album: "Dream Your Life Away",
@@ -281,7 +281,7 @@ export const MOCK_SONGS: AgendaSong[] = [
     at: "2026-11-18T20:00:00+01:00",
   }),
   song({
-    id: 122,
+    id: "122",
     title: "Fast Car",
     artist: "Tracy Chapman",
     album: "Tracy Chapman",
@@ -293,7 +293,7 @@ export const MOCK_SONGS: AgendaSong[] = [
 
   // Played at finished sessions
   song({
-    id: 101,
+    id: "101",
     title: "Valerie",
     artist: "Amy Winehouse",
     album: "Back to Black",
@@ -303,7 +303,7 @@ export const MOCK_SONGS: AgendaSong[] = [
     votes: voters(12, { viewer: true }),
   }),
   song({
-    id: 103,
+    id: "103",
     title: "Hey Jude",
     artist: "The Beatles",
     genre: "Rock",
@@ -312,7 +312,7 @@ export const MOCK_SONGS: AgendaSong[] = [
     votes: voters(8),
   }),
   song({
-    id: 104,
+    id: "104",
     title: "Mr. Brightside",
     artist: "The Killers",
     album: "Hot Fuss",
@@ -322,7 +322,7 @@ export const MOCK_SONGS: AgendaSong[] = [
     votes: voters(15, { viewer: true }),
   }),
   song({
-    id: 105,
+    id: "105",
     title: "Take Me Out",
     artist: "Franz Ferdinand",
     album: "Franz Ferdinand",
@@ -332,7 +332,7 @@ export const MOCK_SONGS: AgendaSong[] = [
     votes: voters(11),
   }),
   song({
-    id: 106,
+    id: "106",
     title: "Seven Nation Army",
     artist: "The White Stripes",
     album: "Elephant",
@@ -342,7 +342,7 @@ export const MOCK_SONGS: AgendaSong[] = [
     votes: voters(10),
   }),
   song({
-    id: 107,
+    id: "107",
     title: "Smells Like Teen Spirit",
     artist: "Nirvana",
     album: "Nevermind",
@@ -352,7 +352,7 @@ export const MOCK_SONGS: AgendaSong[] = [
     votes: voters(16),
   }),
   song({
-    id: 108,
+    id: "108",
     title: "Zombie",
     artist: "The Cranberries",
     album: "No Need to Argue",
@@ -362,7 +362,7 @@ export const MOCK_SONGS: AgendaSong[] = [
     votes: voters(13, { viewer: true }),
   }),
   song({
-    id: 109,
+    id: "109",
     title: "Black Hole Sun",
     artist: "Soundgarden",
     album: "Superunknown",
@@ -372,14 +372,14 @@ export const MOCK_SONGS: AgendaSong[] = [
     votes: voters(9),
   }),
   song({
-    id: 110,
+    id: "110",
     title: "My Girl",
     artist: "The Temptations",
     genre: "Soul",
     at: "2026-10-20T10:00:00+02:00",
   }),
   song({
-    id: 111,
+    id: "111",
     title: "I Want You Back",
     artist: "The Jackson 5",
     genre: "Soul",
@@ -388,7 +388,7 @@ export const MOCK_SONGS: AgendaSong[] = [
     votes: voters(6),
   }),
   song({
-    id: 112,
+    id: "112",
     title: "Plush",
     artist: "Stone Temple Pilots",
     album: "Core",
@@ -398,7 +398,7 @@ export const MOCK_SONGS: AgendaSong[] = [
     votes: voters(7),
   }),
   song({
-    id: 113,
+    id: "113",
     title: "Alive",
     artist: "Pearl Jam",
     album: "Ten",
@@ -408,7 +408,7 @@ export const MOCK_SONGS: AgendaSong[] = [
     votes: voters(8),
   }),
   song({
-    id: 119,
+    id: "119",
     title: "Knockin' on Heaven's Door",
     artist: "Bob Dylan",
     genre: "Rock",

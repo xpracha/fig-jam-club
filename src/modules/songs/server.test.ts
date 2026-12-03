@@ -61,10 +61,11 @@ describe("addSuggestion", () => {
     });
   });
 
-  it("gives a new song the next free id", async () => {
-    const highest = Math.max(...MOCK_SONGS.map(({ id }) => id));
+  it("gives a new song an id no other song has", async () => {
+    const taken = new Set(MOCK_SONGS.map(({ id }) => id));
     const result = await addSuggestion(manual(), MEMBER);
-    expect(result.ok && result.song.id).toBe(highest + 1);
+    expect(result.ok).toBe(true);
+    expect(result.ok && taken.has(result.song.id)).toBe(false);
   });
 
   it("keeps the link and genre of a manual song, empty ones as null (SONG-2)", async () => {

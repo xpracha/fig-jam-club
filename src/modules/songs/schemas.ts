@@ -57,7 +57,7 @@ export const parseAgendaParams = (
 };
 
 export const songIdSchema = z.object({
-  songId: z.number().int().positive(),
+  songId: z.string().min(1),
 });
 
 export type SongIdInput = z.infer<typeof songIdSchema>;

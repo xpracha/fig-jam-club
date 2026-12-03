@@ -33,7 +33,7 @@ export interface SongPerson {
 
 /** What every song row shows: title, artist, cover, genre. */
 export interface SongBase {
-  id: number;
+  id: string;
   title: string;
   artist: string;
   album: string | null;
