@@ -1,4 +1,5 @@
 import { songsHref } from "../routes";
+import { PLAYED_SORTS, SUGGESTION_SORTS } from "../types";
 import type { AgendaParams, PlayedSort, SuggestionSort } from "../types";
 import { AgendaSearch, FilterMenu, FilterToggle } from "./agenda-controls";
 import type { FilterOption } from "./agenda-controls";
@@ -21,15 +22,15 @@ const ALL = "";
 
 const sortOptions = (params: AgendaParams): FilterOption[] =>
   params.tab === "played"
-    ? Object.entries(PLAYED_SORT_LABELS).map(([sort, label]) => ({
+    ? PLAYED_SORTS.map((sort) => ({
         value: sort,
-        label,
-        href: songsHref({ ...params, sort: sort as PlayedSort }),
+        label: PLAYED_SORT_LABELS[sort],
+        href: songsHref({ ...params, sort }),
       }))
-    : Object.entries(SUGGESTION_SORT_LABELS).map(([sort, label]) => ({
+    : SUGGESTION_SORTS.map((sort) => ({
         value: sort,
-        label,
-        href: songsHref({ ...params, sort: sort as SuggestionSort }),
+        label: SUGGESTION_SORT_LABELS[sort],
+        href: songsHref({ ...params, sort }),
       }));
 
 const valueOptions = (
