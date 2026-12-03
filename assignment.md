@@ -73,7 +73,7 @@ One global list where members collect songs they would like to play or hear.
 
 | ID | Requirement | Priority |
 | --- | --- | --- |
-| SONG-1 | Members suggest a song by searching Deezer; title, artist, cover, preview and Deezer ID are saved. They can also delete their suggestion (if there are no upvotes yet). | PV247 |
+| SONG-1 | Members suggest a song by searching Deezer; title, artist, cover, preview and Deezer ID are saved. They can also delete their suggestion (if there are no upvotes yet, or if the only upvote is from themselves). | PV247 |
 | SONG-2 | Members can add a song manually (title, artist, optional link) when it is not on Deezer. | PV247 |
 | SONG-3 | Duplicate suggestions of the same song are prevented; the user is pointed to the existing one. | PV247 |
 | SONG-4 | Members upvote suggestions, one vote per member per song, and can take the vote back. | PV247 |

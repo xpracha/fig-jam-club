@@ -1,12 +1,17 @@
 // Zod schemas for the sessions module. Browser-safe: used by forms and by server actions.
 import { z } from "zod";
 
+import { manualSongSchema } from "@/modules/songs/schemas";
+
 const setlistItemSchema = z.object({
   /** Song id; songs added manually get a temporary `new-…` id until saved. */
   songId: z.string().min(1),
   title: z.string().trim().min(1).max(200),
   artist: z.string().trim().min(1).max(200),
   coverUrl: z.string().optional(),
+  // Same rules as a manually added song ("" when left empty).
+  link: manualSongSchema.shape.link.optional(),
+  genre: manualSongSchema.shape.genre.optional(),
   songKey: z.string().optional(),
   bpm: z.number().int().positive().optional(),
   slotCount: z.number().int().min(0),
@@ -37,11 +42,3 @@ export const sessionFormSchema = z.object({
 
 export type SessionFormInput = z.infer<typeof sessionFormSchema>;
 export type SetlistItemInput = z.infer<typeof setlistItemSchema>;
-
-/** "Add manually" tab of the setlist builder. */
-export const manualSongSchema = z.object({
-  title: z.string().trim().min(1, "Title is required").max(200),
-  artist: z.string().trim().min(1, "Artist is required").max(200),
-});
-
-export type ManualSongInput = z.infer<typeof manualSongSchema>;

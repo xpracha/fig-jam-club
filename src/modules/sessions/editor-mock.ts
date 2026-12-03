@@ -1,5 +1,5 @@
 // Mocked data for the session editor until the sessions backend exists.
-import type { AgendaSong, EditableSession, Song } from "./types";
+import type { AgendaSong, EditableSession } from "./types";
 
 export const MOCK_EDITABLE_SESSIONS: EditableSession[] = [
   {
@@ -93,26 +93,4 @@ export const MOCK_AGENDA: AgendaSong[] = [
     votes: 6,
   },
   { id: "valerie", title: "Valerie", artist: "Amy Winehouse", votes: 4 },
-];
-
-/** Stand-in for the Deezer search API (wired up with the songs backend). */
-export const MOCK_DEEZER_CATALOG: Song[] = [
-  {
-    id: "deezer-1",
-    title: "Superstition",
-    artist: "Stevie Wonder · Talking Book",
-  },
-  {
-    id: "deezer-2",
-    title: "Superstition (Live)",
-    artist: "Stevie Wonder · Live at Last",
-  },
-  {
-    id: "deezer-3",
-    title: "Superstition",
-    artist: "Jeff Beck · Beck, Bogert & Appice",
-  },
-  { id: "deezer-4", title: "Get Lucky", artist: "Daft Punk" },
-  { id: "deezer-5", title: "Uptown Funk", artist: "Mark Ronson, Bruno Mars" },
-  { id: "deezer-6", title: "Lovely Day", artist: "Bill Withers" },
 ];

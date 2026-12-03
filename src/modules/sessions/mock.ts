@@ -185,6 +185,12 @@ export const MOCK_SESSIONS: SessionDetail[] = [
         p.jakub,
         p.eva,
       ]),
+      {
+        id: 122,
+        position: 3,
+        song: { id: "101", title: "Valerie", artist: "Amy Winehouse" },
+        slots: slots(p.klara, p.tomas, p.demo, p.marek, p.lucie),
+      },
     ],
   },
   {
@@ -326,6 +332,12 @@ export const MOCK_SESSIONS: SessionDetail[] = [
         song: { id: "116", title: "Ain't No Sunshine", artist: "Bill Withers" },
         slots: slots(),
       },
+      {
+        id: 121,
+        position: 4,
+        song: { id: "102", title: "Superstition", artist: "Stevie Wonder" },
+        slots: slots(p.lucie),
+      },
     ],
   },
   {
@@ -343,6 +355,18 @@ export const MOCK_SESSIONS: SessionDetail[] = [
         position: 1,
         song: { id: "120", title: "Banana Pancakes", artist: "Jack Johnson" },
         slots: slots(p.lucie),
+      },
+      {
+        id: 121,
+        position: 2,
+        song: { id: "121", title: "Riptide", artist: "Vance Joy" },
+        slots: slots(),
+      },
+      {
+        id: 122,
+        position: 3,
+        song: { id: "122", title: "Fast Car", artist: "Tracy Chapman" },
+        slots: slots(null, p.tomas),
       },
     ],
   },

@@ -7,7 +7,7 @@ import { cn } from "cn";
 const raised = "edge border-border shadow-elevation-sm tactile";
 
 const buttonVariants = cva(
-  "group/button rounded-control font-heading aria-invalid:ring-destructive/30 focus-ring inline-flex shrink-0 items-center justify-center gap-1.5 border-transparent font-bold whitespace-nowrap select-none disabled:pointer-events-none disabled:opacity-50 aria-invalid:ring-3 data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  "group/button rounded-control font-heading aria-invalid:ring-destructive/30 focus-ring inline-flex shrink-0 items-center justify-center gap-1.5 border-transparent font-bold whitespace-nowrap select-none disabled:pointer-events-none disabled:opacity-50 aria-disabled:cursor-default aria-disabled:opacity-50 aria-invalid:ring-3 data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {

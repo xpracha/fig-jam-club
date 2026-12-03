@@ -43,6 +43,9 @@ export interface Song {
   title: string;
   artist: string;
   coverUrl?: string;
+  /** Optional link for a song added manually (SONG-2). */
+  link?: string;
+  genre?: string;
 }
 
 /** A song from the songs agenda with its upvotes. */
@@ -70,6 +73,20 @@ export interface EditableSession {
   listenerCapacity: number;
   instrumentIds: string[];
   setlist: SetlistEntry[];
+}
+
+/**
+ * One song on one session's setlist, with just enough of the session to tell
+ * the song's status in the song agenda (SONG-6, SONG-7).
+ */
+export interface SetlistSongSession {
+  songId: string;
+  sessionId: string;
+  /** Session title. */
+  title: string;
+  /** ISO date-time of the session start. */
+  startsAt: string;
+  status: SessionState;
 }
 
 // SetlistSlot — one instrument on one setlist item, with its substitute queue

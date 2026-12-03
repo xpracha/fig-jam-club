@@ -1,4 +1,5 @@
 import { SlotChip } from "@/components/slot/slot-chip";
+import { SongCover } from "@/components/song-cover";
 import { Badge } from "@/components/ui/badge";
 import {
   Card,
@@ -8,19 +9,9 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { cn } from "@/lib/utils";
 
 import { countPlaces } from "../lib/slots";
 import type { SetlistItem } from "../types";
-
-const songColors = [
-  "bg-cta",
-  "bg-success",
-  "bg-punch",
-  "bg-primary",
-  "bg-chart-5",
-  "bg-destructive",
-];
 
 interface SongCardProps {
   item: SetlistItem;
@@ -38,13 +29,7 @@ export const SongCard = ({ item }: SongCardProps) => {
             {String(item.position).padStart(2, "0")}
           </span>
 
-          <span
-            aria-hidden
-            className={cn(
-              "size-10 shrink-0 rounded-md",
-              songColors[(item.position - 1) % songColors.length]
-            )}
-          />
+          <SongCover songId={item.song.id} className="size-10 rounded-md" />
 
           <div>
             <CardTitle>{item.song.title}</CardTitle>

@@ -17,6 +17,7 @@ import type {
   EditableSession,
   SessionDetail,
   SessionSummary,
+  SetlistSongSession,
 } from "./types";
 
 // Not implemented yet: these read mocked data; later they query `db` from
@@ -43,6 +44,29 @@ export const getSongAgenda = async (): Promise<AgendaSong[]> => {
 
 const visibleSessions = (viewer: CurrentUser | undefined) =>
   MOCK_SESSIONS.filter((session) => isVisibleTo(session, viewer?.role));
+
+// getSetlistSongSessions — every song on the setlist of a session that isn't
+// cancelled, drafts included, for song agenda rules that must not depend on
+// who asks. Filter with `isVisibleTo` before showing a session to the viewer.
+// Not implemented yet as SQL:
+//   SELECT si.song_id, s.id, s.title, s.starts_at, s.status
+//   FROM setlist_item si JOIN session s ON s.id = si.session_id
+//   WHERE s.status <> 'CANCELLED'
+export const getSetlistSongSessions = async (): Promise<
+  SetlistSongSession[]
+> => {
+  await Promise.resolve();
+  return MOCK_SESSIONS.filter(({ status }) => status !== "CANCELLED").flatMap(
+    ({ id, title, startsAt, status, setlist }) =>
+      setlist.map(({ song }) => ({
+        songId: song.id,
+        sessionId: id,
+        title,
+        startsAt,
+        status,
+      }))
+  );
+};
 
 // getSessionDetail — session with its setlist and slots, mocked until the db is chosen
 export const getSessionDetail = async (

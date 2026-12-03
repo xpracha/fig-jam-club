@@ -1,0 +1,101 @@
+// Zod schemas for the songs module. Browser-safe: used by pages, forms and server actions.
+import { z } from "zod";
+
+import { PLAYED_SORTS, SUGGESTION_SORTS } from "./types";
+import type { AgendaParams } from "./types";
+
+const MAX_QUERY_LENGTH = 100;
+
+// A search param may repeat (?genre=a&genre=b); the first value wins.
+const firstValue = (value: unknown) =>
+  Array.isArray(value) ? value[0] : value;
+
+const text = z.preprocess(firstValue, z.string().trim().min(1).optional());
+
+// Unknown or malformed values fall back to the defaults instead of failing the page.
+const agendaSearchSchema = z.object({
+  tab: z.preprocess(
+    firstValue,
+    z.enum(["suggestions", "played"]).catch("suggestions")
+  ),
+  q: z.preprocess(
+    firstValue,
+    z.string().trim().max(MAX_QUERY_LENGTH).catch("")
+  ),
+  sort: text.catch(undefined),
+  genre: text.catch(undefined),
+  artist: text.catch(undefined),
+  hide: z.preprocess(firstValue, z.literal("1").optional().catch(undefined)),
+});
+
+const isOneOf = <T extends string>(
+  values: readonly T[],
+  value: string | undefined
+): value is T => values.some((candidate) => candidate === value);
+
+// parseAgendaParams — the agenda's state from the /songs search params
+export const parseAgendaParams = (
+  searchParams: Record<string, string | string[] | undefined>
+): AgendaParams => {
+  const { tab, q, sort, genre, artist, hide } =
+    agendaSearchSchema.parse(searchParams);
+  const filters = { q, genre: genre ?? null, artist: artist ?? null };
+
+  if (tab === "played") {
+    return {
+      ...filters,
+      tab,
+      sort: isOneOf(PLAYED_SORTS, sort) ? sort : "recent",
+    };
+  }
+  return {
+    ...filters,
+    tab,
+    sort: isOneOf(SUGGESTION_SORTS, sort) ? sort : "votes",
+    hideOnSetlist: hide === "1",
+  };
+};
+
+export const songIdSchema = z.object({
+  songId: z.string().min(1),
+});
+
+export type SongIdInput = z.infer<typeof songIdSchema>;
+
+// Only http(s): the link is rendered as an <a href>, so no "javascript:" URLs.
+const optionalLink = z
+  .string()
+  .trim()
+  .pipe(
+    z.union([
+      z.literal(""),
+      z.url({
+        protocol: /^https?$/u,
+        error: "Enter a full link, e.g. https://…",
+      }),
+    ])
+  );
+
+/**
+ * A song entered by hand (SONG-2, JAM-2). The setlist builder uses title and
+ * artist; a suggestion also keeps the optional link and genre.
+ */
+export const manualSongSchema = z.object({
+  title: z.string().trim().min(1, "Title is required").max(200),
+  artist: z.string().trim().min(1, "Artist is required").max(200),
+  link: optionalLink,
+  genre: z.string().trim().max(50),
+});
+
+export type ManualSongInput = z.infer<typeof manualSongSchema>;
+
+/** A new suggestion: a Deezer track by id (the server looks it up) or a manual song. */
+export const suggestSongSchema = z.discriminatedUnion("source", [
+  z.object({
+    source: z.literal("deezer"),
+    deezerId: z.number().int().positive(),
+  }),
+  manualSongSchema.extend({ source: z.literal("manual") }),
+]);
+
+export type SuggestSongInput = z.infer<typeof suggestSongSchema>;
