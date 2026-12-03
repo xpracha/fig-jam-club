@@ -5,6 +5,15 @@ import { useEffect, useState, useTransition } from "react";
 import type { PointerEvent } from "react";
 import { toast } from "sonner";
 
+import {
+  AlertDialog,
+  AlertDialogClose,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -41,6 +50,37 @@ const useRemoveSuggestion = ({ songId, title }: SuggestionActionProps) => {
     });
   return { isPending, remove };
 };
+
+interface ConfirmRemoveContentProps {
+  title: string;
+  onConfirm: () => void;
+}
+
+// ConfirmRemoveContent — asks before deleting, since a deleted suggestion and
+// its votes can't be brought back
+const ConfirmRemoveContent = ({
+  title,
+  onConfirm,
+}: ConfirmRemoveContentProps) => (
+  <AlertDialogContent>
+    <AlertDialogTitle>Delete “{title}”?</AlertDialogTitle>
+    <AlertDialogDescription>
+      The song and all its votes will be removed from the agenda. This
+      can&apos;t be undone.
+    </AlertDialogDescription>
+    <AlertDialogFooter>
+      <AlertDialogClose render={<Button variant="outline" />}>
+        Cancel
+      </AlertDialogClose>
+      <AlertDialogClose
+        render={<Button variant="destructive" />}
+        onClick={onConfirm}
+      >
+        Delete
+      </AlertDialogClose>
+    </AlertDialogFooter>
+  </AlertDialogContent>
+);
 
 const REMOVE_BLOCK_MESSAGES: Record<RemoveBlock, string> = {
   voted: "You can't delete your suggestion once someone else upvotes it.",
@@ -131,15 +171,21 @@ export const DeleteSuggestionButton = ({
   }
 
   return (
-    <Button
-      variant="ghost"
-      size="sm"
-      disabled={isPending}
-      aria-label={`Delete ${props.title}`}
-      onClick={remove}
-    >
-      Delete
-    </Button>
+    <AlertDialog>
+      <AlertDialogTrigger
+        render={
+          <Button
+            variant="ghost"
+            size="sm"
+            disabled={isPending}
+            aria-label={`Delete ${props.title}`}
+          />
+        }
+      >
+        Delete
+      </AlertDialogTrigger>
+      <ConfirmRemoveContent title={props.title} onConfirm={remove} />
+    </AlertDialog>
   );
 };
 
@@ -154,32 +200,40 @@ export const SuggestionMenu = ({
   ...props
 }: SuggestionMenuProps) => {
   const { isPending, remove } = useRemoveSuggestion(props);
+  // The dialog lives outside the menu: picking an item closes and unmounts
+  // the menu, which would take a dialog inside it along.
+  const [confirmOpen, setConfirmOpen] = useState(false);
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger
-        render={
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            aria-label={`Actions for ${props.title}`}
-          />
-        }
-      >
-        <EllipsisVerticalIcon aria-hidden />
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="min-w-48">
-        {/* Not implemented yet: edit form for title, artist and genre. */}
-        <DropdownMenuItem disabled>Edit suggestion</DropdownMenuItem>
-        {/* Not implemented yet: needs the session it was played at. */}
-        <DropdownMenuItem disabled>Mark as played</DropdownMenuItem>
-        <DropdownMenuItem
-          variant="destructive"
-          disabled={!removable || isPending}
-          onClick={remove}
+    <>
+      <DropdownMenu>
+        <DropdownMenuTrigger
+          render={
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label={`Actions for ${props.title}`}
+            />
+          }
         >
-          Remove suggestion
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
+          <EllipsisVerticalIcon aria-hidden />
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="min-w-48">
+          {/* Not implemented yet: edit form for title, artist and genre. */}
+          <DropdownMenuItem disabled>Edit suggestion</DropdownMenuItem>
+          {/* Not implemented yet: needs the session it was played at. */}
+          <DropdownMenuItem disabled>Mark as played</DropdownMenuItem>
+          <DropdownMenuItem
+            variant="destructive"
+            disabled={!removable || isPending}
+            onClick={() => setConfirmOpen(true)}
+          >
+            Remove suggestion
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+      <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>
+        <ConfirmRemoveContent title={props.title} onConfirm={remove} />
+      </AlertDialog>
+    </>
   );
 };
