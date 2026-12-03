@@ -2,7 +2,7 @@
 
 import { ChevronDownIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import type { ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -36,18 +36,28 @@ const useReplace = () => {
 export const AgendaSearch = ({ params }: { params: AgendaParams }) => {
   const replace = useReplace();
   const [query, setQuery] = useState(params.q);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  // The timer runs after this render, so it reads the params from a ref:
+  // a filter picked while typing must not be undone by the search.
+  const latestParams = useRef(params);
 
   useEffect(() => {
-    const q = query.trim();
-    if (q === params.q) {
-      return;
-    }
-    const timer = setTimeout(
-      () => replace(songsHref({ ...params, q })),
-      SEARCH_DELAY_MS
-    );
-    return () => clearTimeout(timer);
-  }, [query, params, replace]);
+    latestParams.current = params;
+  });
+  // Switching tabs remounts the search; a pending timer would bring the old tab back.
+  useEffect(() => () => clearTimeout(timer.current), []);
+
+  const search = (value: string) => {
+    setQuery(value);
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => {
+      const q = value.trim();
+      const { current } = latestParams;
+      if (q !== current.q) {
+        replace(songsHref({ ...current, q }));
+      }
+    }, SEARCH_DELAY_MS);
+  };
 
   return (
     <search className="flex w-full flex-col gap-2 sm:max-w-md">
@@ -57,7 +67,7 @@ export const AgendaSearch = ({ params }: { params: AgendaParams }) => {
         type="search"
         placeholder="Search by title or artist…"
         value={query}
-        onChange={(event) => setQuery(event.target.value)}
+        onChange={(event) => search(event.target.value)}
       />
     </search>
   );
