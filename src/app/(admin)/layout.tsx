@@ -15,6 +15,9 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
           <li>
             <NavLink href="/admin/users">Users</NavLink>
           </li>
+          <li>
+            <NavLink href="/admin/instruments">Instruments</NavLink>
+          </li>
         </ul>
       </nav>
       {children}
