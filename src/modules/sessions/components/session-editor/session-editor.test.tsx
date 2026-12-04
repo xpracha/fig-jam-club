@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 
@@ -225,5 +225,18 @@ describe("SessionEditor", () => {
     expect(
       screen.getByRole("button", { name: "Remove Wonderwall" })
     ).toBeDisabled();
+  });
+
+  it("checks the saved start time, not an unsaved one, before finishing", async () => {
+    const user = renderEditor({ ...PUBLISHED, startsAt: "2099-01-06T19:00" });
+
+    // Typed but not saved: the session still starts in the future.
+    fireEvent.change(screen.getByLabelText("Date and time"), {
+      target: { value: "2020-01-01T19:00" },
+    });
+    await user.click(screen.getByRole("button", { name: "Finish session" }));
+
+    expect(screen.getByText("Published · sign-ups open")).toBeVisible();
+    expect(screen.queryByText("Finished")).not.toBeInTheDocument();
   });
 });

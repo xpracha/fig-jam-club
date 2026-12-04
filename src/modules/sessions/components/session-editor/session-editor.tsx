@@ -155,8 +155,11 @@ export const SessionEditor = ({
         return;
       }
       case "finish": {
-        // Business rule 9.
-        if (!hasStarted(form.getValues("startsAt"), new Date())) {
+        // Business rule 9, checked against the saved start time: an unsaved
+        // date typed into the form must not let a future session finish.
+        const savedStartsAt =
+          form.formState.defaultValues?.startsAt ?? session.startsAt;
+        if (!hasStarted(savedStartsAt, new Date())) {
           toast.error("A session can be finished only after it starts");
           return;
         }
