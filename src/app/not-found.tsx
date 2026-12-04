@@ -1,6 +1,6 @@
 import { NotFoundState } from "@/components/not-found-state";
-import { PublicHeader } from "@/components/site-header/app-header";
 import { ButtonLink } from "@/components/ui/button-link";
+import { PublicHeader } from "@/modules/users/components/app-header";
 
 // NotFoundPage — shown for any URL that matches no route
 const NotFoundPage = () => (

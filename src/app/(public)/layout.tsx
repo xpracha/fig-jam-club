@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-import { PublicHeader } from "@/components/site-header/app-header";
+import { PublicHeader } from "@/modules/users/components/app-header";
 
 export default function PublicLayout({ children }: { children: ReactNode }) {
   return (

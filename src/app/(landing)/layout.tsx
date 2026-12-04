@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 import { SiteFooter } from "@/components/site-footer";
-import { PublicHeader } from "@/components/site-header/app-header";
+import { PublicHeader } from "@/modules/users/components/app-header";
 
 // Layout for the landing page (/) only: like (public), but the header sits on
 // the brand colour so it blends into the hero below it.

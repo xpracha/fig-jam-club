@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
-import { AppHeader } from "@/components/site-header/app-header";
 import { NavLink } from "@/components/site-header/nav-link";
+import { AppHeader } from "@/modules/users/components/app-header";
 
 export default function AdminLayout({ children }: { children: ReactNode }) {
   return (
