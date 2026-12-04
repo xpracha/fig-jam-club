@@ -1,12 +1,13 @@
 import { Suspense } from "react";
 
+import { AuthButtons } from "@/components/site-header/auth-buttons";
+import { MainNavigation } from "@/components/site-header/main-navigation";
+import { PUBLIC_NAV } from "@/components/site-header/nav-items";
+import { SiteHeader } from "@/components/site-header/site-header";
 import { ButtonLink } from "@/components/ui/button-link";
-import { getCurrentUser } from "@/modules/users/server";
 
-import { AuthButtons } from "./auth-buttons";
-import { MainNavigation } from "./main-navigation";
-import { getAppNav, PUBLIC_NAV } from "./nav-items";
-import { SiteHeader } from "./site-header";
+import { getAppNav } from "../app-nav";
+import { getCurrentUser } from "../server";
 import { UserMenu } from "./user-menu";
 
 const AppNav = async () => {

@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-import { AppHeader } from "@/components/site-header/app-header";
+import { AppHeader } from "@/modules/users/components/app-header";
 
 export default function AppLayout({ children }: { children: ReactNode }) {
   return (

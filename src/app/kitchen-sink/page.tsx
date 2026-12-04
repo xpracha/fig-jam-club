@@ -7,9 +7,8 @@ import { describedBy, FormField } from "@/components/form-field";
 import { SetlistRow } from "@/components/setlist-row";
 import { AuthButtons } from "@/components/site-header/auth-buttons";
 import { MainNavigation } from "@/components/site-header/main-navigation";
-import { getAppNav, PUBLIC_NAV } from "@/components/site-header/nav-items";
+import { PUBLIC_NAV } from "@/components/site-header/nav-items";
 import { SiteHeader } from "@/components/site-header/site-header";
-import { UserMenu } from "@/components/site-header/user-menu";
 import { SlotCard } from "@/components/slot/slot-card";
 import { SlotChip } from "@/components/slot/slot-chip";
 import type { Slot, SlotPerson } from "@/components/slot/slot-state";
@@ -31,6 +30,8 @@ import { NumberStepper } from "@/components/ui/number-stepper";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { VoteButton } from "@/components/vote-button";
+import { getAppNav } from "@/modules/users/app-nav";
+import { UserMenu } from "@/modules/users/components/user-menu";
 
 export const metadata: Metadata = { title: "Kitchen sink · FI-g Jam Club" };
 

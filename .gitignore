@@ -56,3 +56,6 @@ next-env.d.ts
 !.vscode/settings.json
 .idea/
 *.swp
+
+# scratch files
+/tmp/

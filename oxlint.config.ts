@@ -15,4 +15,23 @@ export default defineConfig({
   ignorePatterns: ["src/components/ui/**", "src/server/db/auth-schema.ts"],
   // Re-declared so dependency analyzers see @shadcn/lint as used.
   jsPlugins: shadcn.jsPlugins,
+  overrides: [
+    {
+      files: ["src/components/**", "src/lib/**"],
+      rules: {
+        "no-restricted-imports": [
+          "error",
+          {
+            patterns: [
+              {
+                group: ["@/modules", "@/modules/**", "@/server", "@/server/**"],
+                message:
+                  "Shared code in components/ and lib/ must not import from modules/ or server/ (see README).",
+              },
+            ],
+          },
+        ],
+      },
+    },
+  ],
 });

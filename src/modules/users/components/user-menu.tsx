@@ -1,7 +1,8 @@
 import Link from "next/link";
 
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import type { CurrentUser } from "@/modules/users/types";
+
+import type { CurrentUser } from "../types";
 
 interface UserMenuProps {
   user: Pick<CurrentUser, "name">;
