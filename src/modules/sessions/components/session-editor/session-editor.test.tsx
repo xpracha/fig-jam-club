@@ -247,6 +247,16 @@ describe("SessionEditor", () => {
     ).toBeDisabled();
   });
 
+  it("refuses to finish a session that has not started yet", async () => {
+    const user = renderEditor({ ...PUBLISHED, startsAt: "2099-01-06T19:00" });
+
+    await user.click(screen.getByRole("button", { name: "Finish session" }));
+
+    // Business rule 9: still published and editable.
+    expect(screen.getByText("Published · sign-ups open")).toBeVisible();
+    expect(screen.getByLabelText("Title")).toBeEnabled();
+  });
+
   it("checks the saved start time, not an unsaved one, before finishing", async () => {
     const user = renderEditor({ ...PUBLISHED, startsAt: "2099-01-06T19:00" });
 
