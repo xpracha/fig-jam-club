@@ -130,6 +130,26 @@ describe("SessionEditor", () => {
     expect(setlistTitles().slice(-2)).toEqual(["Get Lucky", "Our Own Jam"]);
   });
 
+  it("does not add a setlist song again from Deezer", async () => {
+    const user = renderEditor();
+
+    await user.click(screen.getByRole("tab", { name: "Search Deezer" }));
+    await user.type(
+      screen.getByRole("searchbox", { name: "Search Deezer" }),
+      "superstition"
+    );
+
+    // Superstition came from the agenda; the Deezer track is the same song.
+    expect(
+      screen.queryByRole("button", {
+        name: "Add Superstition by Stevie Wonder",
+      })
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Add Superstition by Jeff Beck" })
+    ).toBeEnabled();
+  });
+
   it("adds a manual song with a genre, refusing an invalid link", async () => {
     const user = renderEditor();
     const add = () =>

@@ -13,6 +13,7 @@ import { toast } from "sonner";
 import { PageBreadcrumbs } from "@/components/page-breadcrumbs";
 import { Button } from "@/components/ui/button";
 
+import { isOnSetlist as isSongOnSetlist } from "../../lib/setlist";
 import { sessionHref } from "../../routes";
 import { sessionFormSchema } from "../../schemas";
 import type { SessionFormInput } from "../../schemas";
@@ -111,11 +112,19 @@ export const SessionEditor = ({
     name: "setlist",
   });
 
-  const isOnSetlist = (songId: string) =>
-    setlist.fields.some((item) => item.songId === songId);
+  // `fields[].id` is react-hook-form's row key, so compare by `songId`.
+  const isOnSetlist = (song: Song) =>
+    isSongOnSetlist(
+      setlist.fields.map(({ songId, title, artist }) => ({
+        id: songId,
+        title,
+        artist,
+      })),
+      song
+    );
 
   const addSong = (song: Song) => {
-    if (isOnSetlist(song.id)) {
+    if (isOnSetlist(song)) {
       return;
     }
     const { id, ...rest } = song;
