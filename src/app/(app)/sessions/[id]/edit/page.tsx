@@ -21,15 +21,9 @@ export const generateStaticParams = async () => {
   return ids.map((id) => ({ id }));
 };
 
-export const generateMetadata = async ({
-  params,
-}: EditSessionPageProps): Promise<Metadata> => {
-  const { id } = await params;
-  const session = await getEditableSession(id);
-  return {
-    title: `Edit ${session?.title ?? "session"} · FI-g Jam Club`,
-  };
-};
+// Static on purpose: metadata is resolved before the role check below, so a
+// session title here would leak a draft to anyone who guesses its id.
+export const metadata: Metadata = { title: "Edit session · FI-g Jam Club" };
 
 // Rendered per request (manager-only, and the form generates random ids),
 // so it streams in behind the skeleton.
