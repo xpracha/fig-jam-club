@@ -14,7 +14,7 @@ import type { AgendaSong, Song } from "../../types";
 interface AddSongPanelProps {
   /** Songs agenda, most-voted first. */
   agenda: AgendaSong[];
-  isOnSetlist: (songId: string) => boolean;
+  isOnSetlist: (song: Song) => boolean;
   onAdd: (song: Song) => void;
   /** Genres to choose from for a manually added song. */
   genres?: string[];
@@ -69,7 +69,7 @@ export const AddSongPanel = ({
                 artist={song.artist}
                 detail={`${song.artist} · ${song.votes} votes`}
                 coverUrl={song.coverUrl}
-                picked={isOnSetlist(song.id)}
+                picked={isOnSetlist(song)}
                 actionLabel="Add"
                 pickedLabel="Added"
                 primary={index === 0}
@@ -82,7 +82,7 @@ export const AddSongPanel = ({
 
         <TabsContent value="deezer">
           <DeezerSearch
-            isPicked={(track) => isOnSetlist(fromDeezer(track).id)}
+            isPicked={(track) => isOnSetlist(fromDeezer(track))}
             onPick={(track) => onAdd(fromDeezer(track))}
             actionLabel="Add"
             pickedLabel="Added"

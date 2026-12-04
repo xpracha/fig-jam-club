@@ -3,6 +3,8 @@ import { z } from "zod";
 
 import { manualSongSchema } from "@/modules/songs/schemas";
 
+import { hasDuplicateSongs } from "./lib/setlist";
+
 const setlistItemSchema = z.object({
   /** Song id; songs added manually get a temporary `new-…` id until saved. */
   songId: z.string().min(1),
@@ -32,12 +34,17 @@ export const sessionFormSchema = z.object({
     .min(0, "Can't be negative")
     .max(500),
   instrumentIds: z.array(z.string()).min(1, "Offer at least one instrument"),
-  setlist: z
-    .array(setlistItemSchema)
-    .refine(
-      (items) => new Set(items.map((i) => i.songId)).size === items.length,
-      "A song can be on the setlist only once"
-    ),
+  setlist: z.array(setlistItemSchema).refine(
+    (items) =>
+      !hasDuplicateSongs(
+        items.map(({ songId, title, artist }) => ({
+          id: songId,
+          title,
+          artist,
+        }))
+      ),
+    "A song can be on the setlist only once"
+  ),
 });
 
 export type SessionFormInput = z.infer<typeof sessionFormSchema>;

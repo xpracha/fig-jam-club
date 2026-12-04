@@ -7,7 +7,7 @@ import type { SessionFormInput } from "../../schemas";
 import type { Instrument } from "../../types";
 
 interface OfferedInstrumentsFieldProps {
-  /** Active club instruments only (business rule 7). */
+  /** Active club instruments plus removed ones the session already offers. */
   instruments: Instrument[];
 }
 
@@ -53,9 +53,19 @@ export const OfferedInstrumentsField = ({
                             toggle(instrument.id, checked)
                           }
                           onBlur={() => field.onBlur()}
-                          disabled={field.disabled}
+                          // A removed instrument can be unticked, not offered again.
+                          disabled={
+                            field.disabled ||
+                            (!instrument.active &&
+                              !field.value.includes(instrument.id))
+                          }
                         />
                         {instrument.name}
+                        {instrument.active ? null : (
+                          <span className="text-muted-foreground text-xs font-normal">
+                            (removed)
+                          </span>
+                        )}
                       </label>
                     </li>
                   ))}

@@ -13,6 +13,7 @@ import { toast } from "sonner";
 import { PageBreadcrumbs } from "@/components/page-breadcrumbs";
 import { Button } from "@/components/ui/button";
 
+import { isOnSetlist as isSongOnSetlist } from "../../lib/setlist";
 import { sessionHref } from "../../routes";
 import { sessionFormSchema } from "../../schemas";
 import type { SessionFormInput } from "../../schemas";
@@ -38,7 +39,7 @@ import { SetlistEditor } from "./setlist-editor";
 
 interface SessionEditorProps {
   session: EditableSession;
-  /** Active club instruments. */
+  /** All club instruments; removed ones show only if the session offers them. */
   instruments: Instrument[];
   agenda: AgendaSong[];
   /** Genres to choose from for a manually added song. */
@@ -95,6 +96,11 @@ export const SessionEditor = ({
 }: SessionEditorProps) => {
   const [state, setState] = useState<SessionState>(session.state);
   const editable = isEditable(state);
+  // Business rule 7: a removed instrument can't be newly offered, but one the
+  // session already offers stays listed so it can still be unticked.
+  const offerable = instruments.filter(
+    (i) => i.active || session.instrumentIds.includes(i.id)
+  );
 
   const form = useForm<SessionFormInput>({
     resolver: zodResolver(sessionFormSchema),
@@ -106,11 +112,19 @@ export const SessionEditor = ({
     name: "setlist",
   });
 
-  const isOnSetlist = (songId: string) =>
-    setlist.fields.some((item) => item.songId === songId);
+  // `fields[].id` is react-hook-form's row key, so compare by `songId`.
+  const isOnSetlist = (song: Song) =>
+    isSongOnSetlist(
+      setlist.fields.map(({ songId, title, artist }) => ({
+        id: songId,
+        title,
+        artist,
+      })),
+      song
+    );
 
   const addSong = (song: Song) => {
-    if (isOnSetlist(song.id)) {
+    if (isOnSetlist(song)) {
       return;
     }
     const { id, ...rest } = song;
@@ -150,8 +164,11 @@ export const SessionEditor = ({
         return;
       }
       case "finish": {
-        // Business rule 9.
-        if (!hasStarted(form.getValues("startsAt"), new Date())) {
+        // Business rule 9, checked against the saved start time: an unsaved
+        // date typed into the form must not let a future session finish.
+        const savedStartsAt =
+          form.formState.defaultValues?.startsAt ?? session.startsAt;
+        if (!hasStarted(savedStartsAt, new Date())) {
           toast.error("A session can be finished only after it starts");
           return;
         }
@@ -245,7 +262,7 @@ export const SessionEditor = ({
         <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
           <div className="flex flex-col gap-6">
             <SessionDetailsFields />
-            <OfferedInstrumentsField instruments={instruments} />
+            <OfferedInstrumentsField instruments={offerable} />
           </div>
           <div className="flex flex-col gap-6">
             {editable ? (

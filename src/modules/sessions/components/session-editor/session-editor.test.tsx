@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 
@@ -18,7 +18,7 @@ const renderEditor = (session: EditableSession = DRAFT) => {
   render(
     <SessionEditor
       session={session}
-      instruments={MOCK_INSTRUMENTS.filter((i) => i.active)}
+      instruments={MOCK_INSTRUMENTS}
       agenda={MOCK_AGENDA}
       genres={["Funk", "Soul"]}
     />
@@ -50,6 +50,30 @@ describe("SessionEditor", () => {
       "September",
       "Ain't No Sunshine",
     ]);
+  });
+
+  it("keeps a removed instrument the session offers so it can be unticked", async () => {
+    const user = renderEditor({
+      ...DRAFT,
+      instrumentIds: ["vocals", "violin"],
+    });
+
+    const violin = screen.getByRole("checkbox", { name: /Violin/u });
+    expect(violin).toBeChecked();
+    expect(screen.getByText("(removed)")).toBeVisible();
+
+    await user.click(violin);
+    expect(violin).not.toBeChecked();
+    // Once unticked it can't be offered again (business rule 7).
+    expect(violin).toHaveAttribute("data-disabled");
+  });
+
+  it("does not offer removed instruments to a session without them", () => {
+    renderEditor();
+
+    expect(
+      screen.queryByRole("checkbox", { name: /Violin/u })
+    ).not.toBeInTheDocument();
   });
 
   it("adds, reorders and removes setlist songs", async () => {
@@ -104,6 +128,26 @@ describe("SessionEditor", () => {
     await user.click(screen.getByRole("button", { name: "Add to setlist" }));
 
     expect(setlistTitles().slice(-2)).toEqual(["Get Lucky", "Our Own Jam"]);
+  });
+
+  it("does not add a setlist song again from Deezer", async () => {
+    const user = renderEditor();
+
+    await user.click(screen.getByRole("tab", { name: "Search Deezer" }));
+    await user.type(
+      screen.getByRole("searchbox", { name: "Search Deezer" }),
+      "superstition"
+    );
+
+    // Superstition came from the agenda; the Deezer track is the same song.
+    expect(
+      screen.queryByRole("button", {
+        name: "Add Superstition by Stevie Wonder",
+      })
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Add Superstition by Jeff Beck" })
+    ).toBeEnabled();
   });
 
   it("adds a manual song with a genre, refusing an invalid link", async () => {
@@ -201,5 +245,28 @@ describe("SessionEditor", () => {
     expect(
       screen.getByRole("button", { name: "Remove Wonderwall" })
     ).toBeDisabled();
+  });
+
+  it("refuses to finish a session that has not started yet", async () => {
+    const user = renderEditor({ ...PUBLISHED, startsAt: "2099-01-06T19:00" });
+
+    await user.click(screen.getByRole("button", { name: "Finish session" }));
+
+    // Business rule 9: still published and editable.
+    expect(screen.getByText("Published · sign-ups open")).toBeVisible();
+    expect(screen.getByLabelText("Title")).toBeEnabled();
+  });
+
+  it("checks the saved start time, not an unsaved one, before finishing", async () => {
+    const user = renderEditor({ ...PUBLISHED, startsAt: "2099-01-06T19:00" });
+
+    // Typed but not saved: the session still starts in the future.
+    fireEvent.change(screen.getByLabelText("Date and time"), {
+      target: { value: "2020-01-01T19:00" },
+    });
+    await user.click(screen.getByRole("button", { name: "Finish session" }));
+
+    expect(screen.getByText("Published · sign-ups open")).toBeVisible();
+    expect(screen.queryByText("Finished")).not.toBeInTheDocument();
   });
 });

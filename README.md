@@ -184,16 +184,9 @@ Decisions on points the assignment does not state explicitly.
 
 ### Branches
 
-There are two shared, protected branches. Nobody pushes to them directly, every change goes through a pull request, and force pushes and deleting them are not allowed.
+`main` is the only shared branch. It is protected: nobody pushes to it directly, every change goes through a pull request, and force pushes and deleting it are not allowed.
 
-| Branch | Purpose | Gets changes from | Merge method |
-| --- | --- | --- | --- |
-| `develop` | integration of finished work | PRs from `feature/*`, `fix/*`, … | squash merge |
-| `main` | stable, released version | release PRs from `develop` | merge commit |
-
-`develop` → `main` uses a merge commit (not squash) so the two branches keep a common history and the next release PR does not show old commits again or end in conflicts.
-
-- Create a short-lived branch from the latest `develop` for each change and open the PR against `develop`:
+- Create a short-lived branch from the latest `main` for each change and open the PR against `main`:
 
   | Prefix     | Use for                     | Example                       |
   | ---------- | --------------------------- | ----------------------------- |
@@ -202,7 +195,7 @@ There are two shared, protected branches. Nobody pushes to them directly, every 
   | `docs/`    | documentation only          | `docs/erd-update`             |
   | `chore/`   | build, config, dependencies | `chore/ci-setup`              |
 
-- Keep your branch up to date with `develop` (`git pull --rebase origin develop`); force pushing your **own** feature branch is fine.
+- Keep your branch up to date with `main` (`git pull --rebase origin main`); force pushing your **own** feature branch is fine.
 - Branches are deleted automatically after the PR is merged.
 
 ### Pull requests
@@ -210,6 +203,5 @@ There are two shared, protected branches. Nobody pushes to them directly, every 
 - At least **1 approving review** from another team member is required.
 - All review comments (conversations) must be **resolved** before merging.
 - A new commit pushed after approval **dismisses the approval** – the PR has to be approved again, and the last push must be approved by someone other than its author.
-- PRs into `develop` are merged only with **squash merge** – one PR = one commit on `develop`. The PR title becomes the commit message, so write it as a clear summary, e.g. `Add song upvoting`.
-- Release PRs `develop` → `main` are merged with a **merge commit**.
+- PRs into `main` are merged with **squash merge** – one PR = one commit on `main`. The PR title becomes the commit message, so write it as a clear summary, e.g. `Add song upvoting`.
 - Keep PRs small and focused; describe what changed and how it was tested (see the PR template).
