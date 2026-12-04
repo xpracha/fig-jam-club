@@ -38,7 +38,7 @@ import { SetlistEditor } from "./setlist-editor";
 
 interface SessionEditorProps {
   session: EditableSession;
-  /** Active club instruments. */
+  /** All club instruments; removed ones show only if the session offers them. */
   instruments: Instrument[];
   agenda: AgendaSong[];
   /** Genres to choose from for a manually added song. */
@@ -95,6 +95,11 @@ export const SessionEditor = ({
 }: SessionEditorProps) => {
   const [state, setState] = useState<SessionState>(session.state);
   const editable = isEditable(state);
+  // Business rule 7: a removed instrument can't be newly offered, but one the
+  // session already offers stays listed so it can still be unticked.
+  const offerable = instruments.filter(
+    (i) => i.active || session.instrumentIds.includes(i.id)
+  );
 
   const form = useForm<SessionFormInput>({
     resolver: zodResolver(sessionFormSchema),
@@ -245,7 +250,7 @@ export const SessionEditor = ({
         <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
           <div className="flex flex-col gap-6">
             <SessionDetailsFields />
-            <OfferedInstrumentsField instruments={instruments} />
+            <OfferedInstrumentsField instruments={offerable} />
           </div>
           <div className="flex flex-col gap-6">
             {editable ? (

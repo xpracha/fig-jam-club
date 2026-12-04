@@ -18,7 +18,7 @@ const renderEditor = (session: EditableSession = DRAFT) => {
   render(
     <SessionEditor
       session={session}
-      instruments={MOCK_INSTRUMENTS.filter((i) => i.active)}
+      instruments={MOCK_INSTRUMENTS}
       agenda={MOCK_AGENDA}
       genres={["Funk", "Soul"]}
     />
@@ -50,6 +50,30 @@ describe("SessionEditor", () => {
       "September",
       "Ain't No Sunshine",
     ]);
+  });
+
+  it("keeps a removed instrument the session offers so it can be unticked", async () => {
+    const user = renderEditor({
+      ...DRAFT,
+      instrumentIds: ["vocals", "violin"],
+    });
+
+    const violin = screen.getByRole("checkbox", { name: /Violin/u });
+    expect(violin).toBeChecked();
+    expect(screen.getByText("(removed)")).toBeVisible();
+
+    await user.click(violin);
+    expect(violin).not.toBeChecked();
+    // Once unticked it can't be offered again (business rule 7).
+    expect(violin).toHaveAttribute("data-disabled");
+  });
+
+  it("does not offer removed instruments to a session without them", () => {
+    renderEditor();
+
+    expect(
+      screen.queryByRole("checkbox", { name: /Violin/u })
+    ).not.toBeInTheDocument();
   });
 
   it("adds, reorders and removes setlist songs", async () => {

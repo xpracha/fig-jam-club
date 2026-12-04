@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
-import { listActiveInstruments } from "@/modules/instruments/server";
+import { listInstruments } from "@/modules/instruments/server";
 import { SessionEditor } from "@/modules/sessions/components/session-editor/session-editor";
 import { SessionEditorSkeleton } from "@/modules/sessions/components/session-editor/session-editor-skeleton";
 import {
@@ -37,7 +37,7 @@ const EditSessionContent = async ({ params }: EditSessionPageProps) => {
 
   const [session, instruments, agenda, genres] = await Promise.all([
     getEditableSession(id),
-    listActiveInstruments(),
+    listInstruments(),
     getSongAgenda(),
     getSongGenres(),
   ]);
