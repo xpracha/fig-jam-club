@@ -1,3 +1,5 @@
+import { toSong } from "@/modules/songs/lib/rows";
+import type { SongRow } from "@/modules/songs/lib/rows";
 import type {
   instrument,
   jamSession,
@@ -5,48 +7,18 @@ import type {
   sessionInstrument,
   setlistItem,
   slot,
-  song,
-  songVote,
   user,
 } from "@/server/db/schema";
 
 import { toPragueLocal } from "../state";
 import type {
-  AgendaSong,
   EditableSession,
   SessionDetail,
   SessionSummary,
   SetlistEntry,
   SetlistItem,
   SetlistSlot,
-  Song,
 } from "../types";
-
-// ─── Songs ───
-
-// SongRow — a song as stored
-export type SongRow = typeof song.$inferSelect;
-
-// AgendaSongRow — a song with its votes
-export type AgendaSongRow = SongRow & {
-  votes: (typeof songVote.$inferSelect)[];
-};
-
-// toSong — song row to the app's song
-export const toSong = (row: SongRow): Song => ({
-  id: row.id,
-  title: row.title,
-  artist: row.artist,
-  coverUrl: row.coverUrl ?? undefined,
-  link: row.link ?? undefined,
-  genre: row.genre ?? undefined,
-});
-
-// toAgendaSong — song row to an agenda song with its vote count
-export const toAgendaSong = (row: AgendaSongRow): AgendaSong => ({
-  ...toSong(row),
-  votes: row.votes.length,
-});
 
 // ─── Session page and lists ───
 

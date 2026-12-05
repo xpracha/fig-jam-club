@@ -14,6 +14,7 @@ import {
   getPastSessions,
   getSessionDetail,
   getSessionsInMonth,
+  getSetlistSongSessions,
   getSongAgenda,
   getUpcomingSessions,
 } from "./server";
@@ -192,6 +193,20 @@ describe("getPastSessions", () => {
     const starts = sessions.map((s) => s.startsAt);
     expect(starts).toEqual(starts.toSorted().toReversed());
     expect(sessions[0]?.setlist.length).toBeGreaterThan(0);
+  });
+});
+
+describe("getSetlistSongSessions", () => {
+  it("lists setlist songs with their session, cancelled sessions left out", async () => {
+    const rows = await getSetlistSongSessions();
+    expect(rows).toContainEqual({
+      songId: "song-superstition",
+      sessionId: "funk-soul-jam",
+      title: "Funk & Soul Jam",
+      startsAt: "2026-12-09T18:00:00.000Z",
+      status: "SIGNUPS_OPEN",
+    });
+    expect(rows.map((row) => row.sessionId)).not.toContain("halloween-covers");
   });
 });
 
