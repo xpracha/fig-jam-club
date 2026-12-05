@@ -1,16 +1,27 @@
 // Queries and business logic for the sessions module. Server-only: never import this from a client component.
 import "server-only";
+import { and, asc, desc, eq, gte, lt, ne, notInArray } from "drizzle-orm";
+
 import type { SlotPerson } from "@/components/slot/slot-state";
 import type { YearMonth } from "@/lib/calendar";
 import type { CurrentUser } from "@/modules/users/types";
+import { db } from "@/server/db";
+import { jamSession } from "@/server/db/schema";
 
-import { MOCK_AGENDA, MOCK_EDITABLE_SESSIONS } from "./editor-mock";
+import { canManageSessions, canSeeDrafts } from "../users/permissions";
+import { getCurrentUser } from "../users/server";
 import {
   isVisibleTo,
   selectInMonth,
-  selectUpcoming,
-  toSummary,
+  toPastSession,
+  toUpcomingSession,
 } from "./lib/list";
+import {
+  toAgendaSong,
+  toEditableSession,
+  toSessionDetail,
+  toSessionSummary,
+} from "./lib/rows";
 import { joinQueue, leaveQueue, signOut, signUp } from "./lib/sign-ups";
 import type { SignUpResult } from "./lib/sign-ups";
 import { markViewer } from "./lib/slots";
@@ -19,43 +30,48 @@ import type { SlotChange, SlotChangeInput } from "./schemas";
 import type {
   AgendaSong,
   EditableSession,
+  PastSession,
   SessionDetail,
   SessionSummary,
   SetlistSongSession,
+  UpcomingSession,
 } from "./types";
-
-// Not implemented yet: these read mocked data; later they query `db` from
-// "@/server/db" (sessions with their setlist, instruments, song votes).
-
-/** Ids of all sessions that can be opened in the editor. */
-export const getEditableSessionIds = async (): Promise<string[]> => {
-  await Promise.resolve();
-  return MOCK_EDITABLE_SESSIONS.map((s) => s.id);
-};
 
 export const getEditableSession = async (
   id: string
 ): Promise<EditableSession | undefined> => {
-  await Promise.resolve();
-  return MOCK_EDITABLE_SESSIONS.find((s) => s.id === id);
+  const currentUser = await getCurrentUser();
+  if (!canManageSessions(currentUser?.role)) {
+    return undefined;
+  }
+
+  const row = await db.query.jamSession.findFirst({
+    where: (session) => eq(session.id, id),
+    with: {
+      instruments: true,
+      setlist: {
+        orderBy: (item) => asc(item.position),
+        with: { song: true, slots: true },
+      },
+    },
+  });
+
+  return row ? toEditableSession(row) : undefined;
 };
 
 /** Songs agenda, most-voted first. */
 export const getSongAgenda = async (): Promise<AgendaSong[]> => {
-  await Promise.resolve();
-  return MOCK_AGENDA.toSorted((a, b) => b.votes - a.votes);
+  const rows = await db.query.song.findMany({ with: { votes: true } });
+  return rows.map(toAgendaSong).toSorted((a, b) => b.votes - a.votes);
 };
 
-const visibleSessions = (viewer: CurrentUser | undefined) =>
-  MOCK_SESSIONS.filter((session) => isVisibleTo(session, viewer?.role));
+// hiddenDrafts — the condition that hides drafts from viewers who can't see them
+const hiddenDrafts = (viewer: CurrentUser | undefined) =>
+  canSeeDrafts(viewer?.role) ? undefined : ne(jamSession.status, "DRAFT");
 
 // getSetlistSongSessions — every song on the setlist of a session that isn't
 // cancelled, drafts included, for song agenda rules that must not depend on
 // who asks. Filter with `isVisibleTo` before showing a session to the viewer.
-// Not implemented yet as SQL:
-//   SELECT si.song_id, s.id, s.title, s.starts_at, s.status
-//   FROM setlist_item si JOIN session s ON s.id = si.session_id
-//   WHERE s.status <> 'CANCELLED'
 export const getSetlistSongSessions = async (): Promise<
   SetlistSongSession[]
 > => {
@@ -72,25 +88,82 @@ export const getSetlistSongSessions = async (): Promise<
   );
 };
 
-// getSessionDetail — session with its setlist and slots, mocked until the db is chosen
+// withSetlist — the relations a session detail loads
+const withSetlist = {
+  setlist: {
+    orderBy: (item, { asc: ascending }) => ascending(item.position),
+    with: {
+      song: true,
+      slots: {
+        orderBy: (_, { sql }) => sql`rowid`,
+        with: { instrument: true, signups: { with: { user: true } } },
+      },
+    },
+  },
+} as const satisfies NonNullable<
+  Parameters<typeof db.query.jamSession.findFirst>[0]
+>["with"];
+
+// getSessionDetail — session with its setlist and slots, the viewer marked
 export const getSessionDetail = async (
   id: string,
   viewer?: CurrentUser
 ): Promise<SessionDetail | null> => {
-  await Promise.resolve();
-  const session = visibleSessions(viewer).find(
-    (candidate) => candidate.id === id
-  );
-  return session ? markViewer(session, viewer?.id) : null;
+  const row = await db.query.jamSession.findFirst({
+    where: and(eq(jamSession.id, id), hiddenDrafts(viewer)),
+    with: withSetlist,
+  });
+  return row ? markViewer(toSessionDetail(row), viewer?.id) : null;
 };
+
+// getNextSession — the next published session, with its sign-up counts
+export const getNextSession = async (
+  now: Date
+): Promise<UpcomingSession | null> => {
+  const row = await db.query.jamSession.findFirst({
+    where: and(
+      gte(jamSession.startsAt, now),
+      notInArray(jamSession.status, ["DRAFT", "CANCELLED"])
+    ),
+    orderBy: asc(jamSession.startsAt),
+    with: withSetlist,
+  });
+  return row ? toUpcomingSession(toSessionDetail(row)) : null;
+};
+
+// getPastSessions — the latest finished sessions with their setlists
+export const getPastSessions = async (
+  limit: number
+): Promise<PastSession[]> => {
+  const rows = await db.query.jamSession.findMany({
+    where: eq(jamSession.status, "FINISHED"),
+    orderBy: desc(jamSession.startsAt),
+    limit,
+    with: withSetlist,
+  });
+  return rows.map((row) => toPastSession(toSessionDetail(row)));
+};
+
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 // getSessionsInMonth — sessions the viewer may see that start in the month
 export const getSessionsInMonth = async (
   month: YearMonth,
   viewer?: CurrentUser
 ): Promise<SessionSummary[]> => {
-  await Promise.resolve();
-  return selectInMonth(visibleSessions(viewer), month).map(toSummary);
+  const from = new Date(Date.UTC(month.year, month.month - 1, 1) - DAY_MS);
+  const to = new Date(Date.UTC(month.year, month.month, 1) + DAY_MS);
+  const rows = await db
+    .select()
+    .from(jamSession)
+    .where(
+      and(
+        gte(jamSession.startsAt, from),
+        lt(jamSession.startsAt, to),
+        hiddenDrafts(viewer)
+      )
+    );
+  return selectInMonth(rows.map(toSessionSummary), month);
 };
 
 // getUpcomingSessions — the next sessions the viewer may see
@@ -103,9 +176,24 @@ export const getUpcomingSessions = async ({
   limit: number;
   viewer?: CurrentUser;
 }): Promise<SessionSummary[]> => {
-  await Promise.resolve();
-  return selectUpcoming(visibleSessions(viewer), now, limit).map(toSummary);
+  const rows = await db
+    .select()
+    .from(jamSession)
+    .where(
+      and(
+        gte(jamSession.startsAt, now),
+        ne(jamSession.status, "CANCELLED"),
+        hiddenDrafts(viewer)
+      )
+    )
+    .orderBy(asc(jamSession.startsAt))
+    .limit(limit);
+  return rows.map(toSessionSummary);
 };
+
+// visibleSessions — the mock sessions the viewer may see
+const visibleSessions = (viewer: CurrentUser | undefined) =>
+  MOCK_SESSIONS.filter((session) => isVisibleTo(session, viewer?.role));
 
 // toSlotPerson — the user as shown in a slot
 const toSlotPerson = (user: CurrentUser): SlotPerson => {

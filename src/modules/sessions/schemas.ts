@@ -62,7 +62,7 @@ export const SLOT_CHANGES = [
 export const slotChangeSchema = z.object({
   kind: z.enum(SLOT_CHANGES),
   sessionId: z.string().min(1),
-  itemId: z.number().int(),
+  itemId: z.string().min(1),
   instrument: z.string().min(1),
 });
 

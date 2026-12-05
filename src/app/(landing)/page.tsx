@@ -1,18 +1,47 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { connection } from "next/server";
+import { Suspense } from "react";
 
 import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button-link";
-import { NextSessionCard } from "@/modules/sessions/components/next-session-card";
-import { PastSessionCard } from "@/modules/sessions/components/past-session-card";
-import { MOCK_NEXT_SESSION, MOCK_PAST_SESSIONS } from "@/modules/sessions/mock";
+import {
+  NextSessionCard,
+  NextSessionCardSkeleton,
+  NoNextSessionCard,
+} from "@/modules/sessions/components/next-session-card";
+import {
+  PastSessions,
+  PastSessionsSkeleton,
+} from "@/modules/sessions/components/past-session-card";
+import { getNextSession, getPastSessions } from "@/modules/sessions/server";
 
 export const metadata: Metadata = {
   description:
     "Student music club at FI MUNI. Pick a song, sign up for an instrument slot and jam with other students every other Wednesday.",
 };
 
-// Public landing page (Figma: 01 Landing). Session data is mocked for now.
+const PAST_LIMIT = 3;
+
+// NextSession — the card of the next published session
+const NextSession = async () => {
+  await connection();
+  const session = await getNextSession(new Date());
+  return session ? (
+    <NextSessionCard session={session} />
+  ) : (
+    <NoNextSessionCard />
+  );
+};
+
+// RecentSessions — the latest finished sessions
+const RecentSessions = async () => {
+  await connection();
+  const sessions = await getPastSessions(PAST_LIMIT);
+  return <PastSessions sessions={sessions} />;
+};
+
+// Public landing page (Figma: 01 Landing).
 export default function Home() {
   return (
     <main id="main" className="flex-1">
@@ -41,7 +70,9 @@ export default function Home() {
             </div>
           </div>
 
-          <NextSessionCard session={MOCK_NEXT_SESSION} />
+          <Suspense fallback={<NextSessionCardSkeleton />}>
+            <NextSession />
+          </Suspense>
         </div>
       </section>
 
@@ -61,13 +92,9 @@ export default function Home() {
           </Link>
         </div>
 
-        <ul className="grid gap-5 md:grid-cols-3">
-          {MOCK_PAST_SESSIONS.map((session) => (
-            <li key={session.id}>
-              <PastSessionCard session={session} />
-            </li>
-          ))}
-        </ul>
+        <Suspense fallback={<PastSessionsSkeleton />}>
+          <RecentSessions />
+        </Suspense>
       </section>
     </main>
   );

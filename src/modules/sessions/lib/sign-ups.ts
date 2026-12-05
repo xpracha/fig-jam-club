@@ -3,7 +3,7 @@ import type { SlotPerson } from "@/components/slot/slot-state";
 import type { SessionDetail, SetlistSlot } from "../types";
 
 export interface SlotRef {
-  itemId: number;
+  itemId: string;
   instrument: string;
 }
 

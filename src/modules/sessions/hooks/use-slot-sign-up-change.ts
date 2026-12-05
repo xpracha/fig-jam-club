@@ -21,7 +21,7 @@ const CHANGES: Record<SlotState, SlotChange> = {
 
 /** The slot a button acts on, with the song title for the confirmation. */
 export interface SlotTarget {
-  itemId: number;
+  itemId: string;
   songTitle: string;
   slot: SetlistSlot;
 }
