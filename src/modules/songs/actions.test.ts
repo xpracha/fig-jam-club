@@ -77,8 +77,10 @@ describe("suggestSongAction", () => {
     expect(revalidatePath).not.toHaveBeenCalled();
   });
 
-  it("refuses a Deezer track that isn't there", async () => {
-    expect(await suggestSongAction({ source: "deezer", deezerId: 1 })).toEqual({
+  it("refuses a catalog track that isn't there", async () => {
+    expect(
+      await suggestSongAction({ source: "catalog", externalId: "1" })
+    ).toEqual({
       ok: false,
       error: "This song wasn't found on Deezer",
     });

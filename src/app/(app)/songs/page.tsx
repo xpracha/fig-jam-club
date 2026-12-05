@@ -9,7 +9,7 @@ import { SuggestionsTable } from "@/modules/songs/components/suggestions-table";
 import { parseAgendaParams } from "@/modules/songs/schemas";
 import {
   getAgendaTab,
-  getCatalogueDeezerIds,
+  getCatalogueTrackIds,
   getSongGenres,
 } from "@/modules/songs/server";
 import type { AgendaParams } from "@/modules/songs/types";
@@ -32,15 +32,15 @@ const SongsPage = async ({ searchParams }: PageProps<"/songs">) => {
   const user = await getCurrentUser();
   const agenda = await getAgendaTab(params, user);
   const viewerCanVote = canVote(user?.role);
-  const [deezerIds, genres] = viewerCanVote
-    ? await Promise.all([getCatalogueDeezerIds(), getSongGenres()])
+  const [catalogTrackIds, genres] = viewerCanVote
+    ? await Promise.all([getCatalogueTrackIds(), getSongGenres()])
     : [[], []];
 
   return (
     <main className="mx-auto flex w-full max-w-6xl flex-col gap-8 px-4 py-10 sm:px-6">
       <AgendaHeader
         canSuggest={viewerCanVote}
-        deezerIds={deezerIds}
+        catalogTrackIds={catalogTrackIds}
         genres={genres}
       />
       <AgendaTabs active={params.tab} counts={agenda.counts} />

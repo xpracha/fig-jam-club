@@ -14,12 +14,15 @@ vi.mock("../actions", () => ({ suggestSongAction: vi.fn() }));
 const action = vi.mocked(suggestSongAction);
 
 // "Superstition" by Stevie Wonder is already in the catalogue.
-const IN_CATALOGUE = [3_000_102];
+const IN_CATALOGUE = ["3000102"];
 
 const openDialog = async () => {
   const user = userEvent.setup();
   render(
-    <SuggestSongDialog deezerIds={IN_CATALOGUE} genres={["Funk", "Rock"]} />
+    <SuggestSongDialog
+      catalogTrackIds={IN_CATALOGUE}
+      genres={["Funk", "Rock"]}
+    />
   );
   await user.click(screen.getByRole("button", { name: "Suggest a song" }));
   const dialog = await screen.findByRole("dialog", { name: "Suggest a song" });
@@ -77,8 +80,8 @@ describe("SuggestSongDialog", () => {
     );
 
     expect(action).toHaveBeenCalledWith({
-      source: "deezer",
-      deezerId: 3_100_002,
+      source: "catalog",
+      externalId: "3100002",
     });
     expect(toast.success).toHaveBeenCalledWith("Suggested “Superstition”");
     await waitFor(() => {

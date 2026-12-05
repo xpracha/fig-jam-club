@@ -10,7 +10,7 @@ import type { SongSuggestion } from "../types";
 export const SongStatus = ({
   song,
 }: {
-  song: Pick<SongSuggestion, "onSetlist" | "fromDeezer">;
+  song: Pick<SongSuggestion, "onSetlist" | "fromCatalog">;
 }) => {
   if (song.onSetlist) {
     return (
@@ -24,7 +24,7 @@ export const SongStatus = ({
       </Badge>
     );
   }
-  if (!song.fromDeezer) {
+  if (!song.fromCatalog) {
     return (
       <Badge variant="neutral" raised>
         Not on Deezer

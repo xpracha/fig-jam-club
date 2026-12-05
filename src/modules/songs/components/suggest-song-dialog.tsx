@@ -20,8 +20,8 @@ import type { SuggestSongInput } from "../schemas";
 import { DeezerSearch, ManualSongForm } from "./song-picker";
 
 interface SuggestSongDialogProps {
-  /** Deezer ids already in the catalogue: marked instead of offered (SONG-3). */
-  deezerIds: number[];
+  /** Ids of the music catalog tracks already in the catalogue: marked instead of offered (SONG-3). */
+  catalogTrackIds: string[];
   /** Known genres, offered in the manual form. */
   genres: string[];
 }
@@ -29,13 +29,13 @@ interface SuggestSongDialogProps {
 // SuggestSongDialog — "Suggest a song" button with a Deezer search and a
 // manual form (SONG-1 … SONG-3). The suggestion starts with the author's upvote.
 export const SuggestSongDialog = ({
-  deezerIds,
+  catalogTrackIds,
   genres,
 }: SuggestSongDialogProps) => {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [isPending, startTransition] = useTransition();
-  const inCatalogue = new Set(deezerIds);
+  const inCatalogue = new Set(catalogTrackIds);
 
   /** Saves the suggestion; true when it was added. */
   const suggest = async (input: SuggestSongInput, title: string) => {
@@ -85,11 +85,11 @@ export const SuggestSongDialog = ({
 
           <TabsContent value="deezer">
             <DeezerSearch
-              isPicked={(track) => inCatalogue.has(track.deezerId)}
+              isPicked={(track) => inCatalogue.has(String(track.deezerId))}
               onPick={(track) =>
                 startTransition(async () => {
                   await suggest(
-                    { source: "deezer", deezerId: track.deezerId },
+                    { source: "catalog", externalId: String(track.deezerId) },
                     track.title
                   );
                 })

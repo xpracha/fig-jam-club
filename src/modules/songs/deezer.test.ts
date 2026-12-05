@@ -36,7 +36,7 @@ describe("fake Deezer catalogue", () => {
   it("matches the seeded catalogue for songs already in it", () => {
     for (const track of MOCK_DEEZER_CATALOG) {
       const song = SEED_SONGS.find(
-        ({ deezerId }) => deezerId === track.deezerId
+        ({ externalId }) => externalId === String(track.deezerId)
       );
       if (song) {
         expect(song).toMatchObject({
@@ -51,8 +51,8 @@ describe("fake Deezer catalogue", () => {
     for (const track of MOCK_DEEZER_CATALOG) {
       const song = sameSong(track);
       if (song) {
-        expect(song.deezerId, `${track.title} – ${track.artist}`).toBe(
-          track.deezerId
+        expect(song.externalId, `${track.title} – ${track.artist}`).toBe(
+          String(track.deezerId)
         );
       }
     }
