@@ -4,21 +4,20 @@ import { and, asc, desc, eq, gte, lt, ne, notInArray } from "drizzle-orm";
 import { cache } from "react";
 
 import type { YearMonth } from "@/lib/calendar";
+import { toVotedSong } from "@/modules/songs/lib/rows";
 import { canManageSessions, canSeeDrafts } from "@/modules/users/permissions";
 import { getCurrentUser } from "@/modules/users/server";
 import type { CurrentUser } from "@/modules/users/types";
 import { db } from "@/server/db";
-import { jamSession } from "@/server/db/schema";
+import { jamSession, setlistItem } from "@/server/db/schema";
 
 import { selectInMonth, toPastSession, toUpcomingSession } from "./lib/list";
 import {
-  toAgendaSong,
   toEditableSession,
   toSessionDetail,
   toSessionSummary,
 } from "./lib/rows";
 import { markViewer } from "./lib/slots";
-import { MOCK_SESSIONS } from "./mock";
 import type {
   AgendaSong,
   EditableSession,
@@ -67,7 +66,7 @@ export const getEditableSession = async (
 /** Songs agenda, most-voted first. */
 export const getSongAgenda = async (): Promise<AgendaSong[]> => {
   const rows = await db.query.song.findMany({ with: { votes: true } });
-  return rows.map(toAgendaSong).toSorted((a, b) => b.votes - a.votes);
+  return rows.map(toVotedSong).toSorted((a, b) => b.votes - a.votes);
 };
 
 // hiddenDrafts — the condition that hides drafts from viewers who can't see them
@@ -80,17 +79,21 @@ const hiddenDrafts = (viewer: CurrentUser | undefined) =>
 export const getSetlistSongSessions = async (): Promise<
   SetlistSongSession[]
 > => {
-  await Promise.resolve();
-  return MOCK_SESSIONS.filter(({ status }) => status !== "CANCELLED").flatMap(
-    ({ id, title, startsAt, status, setlist }) =>
-      setlist.map(({ song }) => ({
-        songId: song.id,
-        sessionId: id,
-        title,
-        startsAt,
-        status,
-      }))
-  );
+  const rows = await db
+    .select({
+      songId: setlistItem.songId,
+      sessionId: jamSession.id,
+      title: jamSession.title,
+      startsAt: jamSession.startsAt,
+      status: jamSession.status,
+    })
+    .from(setlistItem)
+    .innerJoin(jamSession, eq(jamSession.id, setlistItem.sessionId))
+    .where(ne(jamSession.status, "CANCELLED"));
+  return rows.map(({ startsAt, ...row }) => ({
+    ...row,
+    startsAt: startsAt.toISOString(),
+  }));
 };
 
 // getSessionDetail — session with its setlist and slots, the viewer marked

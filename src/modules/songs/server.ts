@@ -1,13 +1,11 @@
 // Queries and business logic for the songs module. Server-only: never import this from a client component.
 import "server-only";
-import { and, eq, ne } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 
-import type { SetlistSongSession } from "@/modules/sessions/types";
+import { getSetlistSongSessions } from "@/modules/sessions/server";
 import type { CurrentUser } from "@/modules/users/types";
 import { db } from "@/server/db";
 import {
-  jamSession,
-  setlistItem,
   song,
   songVote,
   // `userTable`: `user` is the signed-in user in addSuggestion.
@@ -23,6 +21,7 @@ import {
   sortSuggestions,
   toAgenda,
 } from "./lib/agenda";
+import { toCatalogueSong } from "./lib/rows";
 import type { SuggestSongInput } from "./schemas";
 import type {
   AgendaParams,
@@ -41,41 +40,7 @@ const getCatalogue = async (): Promise<AgendaSong[]> => {
       votes: { columns: { userId: true } },
     },
   });
-  return rows.map((row) => ({
-    id: row.id,
-    title: row.title,
-    artist: row.artist,
-    album: row.album,
-    genre: row.genre,
-    coverUrl: row.coverUrl,
-    deezerId: row.deezerId,
-    link: row.link,
-    suggestedBy: row.author ?? null,
-    suggestedAt: row.createdAt.toISOString(),
-    voterIds: row.votes.map((vote) => vote.userId),
-  }));
-};
-
-// getSetlistSongSessions — every song on the setlist of a session that isn't
-// cancelled, drafts included, for agenda rules that must not depend on who asks.
-// Read here rather than through sessions/server.ts, which doesn't use the
-// database yet; switch to that one once it does.
-const getSetlistSongSessions = async (): Promise<SetlistSongSession[]> => {
-  const rows = await db
-    .select({
-      songId: setlistItem.songId,
-      sessionId: jamSession.id,
-      title: jamSession.title,
-      startsAt: jamSession.startsAt,
-      status: jamSession.status,
-    })
-    .from(setlistItem)
-    .innerJoin(jamSession, eq(jamSession.id, setlistItem.sessionId))
-    .where(ne(jamSession.status, "CANCELLED"));
-  return rows.map(({ startsAt, ...row }) => ({
-    ...row,
-    startsAt: startsAt.toISOString(),
-  }));
+  return rows.map(toCatalogueSong);
 };
 
 // getAgendaTab — one tab of the agenda, filtered and sorted
