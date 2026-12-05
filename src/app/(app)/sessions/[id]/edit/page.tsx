@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { connection } from "next/server";
 import { Suspense } from "react";
 
 import { listInstruments } from "@/modules/instruments/server";
@@ -29,6 +30,8 @@ export const metadata: Metadata = { title: "Edit session · FI-g Jam Club" };
 // so it streams in behind the skeleton.
 const EditSessionContent = async ({ params }: EditSessionPageProps) => {
   const { id } = await params;
+  // Without this the build would prerender it and read the database.
+  await connection();
   const user = await getCurrentUser();
   // Hide the page from everyone else instead of revealing that it exists.
   if (!user || !canManageSessions(user.role)) {

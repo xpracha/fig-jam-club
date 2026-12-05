@@ -1,15 +1,24 @@
+// @vitest-environment node
+// Node, not jsdom: the database client needs Node's build of @libsql/client.
+import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { getCurrentUser } from "@/modules/users/server";
 import type { CurrentUser } from "@/modules/users/types";
+import { db } from "@/server/db";
+import { song } from "@/server/db/schema";
+import { resetTestDb } from "@/server/db/test-db";
 
 import { suggestSongAction } from "./actions";
-import { MOCK_SONGS } from "./mock";
 
 vi.mock("server-only", () => ({}));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/modules/users/server", () => ({ getCurrentUser: vi.fn() }));
+vi.mock("@/server/db", async () => {
+  const { createTestDb } = await import("@/server/db/test-db");
+  return { db: await createTestDb() };
+});
 
 const MEMBER: CurrentUser = { id: "user-lucie", name: "Lucie", role: "member" };
 const GUEST: CurrentUser = { id: "user-guest", name: "Guest", role: "guest" };
@@ -17,14 +26,16 @@ const GUEST: CurrentUser = { id: "user-guest", name: "Guest", role: "guest" };
 const loggedInAs = (user: CurrentUser | undefined) =>
   vi.mocked(getCurrentUser).mockResolvedValue(user);
 
-const originalSongs = [...MOCK_SONGS];
-beforeEach(() => {
+beforeEach(async () => {
   loggedInAs(MEMBER);
+  await resetTestDb(db);
 });
 afterEach(() => {
-  MOCK_SONGS.splice(0, MOCK_SONGS.length, ...originalSongs);
   vi.clearAllMocks();
 });
+
+const songsTitled = (title: string) =>
+  db.select().from(song).where(eq(song.title, title));
 
 const manual = {
   source: "manual",
@@ -37,7 +48,7 @@ const manual = {
 describe("suggestSongAction", () => {
   it("adds the suggestion and refreshes the agenda", async () => {
     expect(await suggestSongAction(manual)).toEqual({ ok: true });
-    expect(MOCK_SONGS.at(-1)).toMatchObject({ title: "Our Own Jam" });
+    expect(await songsTitled("Our Own Jam")).toHaveLength(1);
     expect(revalidatePath).toHaveBeenCalledWith("/songs");
   });
 
@@ -52,6 +63,7 @@ describe("suggestSongAction", () => {
   });
 
   it("lets only members suggest, checked on the server (NFR-4)", async () => {
+    const before = await db.$count(song);
     loggedInAs(GUEST);
     expect(await suggestSongAction(manual)).toEqual({
       ok: false,
@@ -61,7 +73,7 @@ describe("suggestSongAction", () => {
     loggedInAs(undefined);
     expect(await suggestSongAction(manual)).toMatchObject({ ok: false });
 
-    expect(MOCK_SONGS).toHaveLength(originalSongs.length);
+    expect(await db.$count(song)).toBe(before);
     expect(revalidatePath).not.toHaveBeenCalled();
   });
 
@@ -76,13 +88,13 @@ describe("suggestSongAction", () => {
     expect(
       await suggestSongAction({
         ...manual,
-        title: "Valerie",
-        artist: "Amy Winehouse",
+        title: "Hey Jude",
+        artist: "The Beatles",
       })
     ).toEqual({
       ok: false,
-      error: "“Valerie” is already in the song agenda",
-      existingHref: "/songs?tab=played&q=Valerie",
+      error: "“Hey Jude” is already in the song agenda",
+      existingHref: "/songs?tab=played&q=Hey+Jude",
     });
     expect(revalidatePath).not.toHaveBeenCalled();
   });

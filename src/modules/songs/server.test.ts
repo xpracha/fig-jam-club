@@ -1,15 +1,38 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+// @vitest-environment node
+// Node, not jsdom: the database client needs Node's build of @libsql/client.
+import { and, eq, isNotNull } from "drizzle-orm";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { CurrentUser } from "@/modules/users/types";
+import { db } from "@/server/db";
+import { song, songVote } from "@/server/db/schema";
+import { resetTestDb } from "@/server/db/test-db";
 
-import { MOCK_SONGS } from "./mock";
 import type { SuggestSongInput } from "./schemas";
-import { addSuggestion, getCatalogueDeezerIds, getSongGenres } from "./server";
+import {
+  addSuggestion,
+  getAgendaTab,
+  getCatalogueDeezerIds,
+  getSongGenres,
+  getSuggestion,
+  removeSong,
+  toggleSongVote,
+} from "./server";
 
 // server-only throws outside a React server environment, e.g. in tests.
 vi.mock("server-only", () => ({}));
+vi.mock("@/server/db", async () => {
+  const { createTestDb } = await import("@/server/db/test-db");
+  return { db: await createTestDb() };
+});
 
 const MEMBER: CurrentUser = { id: "user-lucie", name: "Lucie", role: "member" };
+const EVA: CurrentUser = { id: "user-eva", name: "Eva", role: "member" };
+const MANAGER: CurrentUser = {
+  id: "user-tomas",
+  name: "Tomáš",
+  role: "manager",
+};
 
 const manual = (
   overrides: Partial<Extract<SuggestSongInput, { source: "manual" }>> = {}
@@ -22,11 +45,13 @@ const manual = (
   ...overrides,
 });
 
-// addSuggestion changes the in-memory catalogue: put it back after each test.
-const originalSongs = [...MOCK_SONGS];
-afterEach(() => {
-  MOCK_SONGS.splice(0, MOCK_SONGS.length, ...originalSongs);
+// Every test starts from the seed data.
+beforeEach(async () => {
+  await resetTestDb(db);
 });
+
+const songsTitled = (title: string) =>
+  db.select().from(song).where(eq(song.title, title));
 
 describe("addSuggestion", () => {
   it("adds a Deezer track with the data copied from Deezer (NFR-2)", async () => {
@@ -46,7 +71,7 @@ describe("addSuggestion", () => {
         link: null,
       },
     });
-    expect(MOCK_SONGS.at(-1)?.title).toBe("Uptown Funk");
+    expect(await songsTitled("Uptown Funk")).toHaveLength(1);
   });
 
   it("starts the suggestion with the author's upvote (SONG-1)", async () => {
@@ -62,7 +87,8 @@ describe("addSuggestion", () => {
   });
 
   it("gives a new song an id no other song has", async () => {
-    const taken = new Set(MOCK_SONGS.map(({ id }) => id));
+    const existing = await db.select({ id: song.id }).from(song);
+    const taken = new Set(existing.map(({ id }) => id));
     const result = await addSuggestion(manual(), MEMBER);
     expect(result.ok).toBe(true);
     expect(result.ok && taken.has(result.song.id)).toBe(false);
@@ -95,8 +121,7 @@ describe("addSuggestion", () => {
   });
 
   it("points to the existing song instead of adding a duplicate (SONG-3)", async () => {
-    const count = MOCK_SONGS.length;
-
+    const before = await db.$count(song);
     // Same Deezer track as "Get Lucky" in the catalogue.
     expect(
       await addSuggestion({ source: "deezer", deezerId: 3_000_115 }, MEMBER)
@@ -113,11 +138,11 @@ describe("addSuggestion", () => {
       )
     ).toMatchObject({ ok: false, reason: "duplicate" });
 
-    expect(MOCK_SONGS).toHaveLength(count);
+    expect(await db.$count(song)).toBe(before);
   });
 
   it("tells which tab the existing song is on", async () => {
-    // "Dreams" is a suggestion, "Valerie" was played at a finished session.
+    // "Dreams" is a suggestion, "Hey Jude" was played at a finished session.
     expect(
       await addSuggestion(
         manual({ title: "Dreams", artist: "Fleetwood Mac" }),
@@ -126,7 +151,7 @@ describe("addSuggestion", () => {
     ).toMatchObject({ reason: "duplicate", tab: "suggestions" });
     expect(
       await addSuggestion(
-        manual({ title: "Valerie", artist: "Amy Winehouse" }),
+        manual({ title: "Hey Jude", artist: "The Beatles" }),
         MEMBER
       )
     ).toMatchObject({ reason: "duplicate", tab: "played" });
@@ -137,9 +162,7 @@ describe("getCatalogueDeezerIds", () => {
   it("lists the Deezer ids of the catalogue, without manual songs", async () => {
     const ids = await getCatalogueDeezerIds();
     expect(ids).toContain(3_000_115);
-    expect(ids).toHaveLength(
-      MOCK_SONGS.filter(({ deezerId }) => deezerId !== null).length
-    );
+    expect(ids).toHaveLength(await db.$count(song, isNotNull(song.deezerId)));
   });
 });
 
@@ -148,5 +171,108 @@ describe("getSongGenres", () => {
     const genres = await getSongGenres();
     expect(genres).toContain("Funk");
     expect(genres).toEqual([...new Set(genres)].toSorted());
+  });
+});
+
+const hasVoted = async (songId: string, userId: string) =>
+  (await db.$count(
+    songVote,
+    and(eq(songVote.songId, songId), eq(songVote.userId, userId))
+  )) === 1;
+
+describe("toggleSongVote", () => {
+  it("adds a vote, and takes it back on the second call (SONG-4)", async () => {
+    // "Espresso" has only its author's (Sofia's) vote.
+    expect(await hasVoted("song-espresso", "user-lucie")).toBe(false);
+    await toggleSongVote("song-espresso", "user-lucie");
+    expect(await hasVoted("song-espresso", "user-lucie")).toBe(true);
+    await toggleSongVote("song-espresso", "user-lucie");
+    expect(await hasVoted("song-espresso", "user-lucie")).toBe(false);
+  });
+});
+
+describe("removeSong", () => {
+  it("deletes the song together with its votes", async () => {
+    // "Dreams" has four votes.
+    await removeSong("song-dreams");
+    expect(await db.$count(song, eq(song.id, "song-dreams"))).toBe(0);
+    expect(await db.$count(songVote, eq(songVote.songId, "song-dreams"))).toBe(
+      0
+    );
+  });
+});
+
+// The edge cases the seed promises for the agenda, seen through the real queries.
+describe("getSuggestion and getAgendaTab on the seed data", () => {
+  it("has own suggestions that can and can't be deleted (SONG-1)", async () => {
+    expect(await getSuggestion("song-take-on-me", MEMBER)).toMatchObject({
+      own: true,
+      votes: 1,
+      removable: true,
+    });
+    expect(await getSuggestion("song-creep", MEMBER)).toMatchObject({
+      own: true,
+      removable: false,
+      removeBlock: "voted",
+    });
+  });
+
+  it("has songs whose author took back their own vote", async () => {
+    expect(await getSuggestion("song-feeling-good", EVA)).toMatchObject({
+      votes: 0,
+      voted: false,
+      removable: true,
+    });
+    expect(await getSuggestion("song-mr-blue-sky", EVA)).toMatchObject({
+      votes: 1,
+      voted: false,
+      removable: false,
+    });
+  });
+
+  it("has songs without an author", async () => {
+    expect(
+      await getSuggestion("song-rolling-in-the-deep", MEMBER)
+    ).toMatchObject({ suggestedBy: null, votes: 6, voted: true });
+  });
+
+  it("links a draft setlist only for managers, but blocks deleting for all", async () => {
+    expect(await getSuggestion("song-eye-of-the-tiger", MEMBER)).toMatchObject({
+      onSetlist: null,
+      removeBlock: "onSetlist",
+      removable: false,
+    });
+    expect(await getSuggestion("song-eye-of-the-tiger", MANAGER)).toMatchObject(
+      {
+        onSetlist: { id: "movie-soundtracks" },
+        removable: false,
+      }
+    );
+  });
+
+  it("ignores cancelled setlists and keeps played songs that come back", async () => {
+    expect(await getSuggestion("song-thriller", MEMBER)).toMatchObject({
+      onSetlist: null,
+    });
+    expect(await getSuggestion("song-valerie", MEMBER)).toMatchObject({
+      onSetlist: { id: "funk-soul-jam" },
+    });
+  });
+
+  it("lists played songs with how often they were played (SONG-7)", async () => {
+    const played = await getAgendaTab(
+      { tab: "played", sort: "recent", q: "", genre: null, artist: null },
+      MEMBER
+    );
+    const titles = played.rows.map((row) => `${row.title} – ${row.artist}`);
+
+    expect(titles).toContain("Hey Jude – The Beatles");
+    expect(titles).toContain("Hallelujah – Jeff Buckley");
+    expect(titles).not.toContain("Hallelujah – Leonard Cohen");
+    expect(titles).not.toContain("Valerie – Amy Winehouse");
+    expect(titles).not.toContain("Thriller – Michael Jackson");
+    expect(played.rows[0]).toMatchObject({
+      lastPlayed: { id: "grunge-revival" },
+    });
   });
 });

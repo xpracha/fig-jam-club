@@ -1,13 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { MOCK_SESSIONS } from "@/modules/sessions/mock";
 import type {
   SessionState,
   SetlistSongSession,
 } from "@/modules/sessions/types";
 import type { CurrentUser } from "@/modules/users/types";
 
-import { MOCK_SONGS } from "../mock";
 import type { AgendaSong, SongSuggestion } from "../types";
 import {
   filterSongs,
@@ -275,25 +273,6 @@ describe("listValues", () => {
       song("4", { genre: null }),
     ];
     expect(listValues(rows, "genre")).toEqual(["Funk", "Rock"]);
-  });
-});
-
-describe("mock songs", () => {
-  it("contain every song on a mocked setlist", () => {
-    for (const { setlist } of MOCK_SESSIONS) {
-      for (const { song: setlistSong } of setlist) {
-        expect(
-          MOCK_SONGS.find(({ id }) => id === setlistSong.id)
-        ).toMatchObject({
-          title: setlistSong.title,
-          artist: setlistSong.artist,
-        });
-      }
-    }
-  });
-
-  it("have unique ids", () => {
-    expect(new Set(ids(MOCK_SONGS)).size).toBe(MOCK_SONGS.length);
   });
 });
 
