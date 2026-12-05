@@ -17,10 +17,19 @@ export const catalogTrackSchema = z.object({
 
 export type CatalogTrack = z.infer<typeof catalogTrackSchema>;
 
-/** What the club asks of a music catalog. */
+/**
+ * What the club asks of a music catalog. Both methods reject (preferably with
+ * CatalogUnavailableError) when the catalog can't answer: it is down, too
+ * slow, refuses more requests or sends something unexpected.
+ */
 export interface MusicCatalog {
   /** Tracks matching `query` by title or artist; none for an empty query. */
   search: (query: string) => Promise<CatalogTrack[]>;
   /** One track by its id in the catalog, or null when there is none. */
   getTrack: (externalId: string) => Promise<CatalogTrack | null>;
+}
+
+/** The music catalog can't answer right now; the reason is in `cause` or the message. */
+export class CatalogUnavailableError extends Error {
+  override readonly name = "CatalogUnavailableError";
 }
