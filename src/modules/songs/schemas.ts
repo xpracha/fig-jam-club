@@ -102,3 +102,8 @@ export const suggestSongSchema = z.discriminatedUnion("source", [
 ]);
 
 export type SuggestSongInput = z.infer<typeof suggestSongSchema>;
+
+/** GET /api/songs/search?q=…: the text to search the music catalog for. */
+export const catalogSearchSchema = z.object({
+  q: z.string().trim().max(MAX_QUERY_LENGTH),
+});

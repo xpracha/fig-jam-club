@@ -1,8 +1,12 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { MOCK_INSTRUMENTS } from "@/modules/instruments/mock";
+import {
+  createQueryWrapper,
+  stubCatalogSearch,
+} from "@/modules/songs/catalog/testing";
 
 import { MOCK_AGENDA, MOCK_EDITABLE_SESSIONS } from "../../editor-mock";
 import type { EditableSession } from "../../types";
@@ -21,10 +25,18 @@ const renderEditor = (session: EditableSession = DRAFT) => {
       instruments={MOCK_INSTRUMENTS}
       agenda={MOCK_AGENDA}
       genres={["Funk", "Soul"]}
-    />
+    />,
+    { wrapper: createQueryWrapper() }
   );
   return user;
 };
+
+beforeEach(() => {
+  stubCatalogSearch();
+});
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
 
 const setlistTitles = () =>
   within(screen.getByRole("list", { name: "Setlist" }))
@@ -116,7 +128,7 @@ describe("SessionEditor", () => {
       "get lucky"
     );
     await user.click(
-      screen.getByRole("button", { name: "Add Get Lucky by Daft Punk" })
+      await screen.findByRole("button", { name: "Add Get Lucky by Daft Punk" })
     );
 
     await user.click(screen.getByRole("tab", { name: "Add manually" }));
@@ -139,15 +151,17 @@ describe("SessionEditor", () => {
       "superstition"
     );
 
+    expect(
+      await screen.findByRole("button", {
+        name: "Add Superstition by Jeff Beck",
+      })
+    ).toBeEnabled();
     // Superstition came from the agenda; the Deezer track is the same song.
     expect(
       screen.queryByRole("button", {
         name: "Add Superstition by Stevie Wonder",
       })
     ).not.toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: "Add Superstition by Jeff Beck" })
-    ).toBeEnabled();
   });
 
   it("adds a manual song with a genre, refusing an invalid link", async () => {
@@ -189,7 +203,9 @@ describe("SessionEditor", () => {
       "lovely day"
     );
     await user.click(
-      screen.getByRole("button", { name: "Add Lovely Day by Bill Withers" })
+      await screen.findByRole("button", {
+        name: "Add Lovely Day by Bill Withers",
+      })
     );
 
     const setlist = screen.getByRole("list", { name: "Setlist" });

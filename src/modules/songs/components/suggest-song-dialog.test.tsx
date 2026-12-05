@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { suggestSongAction } from "../actions";
+import { createQueryWrapper, stubCatalogSearch } from "../catalog/testing";
 import { SuggestSongDialog } from "./suggest-song-dialog";
 
 const push = vi.fn();
@@ -22,7 +23,8 @@ const openDialog = async () => {
     <SuggestSongDialog
       catalogTrackIds={IN_CATALOGUE}
       genres={["Funk", "Rock"]}
-    />
+    />,
+    { wrapper: createQueryWrapper() }
   );
   await user.click(screen.getByRole("button", { name: "Suggest a song" }));
   const dialog = await screen.findByRole("dialog", { name: "Suggest a song" });
@@ -39,13 +41,15 @@ const openManualTab = async () => {
 
 beforeEach(() => {
   action.mockResolvedValue({ ok: true });
+  stubCatalogSearch();
 });
 afterEach(() => {
   vi.clearAllMocks();
+  vi.unstubAllGlobals();
 });
 
 describe("SuggestSongDialog", () => {
-  it("marks Deezer tracks already in the agenda (SONG-3)", async () => {
+  it("marks catalog tracks already in the agenda (SONG-3)", async () => {
     const { user, dialog } = await openDialog();
 
     await user.type(
@@ -53,20 +57,21 @@ describe("SuggestSongDialog", () => {
       "superstition"
     );
 
+    // The search runs once typing stops.
+    expect(
+      await within(dialog).findByRole("button", {
+        name: "Suggest Superstition by Jeff Beck",
+      })
+    ).toBeEnabled();
     const results = within(dialog).getByRole("list", {
       name: "Search results",
     });
     const [stevie] = within(results).getAllByRole("listitem");
     expect(stevie).toHaveTextContent("Stevie Wonder · Talking Book");
     expect(stevie).toHaveTextContent("In agenda");
-    expect(
-      within(results).getByRole("button", {
-        name: "Suggest Superstition by Jeff Beck",
-      })
-    ).toBeEnabled();
   });
 
-  it("suggests a Deezer track by its id and closes", async () => {
+  it("suggests a catalog track by its id and closes", async () => {
     const { user, dialog } = await openDialog();
 
     await user.type(
@@ -74,7 +79,7 @@ describe("SuggestSongDialog", () => {
       "jeff beck"
     );
     await user.click(
-      within(dialog).getByRole("button", {
+      await within(dialog).findByRole("button", {
         name: "Suggest Superstition by Jeff Beck",
       })
     );
@@ -87,6 +92,25 @@ describe("SuggestSongDialog", () => {
     await waitFor(() => {
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     });
+  });
+
+  it("points to the manual form when the search fails", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => Promise.resolve(new Response(null, { status: 502 })))
+    );
+    const { user, dialog } = await openDialog();
+
+    await user.type(
+      within(dialog).getByRole("searchbox", { name: "Search Deezer" }),
+      "superstition"
+    );
+
+    expect(
+      await within(dialog).findByText(
+        "Deezer can’t be searched right now. Add the song manually instead."
+      )
+    ).toBeVisible();
   });
 
   it("validates the manual form", async () => {

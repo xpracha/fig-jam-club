@@ -9,6 +9,7 @@ import type { ActionResult } from "@/lib/action-result";
 import { canVote } from "@/modules/users/permissions";
 import { getCurrentUser } from "@/modules/users/server";
 
+import { catalogProvider } from "./catalog/provider";
 import { songsHref } from "./routes";
 import type { SongsRoute } from "./routes";
 import { parseAgendaParams, songIdSchema, suggestSongSchema } from "./schemas";
@@ -68,7 +69,7 @@ export type SuggestSongResult =
   /** The song is already in the agenda: where to find it (SONG-3). */
   | { ok: false; error: string; existingHref: SongsRoute };
 
-// suggestSongAction — suggest a Deezer track or a manual song; it starts with
+// suggestSongAction — suggest a music catalog track or a manual song; it starts with
 // the author's upvote (SONG-1 … SONG-3)
 export const suggestSongAction = async (
   input: unknown
@@ -85,7 +86,10 @@ export const suggestSongAction = async (
   const result = await addSuggestion(parsed.data, user);
   if (!result.ok) {
     if (result.reason === "notFound") {
-      return { ok: false, error: "This song wasn't found on Deezer" };
+      return {
+        ok: false,
+        error: `This song wasn't found on ${catalogProvider.name}`,
+      };
     }
     const { existing, tab } = result;
     return {

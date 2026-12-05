@@ -14,7 +14,8 @@ import {
   user as userTable,
 } from "@/server/db/schema";
 
-import { getDeezerTrack } from "./deezer";
+import { catalogProvider } from "./catalog/provider";
+import { musicCatalog } from "./catalog/server";
 import {
   filterSongs,
   findDuplicate,
@@ -153,7 +154,7 @@ export const getCatalogueTrackIds = async (): Promise<string[]> => {
   const rows = await db
     .select({ externalId: song.externalId })
     .from(song)
-    .where(eq(song.externalSource, "deezer"));
+    .where(eq(song.externalSource, catalogProvider.source));
   return rows.flatMap(({ externalId }) =>
     externalId === null ? [] : [externalId]
   );
@@ -175,7 +176,7 @@ type NewSong = Omit<
 >;
 
 // toNewSong — a music catalog track looked up by id (NFR-2) or a manual song (SONG-2)
-const toNewSong = (input: SuggestSongInput): NewSong | null => {
+const toNewSong = async (input: SuggestSongInput): Promise<NewSong | null> => {
   if (input.source === "manual") {
     return {
       title: input.title,
@@ -188,17 +189,10 @@ const toNewSong = (input: SuggestSongInput): NewSong | null => {
       link: input.link || null,
     };
   }
-  const track = getDeezerTrack(Number(input.externalId));
-  if (!track) {
-    return null;
-  }
-  const { deezerId, ...details } = track;
-  return {
-    ...details,
-    externalSource: "deezer",
-    externalId: String(deezerId),
-    link: null,
-  };
+  const track = await musicCatalog.getTrack(input.externalId);
+  return track
+    ? { ...track, externalSource: catalogProvider.source, link: null }
+    : null;
 };
 
 export type AddSuggestionResult =
@@ -212,7 +206,7 @@ export const addSuggestion = async (
   input: SuggestSongInput,
   user: CurrentUser
 ): Promise<AddSuggestionResult> => {
-  const newSong = toNewSong(input);
+  const newSong = await toNewSong(input);
   if (!newSong) {
     return { ok: false, reason: "notFound" };
   }

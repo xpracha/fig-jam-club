@@ -16,8 +16,9 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 import { suggestSongAction } from "../actions";
+import { catalogProvider } from "../catalog/provider";
 import type { SuggestSongInput } from "../schemas";
-import { DeezerSearch, ManualSongForm } from "./song-picker";
+import { CatalogSearch, ManualSongForm } from "./song-picker";
 
 interface SuggestSongDialogProps {
   /** Ids of the music catalog tracks already in the catalogue: marked instead of offered (SONG-3). */
@@ -26,7 +27,7 @@ interface SuggestSongDialogProps {
   genres: string[];
 }
 
-// SuggestSongDialog — "Suggest a song" button with a Deezer search and a
+// SuggestSongDialog — "Suggest a song" button with a music catalog search and a
 // manual form (SONG-1 … SONG-3). The suggestion starts with the author's upvote.
 export const SuggestSongDialog = ({
   catalogTrackIds,
@@ -73,23 +74,25 @@ export const SuggestSongDialog = ({
       <DialogContent>
         <DialogTitle>Suggest a song</DialogTitle>
         <DialogDescription>
-          Find it on Deezer, or add it by hand when it isn’t there. Your
-          suggestion starts with your upvote.
+          Find it on {catalogProvider.name}, or add it by hand when it isn’t
+          there. Your suggestion starts with your upvote.
         </DialogDescription>
 
-        <Tabs defaultValue="deezer">
+        <Tabs defaultValue="catalog">
           <TabsList>
-            <TabsTrigger value="deezer">Search Deezer</TabsTrigger>
+            <TabsTrigger value="catalog">
+              Search {catalogProvider.name}
+            </TabsTrigger>
             <TabsTrigger value="manual">Add manually</TabsTrigger>
           </TabsList>
 
-          <TabsContent value="deezer">
-            <DeezerSearch
-              isPicked={(track) => inCatalogue.has(String(track.deezerId))}
+          <TabsContent value="catalog">
+            <CatalogSearch
+              isPicked={(track) => inCatalogue.has(track.externalId)}
               onPick={(track) =>
                 startTransition(async () => {
                   await suggest(
-                    { source: "catalog", externalId: String(track.deezerId) },
+                    { source: "catalog", externalId: track.externalId },
                     track.title
                   );
                 })

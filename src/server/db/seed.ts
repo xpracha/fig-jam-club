@@ -279,7 +279,7 @@ const EVERYONE = [
   "user-maximilian",
 ];
 
-// Deezer ids of songs also in the fake Deezer search (songs/deezer-mock.ts)
+// Deezer ids of songs also in the fake music catalog (songs/catalog/fake.ts)
 // must match it; the others are made up.
 export const SEED_SONGS: SeedSong[] = [
   // ── Suggestions, not on any setlist ──
