@@ -1,13 +1,15 @@
 // @vitest-environment node
 // Node, not jsdom: the database client needs Node's build of @libsql/client.
 import { and, eq, isNotNull } from "drizzle-orm";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { CurrentUser } from "@/modules/users/types";
 import { db } from "@/server/db";
 import { song, songVote } from "@/server/db/schema";
 import { resetTestDb } from "@/server/db/test-db";
 
+import { fakeCatalog } from "./catalog/fake";
+import { CatalogUnavailableError } from "./catalog/types";
 import type { SuggestSongInput } from "./schemas";
 import {
   addSuggestion,
@@ -49,6 +51,20 @@ const manual = (
 beforeEach(async () => {
   await resetTestDb(db);
 });
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+// catalogDown — the music catalog fails once, as when Deezer is down; the
+// error log it causes is silenced
+const catalogDown = (method: "search" | "getTrack") => {
+  vi.spyOn(console, "error").mockImplementation(() => {
+    // silenced
+  });
+  vi.spyOn(fakeCatalog, method).mockRejectedValueOnce(
+    new CatalogUnavailableError("Deezer can't be reached")
+  );
+};
 
 const songsTitled = (title: string) =>
   db.select().from(song).where(eq(song.title, title));
@@ -124,6 +140,16 @@ describe("addSuggestion", () => {
     expect(
       await addSuggestion({ source: "catalog", externalId: "1" }, MEMBER)
     ).toEqual({ ok: false, reason: "notFound" });
+  });
+
+  it("adds nothing when the music catalog can't be asked", async () => {
+    const before = await db.$count(song);
+    catalogDown("getTrack");
+
+    expect(
+      await addSuggestion({ source: "catalog", externalId: "3100003" }, MEMBER)
+    ).toEqual({ ok: false, reason: "unavailable" });
+    expect(await db.$count(song)).toBe(before);
   });
 
   it("points to the existing song instead of adding a duplicate (SONG-3)", async () => {

@@ -198,6 +198,8 @@ const toNewSong = async (input: SuggestSongInput): Promise<NewSong | null> => {
 export type AddSuggestionResult =
   | { ok: true; song: AgendaSong }
   | { ok: false; reason: "notFound" }
+  /** The music catalog couldn't be asked about the track; try again later. */
+  | { ok: false; reason: "unavailable" }
   | { ok: false; reason: "duplicate"; existing: AgendaSong; tab: AgendaTab };
 
 // addSuggestion — adds the user's suggestion with their own upvote, unless the
@@ -206,7 +208,13 @@ export const addSuggestion = async (
   input: SuggestSongInput,
   user: CurrentUser
 ): Promise<AddSuggestionResult> => {
-  const newSong = await toNewSong(input);
+  const newSong = await toNewSong(input).catch((error: unknown) => {
+    console.error("Music catalog lookup failed", error);
+    return "unavailable" as const;
+  });
+  if (newSong === "unavailable") {
+    return { ok: false, reason: "unavailable" };
+  }
   if (!newSong) {
     return { ok: false, reason: "notFound" };
   }
