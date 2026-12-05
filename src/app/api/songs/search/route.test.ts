@@ -45,7 +45,7 @@ describe("GET /api/songs/search", () => {
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual([
       expect.objectContaining({
-        externalId: "3000115",
+        externalId: "67238735",
         title: "Get Lucky",
         artist: "Daft Punk",
       }),

@@ -103,7 +103,7 @@ describe("suggestSongAction", () => {
   it("asks to try again or add the song manually when the catalog is down", async () => {
     catalogDown("getTrack");
     expect(
-      await suggestSongAction({ source: "catalog", externalId: "3100003" })
+      await suggestSongAction({ source: "catalog", externalId: "92734438" })
     ).toEqual({
       ok: false,
       error:

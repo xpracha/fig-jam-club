@@ -72,7 +72,7 @@ const songsTitled = (title: string) =>
 describe("addSuggestion", () => {
   it("adds a catalog track with the data copied from the catalog (NFR-2)", async () => {
     const result = await addSuggestion(
-      { source: "catalog", externalId: "3100003" },
+      { source: "catalog", externalId: "92734438" },
       MEMBER
     );
 
@@ -84,7 +84,7 @@ describe("addSuggestion", () => {
         album: "Uptown Special",
         genre: "Funk",
         externalSource: "deezer",
-        externalId: "3100003",
+        externalId: "92734438",
         link: null,
       },
     });
@@ -147,7 +147,7 @@ describe("addSuggestion", () => {
     catalogDown("getTrack");
 
     expect(
-      await addSuggestion({ source: "catalog", externalId: "3100003" }, MEMBER)
+      await addSuggestion({ source: "catalog", externalId: "92734438" }, MEMBER)
     ).toEqual({ ok: false, reason: "unavailable" });
     expect(await db.$count(song)).toBe(before);
   });
@@ -156,7 +156,7 @@ describe("addSuggestion", () => {
     const before = await db.$count(song);
     // Same catalog track as "Get Lucky" in the catalogue.
     expect(
-      await addSuggestion({ source: "catalog", externalId: "3000115" }, MEMBER)
+      await addSuggestion({ source: "catalog", externalId: "67238735" }, MEMBER)
     ).toMatchObject({
       ok: false,
       reason: "duplicate",
@@ -193,7 +193,7 @@ describe("addSuggestion", () => {
 describe("getCatalogueTrackIds", () => {
   it("lists the catalog track ids of the catalogue, without manual songs", async () => {
     const ids = await getCatalogueTrackIds();
-    expect(ids).toContain("3000115");
+    expect(ids).toContain("67238735");
     expect(ids).toHaveLength(await db.$count(song, isNotNull(song.externalId)));
   });
 });
