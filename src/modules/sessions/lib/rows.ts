@@ -122,16 +122,9 @@ export const toSessionDetail = (row: SessionDetailRow): SessionDetail => ({
 
 // ─── Session editor ───
 
-// EditableSetlistRow — a setlist item with its song and slots
-export type EditableSetlistRow = typeof setlistItem.$inferSelect & {
-  song: SongRow;
-  slots: (typeof slot.$inferSelect)[];
-};
-
 // EditableSessionRow — a jam session as loaded for the editor
-export type EditableSessionRow = SessionRow & {
+export type EditableSessionRow = SessionDetailRow & {
   instruments: (typeof sessionInstrument.$inferSelect)[];
-  setlist: EditableSetlistRow[];
 };
 
 // toSetlistEntry — setlist row to the editor's setlist entry
@@ -140,7 +133,7 @@ const toSetlistEntry = ({
   songKey,
   tempo,
   slots,
-}: EditableSetlistRow): SetlistEntry => ({
+}: SetlistRow): SetlistEntry => ({
   ...toSong(song),
   songKey: songKey ?? undefined,
   bpm: tempo ?? undefined,

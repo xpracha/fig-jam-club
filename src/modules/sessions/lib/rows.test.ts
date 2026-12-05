@@ -1,15 +1,15 @@
 import { describe, expect, it } from "vitest";
 
 import { toEditableSession } from "./rows";
-import type { EditableSessionRow, EditableSetlistRow } from "./rows";
+import type { EditableSessionRow, SetlistRow, SlotRow } from "./rows";
 
 const CREATED = new Date("2026-11-01T10:00:00Z");
 
 const setlistRow = (
   position: number,
-  song: Partial<EditableSetlistRow["song"]> & { id: string; title: string },
-  overrides: Partial<EditableSetlistRow> = {}
-): EditableSetlistRow => ({
+  song: Partial<SetlistRow["song"]> & { id: string; title: string },
+  overrides: Partial<SetlistRow> = {}
+): SetlistRow => ({
   id: `item-${position}`,
   sessionId: "funk-soul-jam",
   songId: song.id,
@@ -33,11 +33,18 @@ const setlistRow = (
   ...overrides,
 });
 
-const slotRow = (id: string, instrumentId: string) => ({
+const slotRow = (id: string, instrumentId: string): SlotRow => ({
   id,
   setlistItemId: "item-1",
   instrumentId,
   capacity: 1,
+  instrument: {
+    id: instrumentId,
+    name: instrumentId,
+    quantityAvailable: 1,
+    active: true,
+  },
+  signups: [],
 });
 
 const ROW: EditableSessionRow = {
