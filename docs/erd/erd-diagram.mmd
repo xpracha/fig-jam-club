@@ -4,89 +4,119 @@ config:
   layout: elk
 ---
 erDiagram
+    %% USER is Better Auth's table; role, account_status, approval and consent
+    %% columns are added as Better Auth additionalFields. Passwords live in
+    %% Better Auth's ACCOUNT table (not shown, like SESSION and VERIFICATION).
+    %% name is Better Auth's required field, used as the first name; surname is an additionalField.
+    %% "Guest" is not a stored role: any user whose account_status is not APPROVED.
+    %% All ids are text (UUID), matching Better Auth's user id.
     USER {
-        bigint id PK
-        varchar email UK
-        varchar password_hash
-        varchar first_name
-        varchar last_name
-        varchar role "MEMBER | SESSION_MANAGER | ADMIN"
-        varchar account_status "PENDING | APPROVED | REJECTED | BLOCKED"
+        text id PK
+        text name "first name"
+        text surname
+        text email UK
+        boolean email_verified
+        text image "profile photo, nullable"
+        text role "MEMBER | MANAGER | ADMIN"
+        text account_status "PENDING | APPROVED | REJECTED | BLOCKED"
+        timestamp terms_accepted_at "GDPR consent at sign-up"
+        boolean photo_consent "may be photographed at jams"
+        timestamp approved_at "nullable"
+        text approved_by FK "nullable"
         timestamp created_at
-        timestamp approved_at
-        bigint approved_by FK
+        timestamp updated_at
     }
 
     INSTRUMENT {
-        bigint id PK
-        varchar name UK
-        varchar category "e.g. STRINGS | DRUMS | KEYS | AMP | VOCALS"
-        varchar description
+        text id PK
+        text name UK
         int quantity_available
         boolean active "false = removed, hidden for new sessions"
     }
 
     MEMBER_INSTRUMENT {
-        bigint user_id PK, FK
-        bigint instrument_id PK, FK
+        text user_id PK, FK
+        text instrument_id PK, FK
     }
 
+    %% Whether a song is on an upcoming setlist or already played is derived
+    %% from SETLIST_ITEM and the session's status, not stored here.
     SONG {
-        bigint id PK
-        varchar title
-        varchar artist
-        varchar source "MANUAL | EXTERNAL"
-        varchar external_id "id in external music DB, nullable"
-        varchar status "SUGGESTED | UPCOMING | PLAYED"
-        bigint suggested_by FK
+        text id PK
+        text title
+        text artist
+        text album "nullable"
+        text genre "nullable"
+        text cover_url "nullable"
+        text preview_url "30 s Deezer preview, nullable"
+        int deezer_id UK "null = added manually"
+        text link "nullable, for manual songs"
+        text suggested_by FK "nullable: added by a manager, or author deleted"
         timestamp created_at
     }
 
     SONG_VOTE {
-        bigint user_id PK, FK
-        bigint song_id PK, FK
+        text user_id PK, FK
+        text song_id PK, FK
         timestamp created_at
     }
 
     JAM_SESSION {
-        bigint id PK
-        varchar title
-        varchar theme
+        text id PK
+        text title
+        text theme
         text description
-        timestamp starts_at
-        varchar venue
-        varchar venue_short
+        timestamp starts_at "UTC"
+        text venue
+        text venue_short
         int listener_capacity
-        varchar status "DRAFT | SIGNUPS_OPEN | SIGNUPS_CLOSED | FINISHED | CANCELLED"
-        bigint manager_id FK
+        text status "DRAFT | SIGNUPS_OPEN | SIGNUPS_CLOSED | FINISHED | CANCELLED"
+        text manager_id FK "nullable: manager deleted"
         timestamp created_at
         timestamp updated_at
     }
 
+    %% Default instruments: each song added to the setlist gets one SLOT per row here.
     SESSION_INSTRUMENT {
-        bigint session_id PK, FK
-        bigint instrument_id PK, FK
+        text session_id PK, FK
+        text instrument_id PK, FK
     }
 
+    %% unique (session_id, song_id)
     SETLIST_ITEM {
-        bigint id PK
-        bigint session_id FK
-        bigint song_id FK
+        text id PK
+        text session_id FK
+        text song_id FK
         int position
-        varchar note
+        text song_key "nullable, e.g. Am"
+        int tempo "BPM, nullable"
+        text note "nullable"
     }
 
+    %% unique (setlist_item_id, instrument_id)
+    SLOT {
+        text id PK
+        text setlist_item_id FK
+        text instrument_id FK
+        int capacity
+    }
+
+    %% unique (slot_id, user_id). A member takes at most one slot per song (playing or
+    %% queued); checked in the sign-up transaction, since a vocals exception may come later.
     PERFORMER_SIGNUP {
-        bigint id PK
-        bigint setlist_item_id FK
-        bigint user_id FK
-        bigint instrument_id FK
+        text id PK
+        text slot_id FK
+        text user_id FK
+        text status "PLAYING | SUBSTITUTE"
+        int position "order within the slot; substitutes are promoted in this order"
         timestamp created_at
     }
 
     LISTENER_REGISTRATION {
-        bigint session_id PK, FK
-        bigint user_id PK, FK
+        text session_id PK, FK
+        text user_id PK, FK
+        text status "ATTENDING | WAITLISTED"
+        int position "order on the waitlist"
         timestamp created_at
     }
 
@@ -94,20 +124,22 @@ erDiagram
     USER ||--o{ MEMBER_INSTRUMENT : "plays"
     INSTRUMENT ||--o{ MEMBER_INSTRUMENT : "is played by"
 
-    USER ||--o{ SONG : "suggests"
+    USER |o--o{ SONG : "suggests"
     USER ||--o{ SONG_VOTE : "casts"
     SONG ||--o{ SONG_VOTE : "receives"
 
-    USER ||--o{ JAM_SESSION : "manages"
-    JAM_SESSION ||--o{ SESSION_INSTRUMENT : "offers"
+    USER |o--o{ JAM_SESSION : "manages"
+    JAM_SESSION ||--o{ SESSION_INSTRUMENT : "offers by default"
     INSTRUMENT ||--o{ SESSION_INSTRUMENT : "is offered in"
 
     JAM_SESSION ||--o{ SETLIST_ITEM : "has setlist"
     SONG ||--o{ SETLIST_ITEM : "appears in"
 
-    SETLIST_ITEM ||--o{ PERFORMER_SIGNUP : "has performers"
+    SETLIST_ITEM ||--o{ SLOT : "has slots"
+    INSTRUMENT ||--o{ SLOT : "is played in"
+
+    SLOT ||--o{ PERFORMER_SIGNUP : "has performers and substitutes"
     USER ||--o{ PERFORMER_SIGNUP : "signs up"
-    INSTRUMENT ||--o{ PERFORMER_SIGNUP : "is played in"
 
     JAM_SESSION ||--o{ LISTENER_REGISTRATION : "has listeners"
     USER ||--o{ LISTENER_REGISTRATION : "attends"
