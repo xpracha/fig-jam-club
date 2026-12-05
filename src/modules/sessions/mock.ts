@@ -1,7 +1,6 @@
 // Mocked data until the sessions backend exists.
 import type { SlotPerson } from "@/components/slot/slot-state";
 
-import { toPastSession, toUpcomingSession } from "./lib/list";
 import type { SessionDetail, SetlistItem, SetlistSlot } from "./types";
 
 /** Matches the mocked signed-in user in users/server.ts. */
@@ -44,7 +43,7 @@ const playedSong = (
   artist: string,
   lineup: SlotPerson[]
 ): SetlistItem => ({
-  id,
+  id: String(id),
   position,
   song: { id: String(id), title, artist },
   slots: slots(...lineup),
@@ -186,7 +185,7 @@ export const MOCK_SESSIONS: SessionDetail[] = [
         p.eva,
       ]),
       {
-        id: 122,
+        id: "122",
         position: 3,
         song: { id: "101", title: "Valerie", artist: "Amy Winehouse" },
         slots: slots(p.klara, p.tomas, p.demo, p.marek, p.lucie),
@@ -250,7 +249,7 @@ export const MOCK_SESSIONS: SessionDetail[] = [
     status: "SIGNUPS_OPEN",
     setlist: [
       {
-        id: 1,
+        id: "1",
         position: 1,
         song: { id: "1", title: "Wonderwall", artist: "Oasis" },
         slots: slots(
@@ -262,7 +261,7 @@ export const MOCK_SESSIONS: SessionDetail[] = [
         ),
       },
       {
-        id: 2,
+        id: "2",
         position: 2,
         song: { id: "2", title: "Song 2", artist: "Blur" },
         slots: slots(
@@ -274,7 +273,7 @@ export const MOCK_SESSIONS: SessionDetail[] = [
         ),
       },
       {
-        id: 3,
+        id: "3",
         position: 3,
         song: { id: "3", title: "Common People", artist: "Pulp" },
         slots: slots(
@@ -286,7 +285,7 @@ export const MOCK_SESSIONS: SessionDetail[] = [
         ),
       },
       {
-        id: 4,
+        id: "4",
         position: 4,
         song: { id: "4", title: "Bitter Sweet Symphony", artist: "The Verve" },
         slots: slots(null, performers.tomas),
@@ -315,25 +314,25 @@ export const MOCK_SESSIONS: SessionDetail[] = [
     status: "SIGNUPS_OPEN",
     setlist: [
       {
-        id: 114,
+        id: "114",
         position: 1,
         song: { id: "114", title: "September", artist: "Earth, Wind & Fire" },
         slots: slots(p.eva, null, p.ondrej),
       },
       {
-        id: 115,
+        id: "115",
         position: 2,
         song: { id: "115", title: "Get Lucky", artist: "Daft Punk" },
         slots: slots(null, p.tomas),
       },
       {
-        id: 116,
+        id: "116",
         position: 3,
         song: { id: "116", title: "Ain't No Sunshine", artist: "Bill Withers" },
         slots: slots(),
       },
       {
-        id: 121,
+        id: "121",
         position: 4,
         song: { id: "102", title: "Superstition", artist: "Stevie Wonder" },
         slots: slots(p.lucie),
@@ -351,19 +350,19 @@ export const MOCK_SESSIONS: SessionDetail[] = [
     status: "SIGNUPS_OPEN",
     setlist: [
       {
-        id: 120,
+        id: "120",
         position: 1,
         song: { id: "120", title: "Banana Pancakes", artist: "Jack Johnson" },
         slots: slots(p.lucie),
       },
       {
-        id: 121,
+        id: "121",
         position: 2,
         song: { id: "121", title: "Riptide", artist: "Vance Joy" },
         slots: slots(),
       },
       {
-        id: 122,
+        id: "122",
         position: 3,
         song: { id: "122", title: "Fast Car", artist: "Tracy Chapman" },
         slots: slots(null, p.tomas),
@@ -392,13 +391,13 @@ export const MOCK_SESSIONS: SessionDetail[] = [
     status: "SIGNUPS_CLOSED",
     setlist: [
       {
-        id: 117,
+        id: "117",
         position: 1,
         song: { id: "117", title: "Wish You Were Here", artist: "Pink Floyd" },
         slots: slots(p.lucie, p.tomas, p.marek, null, p.klara),
       },
       {
-        id: 118,
+        id: "118",
         position: 2,
         song: { id: "118", title: "Hallelujah", artist: "Jeff Buckley" },
         slots: slots(p.eva, p.adam),
@@ -426,13 +425,3 @@ export const getMockSession = (id: string): SessionDetail => {
   }
   return session;
 };
-
-export const MOCK_NEXT_SESSION = toUpcomingSession(
-  getMockSession("britpop-night")
-);
-
-export const MOCK_PAST_SESSIONS = [
-  "grunge-revival",
-  "motown-night",
-  "90s-rock-jam",
-].map((id) => toPastSession(getMockSession(id)));

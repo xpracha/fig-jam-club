@@ -6,21 +6,12 @@ import { Suspense } from "react";
 import { listInstruments } from "@/modules/instruments/server";
 import { SessionEditor } from "@/modules/sessions/components/session-editor/session-editor";
 import { SessionEditorSkeleton } from "@/modules/sessions/components/session-editor/session-editor-skeleton";
-import {
-  getEditableSession,
-  getEditableSessionIds,
-  getSongAgenda,
-} from "@/modules/sessions/server";
+import { getEditableSession, getSongAgenda } from "@/modules/sessions/server";
 import { getSongGenres } from "@/modules/songs/server";
 import { canManageSessions } from "@/modules/users/permissions";
 import { getCurrentUser } from "@/modules/users/server";
 
 type EditSessionPageProps = PageProps<"/sessions/[id]/edit">;
-
-export const generateStaticParams = async () => {
-  const ids = await getEditableSessionIds();
-  return ids.map((id) => ({ id }));
-};
 
 // Static on purpose: metadata is resolved before the role check below, so a
 // session title here would leak a draft to anyone who guesses its id.

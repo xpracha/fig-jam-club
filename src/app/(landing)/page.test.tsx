@@ -1,7 +1,13 @@
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import Home from "./page";
+
+vi.mock("next/server", () => ({ connection: vi.fn() }));
+vi.mock("@/modules/sessions/server", () => ({
+  getNextSession: vi.fn(),
+  getPastSessions: vi.fn(),
+}));
 
 describe("Home", () => {
   it("renders the hero with calls to action", () => {
@@ -19,16 +25,13 @@ describe("Home", () => {
     );
   });
 
-  it("highlights the next session and lists past sessions", () => {
+  it("shows the session sections while their data loads", () => {
     render(<Home />);
 
-    expect(
-      screen.getByRole("heading", { name: "Britpop Night" })
-    ).toBeInTheDocument();
-    expect(screen.getByText("Wed, Dec 2 · 19:00")).toBeInTheDocument();
+    expect(screen.getByText("Next session")).toBeInTheDocument();
     expect(
       screen.getByRole("heading", { name: "Past sessions" })
     ).toBeInTheDocument();
-    expect(screen.getAllByText("Archived")).toHaveLength(3);
+    expect(screen.getByRole("link", { name: "Open calendar →" })).toBeVisible();
   });
 });
