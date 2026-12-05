@@ -78,6 +78,16 @@ describe("getSessionsInMonth", () => {
     ]);
   });
 
+  it("shows drafts to managers only", async () => {
+    const january = { year: 2027, month: 1 };
+    expect(ids(await getSessionsInMonth(january, MEMBER))).not.toContain(
+      "movie-soundtracks"
+    );
+    expect(ids(await getSessionsInMonth(january, MANAGER))).toContain(
+      "movie-soundtracks"
+    );
+  });
+
   it("puts a session in the month of its Prague start", async () => {
     await db.insert(jamSession).values({
       id: "new-year-eve",
@@ -161,7 +171,14 @@ describe("getNextSession", () => {
     });
   });
 
-  it("skips drafts and cancelled sessions", async () => {
+  it("skips a cancelled session", async () => {
+    const beforePunkNight = new Date("2026-12-23T17:00:00Z");
+    expect(await getNextSession(beforePunkNight)).toMatchObject({
+      id: "late-night-blues",
+    });
+  });
+
+  it("skips drafts", async () => {
     const afterTheLastPublished = new Date("2027-01-07T00:00:00Z");
     expect(await getNextSession(afterTheLastPublished)).toBeNull();
   });

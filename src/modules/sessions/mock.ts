@@ -1,4 +1,4 @@
-// Mocked data until the sessions backend exists.
+// Mock sessions — test fixtures and the songs module's setlist lookup
 import type { SlotPerson } from "@/components/slot/slot-state";
 
 import type { SessionDetail, SetlistItem, SetlistSlot } from "./types";

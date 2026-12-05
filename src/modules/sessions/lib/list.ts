@@ -37,19 +37,6 @@ export const selectInMonth = <T extends SessionSummary>(
     })
     .toSorted(byStart);
 
-// selectUpcoming — the next sessions from now on, without cancelled ones
-export const selectUpcoming = <T extends SessionSummary>(
-  sessions: T[],
-  now: Date,
-  limit: number
-): T[] =>
-  sessions
-    .filter(
-      (session) => session.status !== "CANCELLED" && !isPast(session, now)
-    )
-    .toSorted(byStart)
-    .slice(0, limit);
-
 // toSummary — the fields every session list shows
 export const toSummary = ({
   id,

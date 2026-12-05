@@ -1,14 +1,15 @@
 // Queries and business logic for the sessions module. Server-only: never import this from a client component.
 import "server-only";
 import { and, asc, desc, eq, gte, lt, ne, notInArray } from "drizzle-orm";
+import { cache } from "react";
 
 import type { YearMonth } from "@/lib/calendar";
+import { canManageSessions, canSeeDrafts } from "@/modules/users/permissions";
+import { getCurrentUser } from "@/modules/users/server";
 import type { CurrentUser } from "@/modules/users/types";
 import { db } from "@/server/db";
 import { jamSession } from "@/server/db/schema";
 
-import { canManageSessions, canSeeDrafts } from "../users/permissions";
-import { getCurrentUser } from "../users/server";
 import { selectInMonth, toPastSession, toUpcomingSession } from "./lib/list";
 import {
   toAgendaSong,
@@ -28,6 +29,25 @@ import type {
   UpcomingSession,
 } from "./types";
 
+// JamSessionRelations — the `with` option of a jam session query
+type JamSessionRelations = NonNullable<
+  Parameters<typeof db.query.jamSession.findFirst>[0]
+>["with"];
+
+// withSetlist — the relations a session detail loads
+const withSetlist = {
+  setlist: {
+    orderBy: (item, { asc: ascending }) => ascending(item.position),
+    with: {
+      song: true,
+      slots: {
+        orderBy: (_, { sql }) => sql`rowid`,
+        with: { instrument: true, signups: { with: { user: true } } },
+      },
+    },
+  },
+} as const satisfies JamSessionRelations;
+
 export const getEditableSession = async (
   id: string
 ): Promise<EditableSession | undefined> => {
@@ -38,13 +58,7 @@ export const getEditableSession = async (
 
   const row = await db.query.jamSession.findFirst({
     where: (session) => eq(session.id, id),
-    with: {
-      instruments: true,
-      setlist: {
-        orderBy: (item) => asc(item.position),
-        with: { song: true, slots: true },
-      },
-    },
+    with: { instruments: true, ...withSetlist },
   });
 
   return row ? toEditableSession(row) : undefined;
@@ -79,33 +93,16 @@ export const getSetlistSongSessions = async (): Promise<
   );
 };
 
-// withSetlist — the relations a session detail loads
-const withSetlist = {
-  setlist: {
-    orderBy: (item, { asc: ascending }) => ascending(item.position),
-    with: {
-      song: true,
-      slots: {
-        orderBy: (_, { sql }) => sql`rowid`,
-        with: { instrument: true, signups: { with: { user: true } } },
-      },
-    },
-  },
-} as const satisfies NonNullable<
-  Parameters<typeof db.query.jamSession.findFirst>[0]
->["with"];
-
 // getSessionDetail — session with its setlist and slots, the viewer marked
-export const getSessionDetail = async (
-  id: string,
-  viewer?: CurrentUser
-): Promise<SessionDetail | null> => {
-  const row = await db.query.jamSession.findFirst({
-    where: and(eq(jamSession.id, id), hiddenDrafts(viewer)),
-    with: withSetlist,
-  });
-  return row ? markViewer(toSessionDetail(row), viewer?.id) : null;
-};
+export const getSessionDetail = cache(
+  async (id: string, viewer?: CurrentUser): Promise<SessionDetail | null> => {
+    const row = await db.query.jamSession.findFirst({
+      where: and(eq(jamSession.id, id), hiddenDrafts(viewer)),
+      with: withSetlist,
+    });
+    return row ? markViewer(toSessionDetail(row), viewer?.id) : null;
+  }
+);
 
 // getNextSession — the next published session, with its sign-up counts
 export const getNextSession = async (
