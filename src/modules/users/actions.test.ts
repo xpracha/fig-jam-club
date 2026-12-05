@@ -60,17 +60,21 @@ describe("updateProfileAction", () => {
     expect(demo().name).toBe("Demo");
   });
 
-  it("rejects removed or unknown instruments", async () => {
-    const results = await Promise.all(
-      ["violin", "theremin"].map((id) =>
-        updateProfileAction({ ...profile, instrumentIds: [id] })
-      )
-    );
-    expect(results).toEqual([
-      { ok: false, error: "Pick instruments from the list" },
-      { ok: false, error: "Pick instruments from the list" },
-    ]);
+  it("rejects unknown instruments", async () => {
+    expect(
+      await updateProfileAction({ ...profile, instrumentIds: ["theremin"] })
+    ).toEqual({ ok: false, error: "Pick instruments from the list" });
     expect(demo().instrumentIds).toEqual(["guitar", "bass"]);
+  });
+
+  it("drops removed instruments a stale form still sends", async () => {
+    expect(
+      await updateProfileAction({
+        ...profile,
+        instrumentIds: ["guitar", "violin"],
+      })
+    ).toEqual({ ok: true });
+    expect(demo()).toMatchObject(profile);
   });
 
   it("rejects the same instrument twice", async () => {
