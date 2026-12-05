@@ -22,6 +22,7 @@
     "db:migrate": "drizzle-kit migrate",
     "db:push": "drizzle-kit push",
     "db:studio": "drizzle-kit studio",
+    "db:seed": "tsx src/server/db/run-seed.ts",
     "auth:generate": "npx auth@1.7.25 generate --config src/server/auth/config.ts --output src/server/db/schema/auth.ts",
     "format": "oxfmt",
     "format:check": "oxfmt --check"
