@@ -1,11 +1,12 @@
 import "dotenv/config";
 import { defineConfig } from "drizzle-kit";
 
+import { databaseCredentials } from "./src/server/db/credentials";
+
 export default defineConfig({
-  dialect: "postgresql",
-  schema: "./src/server/db/schema.ts",
+  dialect: "turso",
+  // One file per table; index.ts only re-exports them.
+  schema: "./src/server/db/schema/*",
   out: "./drizzle",
-  dbCredentials: {
-    url: process.env.DATABASE_URL ?? "",
-  },
+  dbCredentials: databaseCredentials,
 });

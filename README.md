@@ -9,18 +9,22 @@ FI-g Jam Club is a web platform for a student music club that organizes themed j
 | UI | [Tailwind CSS](https://tailwindcss.com/), [shadcn/ui](https://ui.shadcn.com/) on Base UI, Sonner toasts |
 | Data fetching | [TanStack Query](https://tanstack.com/query) |
 | Forms | [React Hook Form](https://react-hook-form.com/) + [Zod](https://zod.dev/) |
-| Backend | [Drizzle ORM](https://orm.drizzle.team/) (PostgreSQL), [Better Auth](https://www.better-auth.com/) |
+| Backend | [Drizzle ORM](https://orm.drizzle.team/) on [Turso](https://turso.tech/) (libSQL / SQLite), [Better Auth](https://www.better-auth.com/) |
 | Testing | [Vitest](https://vitest.dev/) + Testing Library, [Playwright](https://playwright.dev/) |
 | Tooling | Oxlint (ultracite preset), Oxfmt |
 
 ## Getting started
 
-Requirements: Node.js 24 (see `.nvmrc`) and a PostgreSQL database.
+Requirements: Node.js 24 (see `.nvmrc`) and the [Turso CLI](https://docs.turso.tech/cli/installation). On Windows the CLI is installed inside WSL; `npm run db:dev` starts it there for you.
+
+Locally the app talks to the Turso dev server (`turso dev --db-file dev.db`, at `http://127.0.0.1:8080`), as in the lecture. Without the Turso CLI, set `TURSO_DATABASE_URL=file:local.db` in `.env` instead: a plain SQLite file, no server. Production uses the Turso cloud database (`libsql://…` URL and `TURSO_AUTH_TOKEN`, set in Vercel).
 
 ```bash
 npm install
-cp .env.example .env              # then fill in DATABASE_URL and BETTER_AUTH_SECRET
-npm run db:push                   # create the tables
+cp .env.example .env              # then fill in BETTER_AUTH_SECRET
+npm run db:dev                    # in its own terminal; keep it running
+npm run db:migrate                # create the tables in dev.db
+npm run db:seed                   # fill it with the seed data (server/db/seed.ts)
 npx playwright install chromium   # once, for e2e tests
 npm run dev                       # http://localhost:3000
 ```
@@ -34,10 +38,12 @@ npm run dev                       # http://localhost:3000
 | `npm run format:check` | checks formatting (used in CI) |
 | `npm test` | unit tests (Vitest) |
 | `npm run test:e2e` | end-to-end tests (Playwright, starts the dev server) |
+| `npm run db:dev` | local Turso database server on port 8080, data in `dev.db` (via WSL on Windows) |
 | `npm run db:generate` | creates a migration from schema changes |
 | `npm run db:migrate` | applies migrations |
 | `npm run db:push` | pushes the schema straight to the db (prototyping) |
 | `npm run db:studio` | Drizzle Studio, a db browser |
+| `npm run db:seed` | replaces everything in the local db with the seed data, dated from today (refuses a Turso URL) |
 | `npm run auth:generate` | regenerates the Better Auth tables after config edits |
 
 ### Project structure
@@ -68,7 +74,7 @@ docs/                     diagrams
 
 - **Every module `server.ts` starts with `import "server-only";`.** Module folders mix client and server code, and this guard fails the build if a client component imports server code.
 - **Import shared server code only through its entry point:** `@/server/db` and `@/server/auth`. Those files have the same guard. The files next to them (`client.ts`, `config.ts`) leave it out only because the Better Auth CLI can't load files that import it.
-- **Drizzle tables stay in `server/db/`, not in modules.** Tables reference each other across features (sign-up → setlist item → song, user), so keeping them together avoids circular imports. Add one file per area and re-export it from `server/db/schema.ts`.
+- **Drizzle tables stay in `server/db/`, not in modules.** Tables reference each other across features (sign-up → setlist item → song, user), so keeping them together avoids circular imports. Add one file per table in `server/db/schema/` and re-export it from `server/db/schema/index.ts`.
 - **Treat every server action as a public endpoint:** validate its input with the module's Zod schema and check the session inside it. Put the real logic in `server.ts`.
 - **Modules may import from each other** (e.g. `sessions` uses `songs/server.ts`), but **`lib/` and `components/` never import from modules or `server/`**.
 - **Unit tests** go next to the code they test (`*.test.ts(x)`).
