@@ -49,3 +49,44 @@ export const sessionFormSchema = z.object({
 
 export type SessionFormInput = z.infer<typeof sessionFormSchema>;
 export type SetlistItemInput = z.infer<typeof setlistItemSchema>;
+
+export const SESSION_STATES = [
+  "DRAFT",
+  "SIGNUPS_OPEN",
+  "SIGNUPS_CLOSED",
+  "FINISHED",
+  "CANCELLED",
+] as const;
+
+/** Rows per page of the sessions management table. */
+export const MANAGED_SESSIONS_PAGE_SIZE = 20;
+
+// One filter value from the URL; anything invalid falls back to the default.
+const fallback = <T extends z.ZodType>(schema: T, value: z.output<T>) =>
+  schema.catch(value);
+
+/** Filters of the sessions management page, kept in the URL (#55). */
+export const managedSessionsFiltersSchema = z.object({
+  status: fallback(z.enum(["all", ...SESSION_STATES]), "all"),
+  time: fallback(z.enum(["all", "upcoming", "past"]), "all"),
+  manager: fallback(z.enum(["all", "mine"]), "all"),
+  q: fallback(z.string().trim().max(100), ""),
+  page: fallback(z.coerce.number().int().min(1), 1),
+});
+
+export type ManagedSessionsFilters = z.infer<
+  typeof managedSessionsFiltersSchema
+>;
+
+/** Filters from the page's search params; repeated params use the first value. */
+export const parseManagedSessionsFilters = (
+  params: Record<string, string | string[] | undefined>
+): ManagedSessionsFilters =>
+  managedSessionsFiltersSchema.parse(
+    Object.fromEntries(
+      Object.entries(params).map(([key, value]) => [
+        key,
+        Array.isArray(value) ? value[0] : value,
+      ])
+    )
+  );

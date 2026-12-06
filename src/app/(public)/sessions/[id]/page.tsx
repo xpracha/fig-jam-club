@@ -1,10 +1,14 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
+import { ButtonLink } from "@/components/ui/button-link";
 import { SessionHeader } from "@/modules/sessions/components/session-header";
 import { Setlist } from "@/modules/sessions/components/setlist";
 import { YourSlotsCard } from "@/modules/sessions/components/your-slots-card";
+import { sessionEditHref } from "@/modules/sessions/routes";
 import { getSessionDetail } from "@/modules/sessions/server";
+import { isEditable } from "@/modules/sessions/state";
+import { canManageSessions } from "@/modules/users/permissions";
 import { getCurrentUser } from "@/modules/users/server";
 
 export const generateMetadata = async ({
@@ -29,10 +33,19 @@ const SessionPage = async ({ params }: PageProps<"/sessions/[id]">) => {
     notFound();
   }
 
+  const canEdit = canManageSessions(user?.role) && isEditable(session.status);
+
   return (
     <main className="mx-auto flex w-full max-w-6xl flex-col gap-8 px-4 py-8">
       <div className="flex flex-col gap-6 sm:flex-row sm:items-start sm:justify-between">
-        <SessionHeader session={session} />
+        <div className="flex flex-col items-start gap-4">
+          <SessionHeader session={session} />
+          {canEdit ? (
+            <ButtonLink href={sessionEditHref(session.id)} variant="outline">
+              Edit session
+            </ButtonLink>
+          ) : null}
+        </div>
         <YourSlotsCard setlist={session.setlist} />
       </div>
       <Setlist setlist={session.setlist} />
