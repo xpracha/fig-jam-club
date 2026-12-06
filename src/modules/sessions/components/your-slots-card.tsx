@@ -1,5 +1,7 @@
 "use client";
 
+import { ListXIcon, LogOutIcon } from "lucide-react";
+
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
@@ -28,22 +30,27 @@ const formatSpot = (slot: SetlistSlot, songTitle: string): string => {
 
 // YourSlotLine — one slot or queue spot of the viewer with its action
 const YourSlotLine = (target: SlotTarget) => {
-  const { allowed, label, variant, pending, request, confirm } =
+  const { allowed, kind, label, variant, pending, request, confirm } =
     useSlotSignUpChange(target);
   const { songTitle, slot } = target;
+  const spot = formatSpot(slot, songTitle);
+  const Icon = kind === "leaveQueue" ? ListXIcon : LogOutIcon;
 
   return (
-    <li className="flex flex-wrap items-center justify-between gap-2">
-      <span className="min-w-0">{formatSpot(slot, songTitle)}</span>
+    <li className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
+      <span title={spot} className="line-clamp-2 text-sm wrap-break-word">
+        {spot}
+      </span>
       {allowed ? (
         <Button
           variant={variant}
-          size="sm"
+          size="icon-sm"
           disabled={pending}
           onClick={request}
+          title={label}
           aria-label={`${label}: ${songTitle} (${slot.instrument})`}
         >
-          {label}
+          <Icon aria-hidden />
         </Button>
       ) : null}
       <SlotLeaveDialog {...confirm} />

@@ -61,6 +61,7 @@ export const useSlotSignUpChange = ({
 
   return {
     allowed: access === "allowed",
+    kind,
     label: SLOT_ACTIONS[state].label,
     variant: SLOT_ACTIONS[state].variant,
     pending,
