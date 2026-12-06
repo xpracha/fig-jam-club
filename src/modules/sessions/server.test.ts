@@ -130,12 +130,12 @@ describe("getSessionDetail", () => {
     const [superstition] = session?.setlist ?? [];
     expect(superstition?.slots.map((slot) => slot.instrument)).toEqual([
       "Vocals",
-      "Guitar",
       "Bass",
       "Drums",
+      "Guitar",
       "Keys",
     ]);
-    expect(superstition?.slots[3]).toMatchObject({
+    expect(superstition?.slots[2]).toMatchObject({
       players: [{ id: "user-marek" }],
       queue: [{ id: "user-sofia" }, { id: "user-tomas" }],
     });

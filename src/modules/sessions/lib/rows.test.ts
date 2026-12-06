@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { toEditableSession } from "./rows";
+import { toEditableSession, toSessionDetail } from "./rows";
 import type { EditableSessionRow, SetlistRow, SlotRow } from "./rows";
 
 const CREATED = new Date("2026-11-01T10:00:00Z");
@@ -34,14 +34,18 @@ const setlistRow = (
   ...overrides,
 });
 
-const slotRow = (id: string, instrumentId: string): SlotRow => ({
+const slotRow = (
+  id: string,
+  instrumentId: string,
+  name = instrumentId
+): SlotRow => ({
   id,
   setlistItemId: "item-1",
   instrumentId,
   capacity: 1,
   instrument: {
     id: instrumentId,
-    name: instrumentId,
+    name,
     quantityAvailable: 1,
     active: true,
   },
@@ -125,5 +129,32 @@ describe("toEditableSession", () => {
   it("shows the start in Prague summer time", () => {
     const row = { ...ROW, startsAt: new Date("2026-06-10T17:30:00Z") };
     expect(toEditableSession(row).startsAt).toBe("2026-06-10T19:30");
+  });
+});
+
+describe("toSessionDetail", () => {
+  it("puts vocals first and the other slots by instrument name", () => {
+    const row = {
+      ...ROW,
+      setlist: [
+        setlistRow(
+          1,
+          { id: "song-superstition", title: "Superstition" },
+          {
+            slots: [
+              slotRow("s1", "id-keys", "Keys"),
+              slotRow("s2", "id-drums", "Drums"),
+              slotRow("s3", "id-cajon", "Cajón"),
+              slotRow("s4", "id-vocals", "Vocals"),
+              slotRow("s5", "id-bass", "Bass"),
+            ],
+          }
+        ),
+      ],
+    };
+
+    expect(
+      toSessionDetail(row).setlist[0]?.slots.map((slot) => slot.instrument)
+    ).toEqual(["Vocals", "Bass", "Cajón", "Drums", "Keys"]);
   });
 });

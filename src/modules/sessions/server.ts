@@ -58,7 +58,6 @@ const withSetlist = {
     with: {
       song: true,
       slots: {
-        orderBy: () => sql`rowid`,
         with: { instrument: true, signups: { with: { user: true } } },
       },
     },
