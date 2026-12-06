@@ -64,10 +64,10 @@ describe("manualSongSchema", () => {
 });
 
 describe("suggestSongSchema", () => {
-  it("takes a Deezer track by its id only", () => {
-    expect(suggestSongSchema.parse({ source: "deezer", deezerId: 42 })).toEqual(
-      { source: "deezer", deezerId: 42 }
-    );
+  it("takes a catalog track by its id only", () => {
+    expect(
+      suggestSongSchema.parse({ source: "catalog", externalId: "42" })
+    ).toEqual({ source: "catalog", externalId: "42" });
   });
 
   it("takes a manual song with its fields", () => {
@@ -76,12 +76,16 @@ describe("suggestSongSchema", () => {
     ).toBe(true);
   });
 
-  it("refuses an unknown source or a missing Deezer id", () => {
+  it("refuses an unknown source or a missing catalog id", () => {
     expect(suggestSongSchema.safeParse({ source: "spotify" }).success).toBe(
       false
     );
-    expect(suggestSongSchema.safeParse({ source: "deezer" }).success).toBe(
+    expect(suggestSongSchema.safeParse({ source: "catalog" }).success).toBe(
       false
     );
+    expect(
+      suggestSongSchema.safeParse({ source: "catalog", externalId: " " })
+        .success
+    ).toBe(false);
   });
 });

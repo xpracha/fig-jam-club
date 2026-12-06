@@ -12,7 +12,7 @@ import type { SuggestSongInput } from "./schemas";
 import {
   addSuggestion,
   getAgendaTab,
-  getCatalogueDeezerIds,
+  getCatalogueTrackIds,
   getSongGenres,
   getSuggestion,
   removeSong,
@@ -54,9 +54,9 @@ const songsTitled = (title: string) =>
   db.select().from(song).where(eq(song.title, title));
 
 describe("addSuggestion", () => {
-  it("adds a Deezer track with the data copied from Deezer (NFR-2)", async () => {
+  it("adds a catalog track with the data copied from the catalog (NFR-2)", async () => {
     const result = await addSuggestion(
-      { source: "deezer", deezerId: 3_100_003 },
+      { source: "catalog", externalId: "3100003" },
       MEMBER
     );
 
@@ -67,7 +67,8 @@ describe("addSuggestion", () => {
         artist: "Mark Ronson, Bruno Mars",
         album: "Uptown Special",
         genre: "Funk",
-        deezerId: 3_100_003,
+        externalSource: "deezer",
+        externalId: "3100003",
         link: null,
       },
     });
@@ -101,7 +102,12 @@ describe("addSuggestion", () => {
     );
     expect(withDetails).toMatchObject({
       ok: true,
-      song: { link: "https://example.com/jam", genre: "Funk", deezerId: null },
+      song: {
+        link: "https://example.com/jam",
+        genre: "Funk",
+        externalSource: null,
+        externalId: null,
+      },
     });
 
     const without = await addSuggestion(
@@ -114,17 +120,17 @@ describe("addSuggestion", () => {
     });
   });
 
-  it("refuses a Deezer track that isn't there", async () => {
+  it("refuses a catalog track that isn't there", async () => {
     expect(
-      await addSuggestion({ source: "deezer", deezerId: 1 }, MEMBER)
+      await addSuggestion({ source: "catalog", externalId: "1" }, MEMBER)
     ).toEqual({ ok: false, reason: "notFound" });
   });
 
   it("points to the existing song instead of adding a duplicate (SONG-3)", async () => {
     const before = await db.$count(song);
-    // Same Deezer track as "Get Lucky" in the catalogue.
+    // Same catalog track as "Get Lucky" in the catalogue.
     expect(
-      await addSuggestion({ source: "deezer", deezerId: 3_000_115 }, MEMBER)
+      await addSuggestion({ source: "catalog", externalId: "3000115" }, MEMBER)
     ).toMatchObject({
       ok: false,
       reason: "duplicate",
@@ -158,11 +164,11 @@ describe("addSuggestion", () => {
   });
 });
 
-describe("getCatalogueDeezerIds", () => {
-  it("lists the Deezer ids of the catalogue, without manual songs", async () => {
-    const ids = await getCatalogueDeezerIds();
-    expect(ids).toContain(3_000_115);
-    expect(ids).toHaveLength(await db.$count(song, isNotNull(song.deezerId)));
+describe("getCatalogueTrackIds", () => {
+  it("lists the catalog track ids of the catalogue, without manual songs", async () => {
+    const ids = await getCatalogueTrackIds();
+    expect(ids).toContain("3000115");
+    expect(ids).toHaveLength(await db.$count(song, isNotNull(song.externalId)));
   });
 });
 
