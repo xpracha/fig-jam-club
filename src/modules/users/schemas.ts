@@ -6,10 +6,12 @@ import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from "@/lib/password";
 import { ASSIGNABLE_ROLES } from "./types";
 
 const name = z.string().trim().min(1, "Name is required").max(100);
+const surname = z.string().trim().min(1, "Surname is required").max(100);
 const email = z.email("Enter a valid email address");
 
 export const updateProfileSchema = z.object({
   name,
+  surname,
   email,
   instrumentIds: z
     .array(z.string().min(1))
@@ -24,6 +26,7 @@ export type UpdateProfileInput = z.infer<typeof updateProfileSchema>;
 
 export const signUpSchema = z.object({
   name,
+  surname,
   email,
   password: z
     .string()

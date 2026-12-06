@@ -5,6 +5,7 @@ import {
   canManageSongs,
   canSeeDrafts,
   canVote,
+  effectiveRole,
 } from "./permissions";
 
 describe("permissions", () => {
@@ -19,5 +20,19 @@ describe("permissions", () => {
     expect(canManageSessions(role)).toBe(manage);
     expect(canSeeDrafts(role)).toBe(manage);
     expect(canManageSongs(role)).toBe(manage);
+  });
+});
+
+describe("effectiveRole", () => {
+  it.each([
+    ["admin", "APPROVED", "admin"],
+    ["manager", "APPROVED", "manager"],
+    ["member", "APPROVED", "member"],
+    ["admin", "PENDING", "guest"],
+    ["member", "REJECTED", "guest"],
+    ["manager", "BLOCKED", "guest"],
+    ["superuser", "APPROVED", "guest"],
+  ] as const)("%s + %s → %s", (role, status, expected) => {
+    expect(effectiveRole(role, status)).toBe(expected);
   });
 });

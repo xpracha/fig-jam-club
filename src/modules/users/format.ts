@@ -18,3 +18,12 @@ const dateFormat = new Intl.DateTimeFormat("en-US", {
 
 /** "Oct 14, 2026" */
 export const formatDate = (date: Date) => dateFormat.format(date);
+
+/** "Lucie Pokorná" */
+export const formatFullName = ({
+  name,
+  surname,
+}: {
+  name: string;
+  surname: string;
+}) => [name, surname].filter(Boolean).join(" ");

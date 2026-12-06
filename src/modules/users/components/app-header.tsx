@@ -9,6 +9,7 @@ import { ButtonLink } from "@/components/ui/button-link";
 
 import { getAppNav } from "../app-nav";
 import { getCurrentUser } from "../server";
+import { SignOutButton } from "./sign-out-button";
 import { UserMenu } from "./user-menu";
 
 interface UserNavProps {
@@ -43,6 +44,7 @@ const UserActions = async ({ showDashboard = false }: UserActionsProps) => {
         </ButtonLink>
       )}
       <UserMenu user={user} />
+      <SignOutButton />
     </>
   );
 };

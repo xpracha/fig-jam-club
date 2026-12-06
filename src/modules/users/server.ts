@@ -1,8 +1,18 @@
 // Queries and business logic for the users module. Server-only: never import this from a client component.
 import "server-only";
+import { and, count, eq, ne } from "drizzle-orm";
+import { headers } from "next/headers";
 import { cache } from "react";
 
-import { MOCK_USERS } from "./mock";
+import { auth } from "@/server/auth";
+import { db } from "@/server/db";
+import { memberInstrument, user } from "@/server/db/schema";
+
+import {
+  effectiveRole,
+  isAccountStatus,
+  isAssignableRole,
+} from "./permissions";
 import type {
   ReviewUserInput,
   SetUserRoleInput,
@@ -10,83 +20,140 @@ import type {
 } from "./schemas";
 import type { CurrentUser, UserRecord } from "./types";
 
-// Mock until auth is implemented. Change `role` to "guest", "member" or
-// "manager" to see how the header changes.
-const MOCK_USER: CurrentUser = { id: "mock", name: "Demo", role: "admin" };
-
 /**
- * The signed-in user, or undefined for an anonymous visitor.
- * Not implemented yet: read the session with Better Auth, e.g.
- *   const session = await auth.api.getSession({ headers: await headers() });
- * Every layout calls this, so only this function changes once auth exists.
+ * The signed-in user, or undefined for an anonymous visitor. Accounts that are
+ * not approved get the Guest role (see effectiveRole).
  */
 // cache(): the header reads it in several slots, but it runs once per request.
 export const getCurrentUser = cache(
   async (): Promise<CurrentUser | undefined> => {
-    await Promise.resolve();
-    return MOCK_USER;
+    const session = await auth.api.getSession({ headers: await headers() });
+    if (!session) {
+      return undefined;
+    }
+    const { id, name, role, accountStatus } = session.user;
+    return { id, name, role: effectiveRole(role, accountStatus) };
   }
 );
+
+type UserRow = typeof user.$inferSelect;
+
+const toRecord = (row: UserRow, instrumentIds: string[]): UserRecord => ({
+  id: row.id,
+  name: row.name,
+  surname: row.surname,
+  email: row.email,
+  role: isAssignableRole(row.role) ? row.role : "member",
+  status: isAccountStatus(row.accountStatus) ? row.accountStatus : "PENDING",
+  createdAt: row.createdAt,
+  instrumentIds,
+});
+
+const instrumentIdsOf = async (userId: string) => {
+  const rows = await db
+    .select({ instrumentId: memberInstrument.instrumentId })
+    .from(memberInstrument)
+    .where(eq(memberInstrument.userId, userId));
+  return rows.map((row) => row.instrumentId);
+};
 
 export const getUserProfile = async (
   userId: string
 ): Promise<UserRecord | undefined> => {
-  await Promise.resolve();
-  return MOCK_USERS.find((u) => u.id === userId);
+  const [row, instrumentIds] = await Promise.all([
+    db.query.user.findFirst({ where: eq(user.id, userId) }),
+    instrumentIdsOf(userId),
+  ]);
+  return row && toRecord(row, instrumentIds);
 };
 
+/** Every account, oldest first, each with the instruments on their profile. */
 export const listUsers = async (): Promise<UserRecord[]> => {
-  await Promise.resolve();
-  return MOCK_USERS;
+  const [rows, links] = await Promise.all([
+    db.query.user.findMany({ orderBy: (u, { asc }) => [asc(u.createdAt)] }),
+    db.select().from(memberInstrument),
+  ]);
+  const byUser = Map.groupBy(links, (link) => link.userId);
+  return rows.map((row) =>
+    toRecord(
+      row,
+      (byUser.get(row.id) ?? []).map((link) => link.instrumentId)
+    )
+  );
+};
+
+/** Emails are unique; Better Auth stores them lowercase. */
+export const isEmailTaken = async (email: string, exceptUserId: string) => {
+  const taken = await db.query.user.findFirst({
+    columns: { id: true },
+    where: and(eq(user.email, email.toLowerCase()), ne(user.id, exceptUserId)),
+  });
+  return taken !== undefined;
 };
 
 export const updateUserProfile = async (
   userId: string,
-  input: UpdateProfileInput
+  { name, surname, email, instrumentIds }: UpdateProfileInput
 ): Promise<void> => {
-  await Promise.resolve();
-  const user = MOCK_USERS.find((u) => u.id === userId);
-  if (user) {
-    Object.assign(user, input);
-  }
+  await db.transaction(async (tx) => {
+    await tx
+      .update(user)
+      .set({ name, surname, email: email.toLowerCase() })
+      .where(eq(user.id, userId));
+    await tx
+      .delete(memberInstrument)
+      .where(eq(memberInstrument.userId, userId));
+    if (instrumentIds.length > 0) {
+      await tx
+        .insert(memberInstrument)
+        .values(
+          instrumentIds.map((instrumentId) => ({ userId, instrumentId }))
+        );
+    }
+  });
 };
 
 /** Number of accounts, of any status, with each instrument on their profile. */
 export const countPlayersByInstrument = async (): Promise<
   Map<string, number>
 > => {
-  const users = await listUsers();
-  const counts = new Map<string, number>();
-  for (const id of users.flatMap((u) => u.instrumentIds)) {
-    counts.set(id, (counts.get(id) ?? 0) + 1);
-  }
-  return counts;
+  const rows = await db
+    .select({ instrumentId: memberInstrument.instrumentId, players: count() })
+    .from(memberInstrument)
+    .groupBy(memberInstrument.instrumentId);
+  return new Map(rows.map((row) => [row.instrumentId, row.players]));
 };
 
-export const removeInstrumentFromProfiles = (instrumentId: string): void => {
-  for (const user of MOCK_USERS) {
-    user.instrumentIds = user.instrumentIds.filter((id) => id !== instrumentId);
-  }
+export const removeInstrumentFromProfiles = async (
+  instrumentId: string
+): Promise<void> => {
+  await db
+    .delete(memberInstrument)
+    .where(eq(memberInstrument.instrumentId, instrumentId));
 };
 
-export const reviewUser = async ({
-  userId,
-  decision,
-}: ReviewUserInput): Promise<void> => {
-  await Promise.resolve();
-  const user = MOCK_USERS.find((u) => u.id === userId);
-  if (user) {
-    user.status = decision === "approve" ? "APPROVED" : "REJECTED";
-  }
+/** Approves or rejects a PENDING account; any other account is left as it is. */
+export const reviewUser = async (
+  { userId, decision }: ReviewUserInput,
+  reviewerId: string
+): Promise<void> => {
+  await db
+    .update(user)
+    .set(
+      decision === "approve"
+        ? {
+            accountStatus: "APPROVED",
+            approvedAt: new Date(),
+            approvedBy: reviewerId,
+          }
+        : { accountStatus: "REJECTED" }
+    )
+    .where(and(eq(user.id, userId), eq(user.accountStatus, "PENDING")));
 };
 
 export const setUserRole = async ({
   userId,
   role,
 }: SetUserRoleInput): Promise<void> => {
-  await Promise.resolve();
-  const user = MOCK_USERS.find((u) => u.id === userId);
-  if (user) {
-    user.role = role;
-  }
+  await db.update(user).set({ role }).where(eq(user.id, userId));
 };

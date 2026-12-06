@@ -17,6 +17,7 @@ import {
 import {
   getCurrentUser,
   getUserProfile,
+  isEmailTaken,
   reviewUser,
   setUserRole,
   updateUserProfile,
@@ -40,6 +41,12 @@ export const updateProfileAction = async (
   const known = new Map(instruments.map((i) => [i.id, i.active]));
   if (!parsed.data.instrumentIds.every((id) => known.has(id))) {
     return { ok: false, error: "Pick instruments from the list" };
+  }
+  if (await isEmailTaken(parsed.data.email, user.id)) {
+    return {
+      ok: false,
+      error: "This email is already used by another account",
+    };
   }
 
   await updateUserProfile(user.id, {
@@ -66,7 +73,7 @@ export const reviewUserAction = async (
     return { ok: false, error: "This registration is no longer pending" };
   }
 
-  await reviewUser(parsed.data);
+  await reviewUser(parsed.data, user.id);
   revalidatePath("/admin/users");
   return { ok: true };
 };
