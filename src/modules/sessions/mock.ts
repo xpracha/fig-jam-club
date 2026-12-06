@@ -10,7 +10,7 @@ export const MOCK_CURRENT_USER_ID = "mock";
 const VENUE = "FI MUNI, Room A217";
 const VENUE_SHORT = "A217";
 
-const performers = {
+export const MOCK_PERFORMERS = {
   demo: { id: MOCK_CURRENT_USER_ID, name: "Demo", surname: "Demovič" },
   lucie: { id: "user-lucie", name: "Lucie", surname: "Pokorná" },
   tomas: { id: "user-tomas", name: "Tomáš", surname: "Kovář" },
@@ -35,6 +35,21 @@ const slots = (...assigned: (SlotPerson | null)[]): SetlistSlot[] =>
     };
   });
 
+// withQueues — slots with substitute queues set per instrument
+const withQueues = (
+  base: SetlistSlot[],
+  queues: Record<string, SlotPerson[]>
+): SetlistSlot[] =>
+  base.map((slot) => ({ ...slot, queue: queues[slot.instrument] ?? [] }));
+
+// withPlaces — slots with more than one place set per instrument
+const withPlaces = (
+  base: SetlistSlot[],
+  places: Record<string, { capacity: number; players: SlotPerson[] }>
+): SetlistSlot[] =>
+  base.map((slot) => ({ ...slot, ...places[slot.instrument] }));
+
+const performers = MOCK_PERFORMERS;
 const p = performers;
 
 const playedSong = (
@@ -243,7 +258,7 @@ export const MOCK_SESSIONS: SessionDetail[] = [
     title: "Britpop Night",
     theme: "90s British guitar pop",
     description:
-      "Grab an instrument slot on any song — each slot holds one musician. Arrangements are agreed on Discord.",
+      "Grab an instrument slot on any song. Arrangements are agreed on Discord.",
     startsAt: "2026-12-02T19:00:00+01:00",
     venue: VENUE,
     venueShort: VENUE_SHORT,
@@ -253,43 +268,62 @@ export const MOCK_SESSIONS: SessionDetail[] = [
         id: 1,
         position: 1,
         song: { id: "1", title: "Wonderwall", artist: "Oasis" },
-        slots: slots(
-          performers.lucie,
-          performers.tomas,
-          performers.demo,
-          performers.jakub,
-          performers.eva
+        slots: withQueues(
+          slots(
+            performers.lucie,
+            performers.tomas,
+            performers.demo,
+            performers.jakub,
+            performers.eva
+          ),
+          { Microphone: [performers.klara, performers.adam] }
         ),
       },
       {
         id: 2,
         position: 2,
         song: { id: "2", title: "Song 2", artist: "Blur" },
-        slots: slots(
-          performers.adam,
-          performers.marek,
-          performers.ondrej,
-          null,
-          performers.eva
+        slots: withQueues(
+          slots(
+            performers.adam,
+            performers.marek,
+            performers.ondrej,
+            null,
+            performers.eva
+          ),
+          { Guitar: [performers.lucie, performers.demo] }
         ),
       },
       {
         id: 3,
         position: 3,
         song: { id: "3", title: "Common People", artist: "Pulp" },
-        slots: slots(
-          performers.klara,
-          null,
-          performers.demo,
-          performers.jakub,
-          null
+        slots: withPlaces(
+          slots(
+            performers.klara,
+            null,
+            performers.demo,
+            performers.jakub,
+            null
+          ),
+          {
+            Guitar: {
+              capacity: 3,
+              players: [performers.tomas, performers.adam],
+            },
+          }
         ),
       },
       {
         id: 4,
         position: 4,
         song: { id: "4", title: "Bitter Sweet Symphony", artist: "The Verve" },
-        slots: slots(null, performers.tomas),
+        slots: withPlaces(slots(null, performers.tomas), {
+          Microphone: {
+            capacity: 2,
+            players: [performers.demo],
+          },
+        }),
       },
     ],
   },

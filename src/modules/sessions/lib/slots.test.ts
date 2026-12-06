@@ -11,6 +11,7 @@ import {
   getSetlistSlotState,
   hasFreePlace,
   isViewerSlot,
+  isViewerSpot,
   markViewer,
 } from "./slots";
 
@@ -57,6 +58,24 @@ describe("getSetlistSlotState", () => {
   });
 });
 
+describe("isViewerSpot", () => {
+  it.each([
+    ["plays", slot([person("me", true)]), true],
+    [
+      "waits in the queue",
+      slot([person("a")], { queue: [person("me", true)] }),
+      true,
+    ],
+    [
+      "is not in the slot",
+      slot([person("a")], { queue: [person("b")] }),
+      false,
+    ],
+  ])("the viewer %s → %s", (_, target, expected) => {
+    expect(isViewerSpot(target)).toBe(expected);
+  });
+});
+
 describe("markViewer", () => {
   it("flags only the viewer", () => {
     const marked = markViewer(BRITPOP, MOCK_CURRENT_USER_ID);
@@ -64,6 +83,7 @@ describe("markViewer", () => {
       i.slots.flatMap((s) => s.players)
     );
     expect(people.filter((p) => p.isViewer).map((p) => p.id)).toEqual([
+      MOCK_CURRENT_USER_ID,
       MOCK_CURRENT_USER_ID,
       MOCK_CURRENT_USER_ID,
     ]);
@@ -85,7 +105,11 @@ describe("filterSlots", () => {
       filterSlots(setlist, isViewerSlot).flatMap(({ song, slots }) =>
         slots.map((s) => `${s.instrument} · ${song.title}`)
       )
-    ).toEqual(["Bass · Wonderwall", "Bass · Common People"]);
+    ).toEqual([
+      "Bass · Wonderwall",
+      "Bass · Common People",
+      "Microphone · Bitter Sweet Symphony",
+    ]);
   });
 
   it("drops items without matching slots and sorts by position", () => {
@@ -109,7 +133,7 @@ describe("filterSlots", () => {
 
 describe("countPlaces", () => {
   it("counts total and free places of the mock session", () => {
-    expect(countPlaces(setlist)).toEqual({ total: 20, free: 7 });
+    expect(countPlaces(setlist)).toEqual({ total: 23, free: 7 });
   });
 
   it("counts free places in multi-player slots", () => {

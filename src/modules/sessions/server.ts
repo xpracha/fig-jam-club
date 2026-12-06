@@ -1,5 +1,6 @@
 // Queries and business logic for the sessions module. Server-only: never import this from a client component.
 import "server-only";
+import type { SlotPerson } from "@/components/slot/slot-state";
 import type { YearMonth } from "@/lib/calendar";
 import type { CurrentUser } from "@/modules/users/types";
 
@@ -10,8 +11,11 @@ import {
   selectUpcoming,
   toSummary,
 } from "./lib/list";
+import { joinQueue, leaveQueue, signOut, signUp } from "./lib/sign-ups";
+import type { SignUpResult } from "./lib/sign-ups";
 import { markViewer } from "./lib/slots";
-import { MOCK_SESSIONS } from "./mock";
+import { MOCK_PERFORMERS, MOCK_SESSIONS } from "./mock";
+import type { SlotChange, SlotChangeInput } from "./schemas";
 import type {
   AgendaSong,
   EditableSession,
@@ -101,4 +105,33 @@ export const getUpcomingSessions = async ({
 }): Promise<SessionSummary[]> => {
   await Promise.resolve();
   return selectUpcoming(visibleSessions(viewer), now, limit).map(toSummary);
+};
+
+// toSlotPerson — the user as shown in a slot
+const toSlotPerson = (user: CurrentUser): SlotPerson => {
+  const known = Object.values(MOCK_PERFORMERS).find((p) => p.id === user.id);
+  if (known) {
+    return known;
+  }
+  const [name = user.name, ...rest] = user.name.split(" ");
+  return { id: user.id, name, surname: rest.join(" ") };
+};
+
+// changeSlotSignUp — signs the user up or out of a slot, or in or out of its queue (SIGN-1…3)
+export const changeSlotSignUp = async (
+  { kind, sessionId, ...ref }: SlotChangeInput,
+  user: CurrentUser
+): Promise<SignUpResult> => {
+  await Promise.resolve();
+  const session = visibleSessions(user).find((s) => s.id === sessionId);
+  if (!session) {
+    return { ok: false, reason: "notFound" };
+  }
+  const changes: Record<SlotChange, () => SignUpResult> = {
+    signUp: () => signUp(session, ref, toSlotPerson(user)),
+    signOut: () => signOut(session, ref, user.id),
+    joinQueue: () => joinQueue(session, ref, toSlotPerson(user)),
+    leaveQueue: () => leaveQueue(session, ref, user.id),
+  };
+  return changes[kind]();
 };
