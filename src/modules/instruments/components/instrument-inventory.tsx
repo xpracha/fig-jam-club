@@ -1,13 +1,13 @@
 import { Card } from "@/components/ui/card";
 
-import type { Instrument } from "../types";
+import type { InventoryInstrument } from "../types";
 import { AddInstrumentForm } from "./add-instrument-form";
 import { InstrumentsTable } from "./instruments-table";
 
 export const InstrumentInventory = ({
   instruments,
 }: {
-  instruments: Instrument[];
+  instruments: InventoryInstrument[];
 }) => (
   <Card className="max-w-2xl">
     <AddInstrumentForm />

@@ -51,6 +51,24 @@ export const updateUserProfile = async (
   }
 };
 
+/** Number of accounts, of any status, with each instrument on their profile. */
+export const countPlayersByInstrument = async (): Promise<
+  Map<string, number>
+> => {
+  const users = await listUsers();
+  const counts = new Map<string, number>();
+  for (const id of users.flatMap((u) => u.instrumentIds)) {
+    counts.set(id, (counts.get(id) ?? 0) + 1);
+  }
+  return counts;
+};
+
+export const removeInstrumentFromProfiles = (instrumentId: string): void => {
+  for (const user of MOCK_USERS) {
+    user.instrumentIds = user.instrumentIds.filter((id) => id !== instrumentId);
+  }
+};
+
 export const reviewUser = async ({
   userId,
   decision,

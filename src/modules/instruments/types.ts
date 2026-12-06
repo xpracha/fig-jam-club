@@ -5,3 +5,8 @@ export interface Instrument {
   quantityAvailable: number;
   slotCount: number;
 }
+
+/** An instrument on the admin inventory page. */
+export interface InventoryInstrument extends Instrument {
+  playerCount: number;
+}

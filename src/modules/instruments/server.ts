@@ -1,15 +1,32 @@
 import "server-only";
+import {
+  countPlayersByInstrument,
+  removeInstrumentFromProfiles,
+} from "@/modules/users/server";
+
 import { MOCK_INSTRUMENTS } from "./mock";
 import type {
   AddInstrumentInput,
   RenameInstrumentInput,
   SetInstrumentActiveInput,
 } from "./schemas";
-import type { Instrument } from "./types";
+import type { Instrument, InventoryInstrument } from "./types";
 
 export const listInstruments = async (): Promise<Instrument[]> => {
   await Promise.resolve();
   return MOCK_INSTRUMENTS;
+};
+
+/** The admin inventory: every instrument with how many profiles list it. */
+export const listInventory = async (): Promise<InventoryInstrument[]> => {
+  const [instruments, players] = await Promise.all([
+    listInstruments(),
+    countPlayersByInstrument(),
+  ]);
+  return instruments.map((i) => ({
+    ...i,
+    playerCount: players.get(i.id) ?? 0,
+  }));
 };
 
 /** Instruments that can be offered in a session or picked on a profile (business rule 7). */
@@ -63,7 +80,11 @@ export const setInstrumentActive = async ({
   active,
 }: SetInstrumentActiveInput): Promise<void> => {
   const instrument = await getInstrument(id);
-  if (instrument) {
-    instrument.active = active;
+  if (!instrument) {
+    return;
+  }
+  instrument.active = active;
+  if (!active) {
+    removeInstrumentFromProfiles(id);
   }
 };
