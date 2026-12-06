@@ -3,7 +3,11 @@ import type {
   SessionState,
   SetlistSongSession,
 } from "@/modules/sessions/types";
-import { canManageSongs, canVote } from "@/modules/users/permissions";
+import {
+  canManageSongs,
+  canRemoveAnySong,
+  canVote,
+} from "@/modules/users/permissions";
 import type { CurrentUser } from "@/modules/users/types";
 
 import type {
@@ -87,11 +91,14 @@ const toSuggestion = (
   const removeBlock = toRemoveBlock(song, upcoming);
   const onSetlist =
     upcoming && isVisibleTo(upcoming, viewer?.role) ? toRef(upcoming) : null;
-  // Managers remove any suggestion that isn't on a setlist (SONG-9);
-  // authors delete theirs while nothing blocks it (SONG-1).
-  const removable = canManageSongs(viewer?.role)
-    ? removeBlock !== "onSetlist"
-    : own && canVote(viewer?.role) && removeBlock === null;
+  // Admins remove any suggestion, taking it off its setlists; managers any
+  // that isn't on an upcoming setlist (SONG-9); authors their own while
+  // nothing blocks it (SONG-1). A cancelled session's setlist never blocks.
+  const removable =
+    canRemoveAnySong(viewer?.role) ||
+    (canManageSongs(viewer?.role)
+      ? removeBlock !== "onSetlist"
+      : own && canVote(viewer?.role) && removeBlock === null);
 
   return {
     ...toBase(song),

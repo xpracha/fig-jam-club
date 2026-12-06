@@ -915,7 +915,8 @@ export const SEED_SESSIONS: SeedSession[] = [
     ],
     listeners: { attending: ["user-hana", "user-ondrej"] },
   },
-  // Cancelled after sign-ups opened: its songs don't count as played (JAM-9).
+  // Cancelled after sign-ups opened: its songs don't count as played, and
+  // cancelling signed everyone out of it, so it has no sign-ups (JAM-9).
   {
     id: "halloween-covers",
     title: "Halloween Covers",
@@ -924,21 +925,9 @@ export const SEED_SESSIONS: SeedSession[] = [
     week: -7,
     status: "CANCELLED",
     setlist: [
-      {
-        song: "song-thriller",
-        lineup: {
-          vocals: ["user-eva"],
-          bass: ["user-klara"],
-          drums: ["user-marek"],
-          keys: ["user-lucie"],
-        },
-      },
-      {
-        song: "song-somebodys-watching-me",
-        lineup: { vocals: ["user-hana"], drums: ["user-tomas"] },
-      },
+      { song: "song-thriller" },
+      { song: "song-somebodys-watching-me" },
     ],
-    listeners: { attending: ["user-ninka"] },
   },
   {
     id: "motown-night",

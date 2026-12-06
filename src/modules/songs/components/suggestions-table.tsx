@@ -130,6 +130,7 @@ export const SuggestionsTable = ({
                 songId={song.id}
                 title={song.title}
                 block={song.removable ? null : song.removeBlock}
+                onSetlist={song.removeBlock === "onSetlist"}
               />
             ) : null}
             {canManage ? (
@@ -137,6 +138,7 @@ export const SuggestionsTable = ({
                 songId={song.id}
                 title={song.title}
                 removable={song.removable}
+                onSetlist={song.removeBlock === "onSetlist"}
               />
             ) : null}
           </div>

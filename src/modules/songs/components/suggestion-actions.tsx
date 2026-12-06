@@ -53,6 +53,8 @@ const useRemoveSuggestion = ({ songId, title }: SuggestionActionProps) => {
 
 interface ConfirmRemoveContentProps {
   title: string;
+  /** The song is on an upcoming setlist: only an admin gets this far. */
+  onSetlist?: boolean;
   onConfirm: () => void;
 }
 
@@ -60,13 +62,15 @@ interface ConfirmRemoveContentProps {
 // its votes can't be brought back
 const ConfirmRemoveContent = ({
   title,
+  onSetlist = false,
   onConfirm,
 }: ConfirmRemoveContentProps) => (
   <AlertDialogContent>
     <AlertDialogTitle>Delete “{title}”?</AlertDialogTitle>
     <AlertDialogDescription>
-      The song and all its votes will be removed from the agenda. This
-      can&apos;t be undone.
+      {onSetlist
+        ? "This song is on an upcoming setlist. It will be taken off every setlist, past ones included, and everyone signed up to play it will be signed out and notified by email. The song and all its votes will be removed from the agenda. This can't be undone."
+        : "The song and all its votes will be removed from the agenda. This can't be undone."}
     </AlertDialogDescription>
     <AlertDialogFooter>
       <AlertDialogClose render={<Button variant="outline" />}>
@@ -156,12 +160,15 @@ const BlockedDeleteButton = ({ title, block }: BlockedDeleteButtonProps) => {
 interface DeleteSuggestionButtonProps extends SuggestionActionProps {
   /** Why the author can't delete it right now; null when they can. */
   block: RemoveBlock | null;
+  /** On an upcoming setlist (an admin may still delete it). */
+  onSetlist?: boolean;
 }
 
 // DeleteSuggestionButton — lets members delete their own suggestion (SONG-1),
 // or explains why they can't.
 export const DeleteSuggestionButton = ({
   block,
+  onSetlist = false,
   ...props
 }: DeleteSuggestionButtonProps) => {
   const { isPending, remove } = useRemoveSuggestion(props);
@@ -184,19 +191,26 @@ export const DeleteSuggestionButton = ({
       >
         Delete
       </AlertDialogTrigger>
-      <ConfirmRemoveContent title={props.title} onConfirm={remove} />
+      <ConfirmRemoveContent
+        title={props.title}
+        onSetlist={onSetlist}
+        onConfirm={remove}
+      />
     </AlertDialog>
   );
 };
 
 interface SuggestionMenuProps extends SuggestionActionProps {
-  /** False for songs on a setlist: take them off the setlist first. */
+  /** False for songs on a setlist, unless the viewer is an admin. */
   removable: boolean;
+  /** On an upcoming setlist: the confirmation warns about the cascade. */
+  onSetlist?: boolean;
 }
 
 // SuggestionMenu — manager actions on a suggestion (SONG-9)
 export const SuggestionMenu = ({
   removable,
+  onSetlist = false,
   ...props
 }: SuggestionMenuProps) => {
   const { isPending, remove } = useRemoveSuggestion(props);
@@ -232,7 +246,11 @@ export const SuggestionMenu = ({
         </DropdownMenuContent>
       </DropdownMenu>
       <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>
-        <ConfirmRemoveContent title={props.title} onConfirm={remove} />
+        <ConfirmRemoveContent
+          title={props.title}
+          onSetlist={onSetlist}
+          onConfirm={remove}
+        />
       </AlertDialog>
     </>
   );

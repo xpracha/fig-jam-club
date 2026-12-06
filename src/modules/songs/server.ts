@@ -2,7 +2,11 @@
 import "server-only";
 import { and, eq } from "drizzle-orm";
 
-import { getSetlistSongSessions } from "@/modules/sessions/server";
+import { removedSongEmails } from "@/modules/sessions/lib/notifications";
+import {
+  getSetlistSongSessions,
+  takeSongOffSetlists,
+} from "@/modules/sessions/server";
 import type { CurrentUser } from "@/modules/users/types";
 import { db } from "@/server/db";
 import {
@@ -11,6 +15,7 @@ import {
   // `userTable`: `user` is the signed-in user in addSuggestion.
   user as userTable,
 } from "@/server/db/schema";
+import { sendEmails } from "@/server/email";
 
 import { getDeezerTrack } from "./deezer";
 import {
@@ -105,10 +110,18 @@ export const toggleSongVote = async (
   }
 };
 
-// removeSong — deletes a suggestion from the catalogue (SONG-1, SONG-9)
+// removeSong — deletes a suggestion from the catalogue (SONG-1, SONG-9).
+// It comes off every setlist first: for authors and managers only cancelled
+// ones are left (the action refuses a song on an upcoming setlist); an admin
+// may remove it from any, and its performers are signed out and emailed.
 export const removeSong = async (songId: string): Promise<void> => {
-  // Its votes go with it (ON DELETE CASCADE).
-  await db.delete(song).where(eq(song.id, songId));
+  const lost = await db.transaction(async (tx) => {
+    const released = await takeSongOffSetlists(tx, songId);
+    // Its votes go with it (ON DELETE CASCADE).
+    await tx.delete(song).where(eq(song.id, songId));
+    return released;
+  });
+  await sendEmails(removedSongEmails(lost));
 };
 
 // getCatalogueDeezerIds — Deezer tracks already in the catalogue, marked in

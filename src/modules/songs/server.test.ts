@@ -5,8 +5,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { CurrentUser } from "@/modules/users/types";
 import { db } from "@/server/db";
-import { song, songVote } from "@/server/db/schema";
+import { setlistItem, song, songVote } from "@/server/db/schema";
 import { resetTestDb } from "@/server/db/test-db";
+import { sendEmails } from "@/server/email";
 
 import type { SuggestSongInput } from "./schemas";
 import {
@@ -21,6 +22,7 @@ import {
 
 // server-only throws outside a React server environment, e.g. in tests.
 vi.mock("server-only", () => ({}));
+vi.mock("@/server/email", () => ({ sendEmails: vi.fn() }));
 vi.mock("@/server/db", async () => {
   const { createTestDb } = await import("@/server/db/test-db");
   return { db: await createTestDb() };
@@ -192,6 +194,31 @@ describe("toggleSongVote", () => {
 });
 
 describe("removeSong", () => {
+  it("takes the song off a cancelled session's setlist first", async () => {
+    // Thriller is only on the setlist of the cancelled Halloween Covers.
+    await removeSong("song-thriller");
+    expect(await db.$count(song, eq(song.id, "song-thriller"))).toBe(0);
+    expect(
+      await db.$count(setlistItem, eq(setlistItem.songId, "song-thriller"))
+    ).toBe(0);
+  });
+
+  it("takes a song off every setlist and emails its performers (admin cascade)", async () => {
+    vi.mocked(sendEmails).mockClear();
+    // Superstition is on the upcoming Funk & Soul Jam, with performers.
+    await removeSong("song-superstition");
+
+    expect(
+      await db.$count(setlistItem, eq(setlistItem.songId, "song-superstition"))
+    ).toBe(0);
+    const [emails] = vi.mocked(sendEmails).mock.calls.at(-1) ?? [[]];
+    expect(emails.length).toBeGreaterThan(0);
+    expect(emails[0]).toMatchObject({
+      subject: "Setlist change for Funk & Soul Jam",
+      text: expect.stringContaining("“Superstition” was taken off the setlist"),
+    });
+  });
+
   it("deletes the song together with its votes", async () => {
     // "Dreams" has four votes.
     await removeSong("song-dreams");

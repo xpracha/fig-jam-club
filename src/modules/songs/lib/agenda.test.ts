@@ -184,6 +184,14 @@ describe("removable", () => {
     expect(removable(song("1"), MANAGER, next)).toBe(false);
   });
 
+  it("lets admins remove a song on a setlist too", () => {
+    const next = session("next", "2026-12-01T19:00:00+01:00", "SIGNUPS_OPEN", [
+      "1",
+    ]);
+    const admin = { ...MANAGER, role: "admin" as const };
+    expect(removable(song("1"), admin, next)).toBe(true);
+  });
+
   it("keeps songs on a draft setlist, even for members who can't see the draft", () => {
     const draft = session("draft", "2027-01-27T19:00:00+01:00", "DRAFT", ["1"]);
     const ownSong = song("1", { suggestedBy: own });

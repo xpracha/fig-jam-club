@@ -15,7 +15,11 @@ import { toast } from "sonner";
 import { PageBreadcrumbs } from "@/components/page-breadcrumbs";
 import { Button } from "@/components/ui/button";
 
-import { createSessionAction, updateSessionAction } from "../../actions";
+import {
+  changeSessionStateAction,
+  createSessionAction,
+  updateSessionAction,
+} from "../../actions";
 import { isOnSetlist as isSongOnSetlist } from "../../lib/setlist";
 import {
   MANAGE_SESSIONS_HREF,
@@ -40,6 +44,7 @@ import type {
 } from "../../types";
 import { SessionStateBadge } from "../session-state-badge";
 import { AddSongPanel } from "./add-song-panel";
+import { CancelSessionButton } from "./cancel-session-button";
 import { OfferedInstrumentsField } from "./offered-instruments-field";
 import { SessionDetailsFields } from "./session-details-fields";
 import { SetlistEditor } from "./setlist-editor";
@@ -102,6 +107,7 @@ export const SessionEditor = ({
 }: SessionEditorProps) => {
   const router = useRouter();
   const [state, setState] = useState<SessionState>(session.state);
+  const [busy, setBusy] = useState(false);
   const editable = isEditable(state);
   const isNew = session.id === null;
   // Business rule 7: a removed instrument can't be newly offered, but one the
@@ -175,13 +181,25 @@ export const SessionEditor = ({
     }
   });
 
-  // State changes only update the page for now; saving them is a separate issue.
-  const transition = (action: SessionAction, done: string) => {
-    const next = nextState(state, action);
-    if (next) {
-      setState(next);
-      toast.success(done);
+  // transition — runs the state change on the server, then shows it
+  const transition = async (action: SessionAction, done: string) => {
+    if (!(session.id && nextState(state, action))) {
+      return;
     }
+    setBusy(true);
+    const result = await changeSessionStateAction({ id: session.id, action });
+    setBusy(false);
+    if (!result.ok) {
+      toast.error(result.error);
+      return;
+    }
+    toast.success(done);
+    if (result.state === null) {
+      // A deleted draft has no page left to stay on.
+      router.push(MANAGE_SESSIONS_HREF);
+      return;
+    }
+    setState(result.state);
   };
 
   const runAction = (action: SessionAction) => {
@@ -190,7 +208,7 @@ export const SessionEditor = ({
         // Publishing saves first, so an invalid session can't go public.
         void form.handleSubmit(async (values) => {
           if (await persist(values)) {
-            transition("publish", ACTION_BUTTONS.publish.done);
+            await transition("publish", ACTION_BUTTONS.publish.done);
           }
         })();
         return;
@@ -204,18 +222,18 @@ export const SessionEditor = ({
           toast.error("A session can be finished only after it starts");
           return;
         }
-        transition("finish", ACTION_BUTTONS.finish.done);
+        void transition("finish", ACTION_BUTTONS.finish.done);
         return;
       }
       case "cancel": {
-        transition(
+        void transition(
           "cancel",
           state === "DRAFT" ? "Draft deleted" : "Session cancelled"
         );
         return;
       }
       default: {
-        transition(action, ACTION_BUTTONS[action].done);
+        void transition(action, ACTION_BUTTONS[action].done);
       }
     }
   };
@@ -262,19 +280,18 @@ export const SessionEditor = ({
 
           <div className="flex flex-wrap items-center gap-2">
             {actions.includes("cancel") ? (
-              <Button
-                type="button"
-                variant="destructive"
-                onClick={() => runAction("cancel")}
-              >
-                {state === "DRAFT" ? "Delete draft" : "Cancel session"}
-              </Button>
+              <CancelSessionButton
+                title={session.title}
+                isDraft={state === "DRAFT"}
+                disabled={busy}
+                onConfirm={() => runAction("cancel")}
+              />
             ) : null}
             {editable ? (
               <Button
                 type="submit"
                 variant="outline"
-                disabled={form.formState.isSubmitting}
+                disabled={form.formState.isSubmitting || busy}
               >
                 Save
               </Button>
@@ -284,7 +301,7 @@ export const SessionEditor = ({
                 key={action}
                 type="button"
                 variant={ACTION_BUTTONS[action].variant}
-                disabled={form.formState.isSubmitting}
+                disabled={busy || form.formState.isSubmitting}
                 onClick={() => runAction(action)}
               >
                 {ACTION_BUTTONS[action].label}

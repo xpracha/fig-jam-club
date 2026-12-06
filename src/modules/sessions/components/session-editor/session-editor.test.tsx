@@ -4,7 +4,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { MOCK_INSTRUMENTS } from "@/modules/instruments/mock";
 
-import { createSessionAction, updateSessionAction } from "../../actions";
+import {
+  changeSessionStateAction,
+  createSessionAction,
+  updateSessionAction,
+} from "../../actions";
 import { MOCK_AGENDA, MOCK_EDITABLE_SESSIONS } from "../../editor-mock";
 import type { EditableSession } from "../../types";
 import { SessionEditor } from "./session-editor";
@@ -12,9 +16,19 @@ import { SessionEditor } from "./session-editor";
 const router = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
 
+// The state each action leads to; the real action asks the database.
+const NEXT_STATE = {
+  publish: "SIGNUPS_OPEN",
+  closeSignups: "SIGNUPS_CLOSED",
+  reopenSignups: "SIGNUPS_OPEN",
+  finish: "FINISHED",
+  cancel: "CANCELLED",
+} as const;
+
 vi.mock("../../actions", () => ({
   createSessionAction: vi.fn(),
   updateSessionAction: vi.fn(),
+  changeSessionStateAction: vi.fn(),
 }));
 
 beforeEach(() => {
@@ -22,6 +36,12 @@ beforeEach(() => {
   vi.mocked(createSessionAction).mockResolvedValue({ ok: true, id: "s-new" });
   vi.mocked(updateSessionAction).mockImplementation((id) =>
     Promise.resolve({ ok: true, id: id as string })
+  );
+  vi.mocked(changeSessionStateAction).mockImplementation((input) =>
+    Promise.resolve({
+      ok: true,
+      state: NEXT_STATE[(input as { action: keyof typeof NEXT_STATE }).action],
+    })
   );
 });
 
@@ -329,5 +349,75 @@ describe("SessionEditor", () => {
 
     expect(createSessionAction).toHaveBeenCalled();
     expect(router.replace).toHaveBeenCalledWith("/sessions/s-new/edit");
+  });
+
+  it("deletes a draft only after confirming", async () => {
+    vi.mocked(changeSessionStateAction).mockResolvedValue({
+      ok: true,
+      state: null,
+    });
+    const user = renderEditor();
+
+    await user.click(screen.getByRole("button", { name: "Delete draft" }));
+    const dialog = await screen.findByRole("alertdialog");
+    expect(within(dialog).getByText("Delete this draft?")).toBeVisible();
+    expect(
+      within(dialog).getByRole("button", { name: "Keep draft" })
+    ).toHaveFocus();
+
+    await user.click(
+      within(dialog).getByRole("button", { name: "Delete draft" })
+    );
+
+    expect(changeSessionStateAction).toHaveBeenCalledWith({
+      id: DRAFT.id,
+      action: "cancel",
+    });
+    expect(router.push).toHaveBeenCalledWith("/admin/sessions");
+  });
+
+  it("keeps the draft when the dialog is dismissed", async () => {
+    const user = renderEditor();
+
+    await user.click(screen.getByRole("button", { name: "Delete draft" }));
+    const dialog = await screen.findByRole("alertdialog");
+    await user.click(
+      within(dialog).getByRole("button", { name: "Keep draft" })
+    );
+
+    expect(changeSessionStateAction).not.toHaveBeenCalled();
+    expect(screen.getByText("Draft · visible to managers only")).toBeVisible();
+  });
+
+  it("cancels a published session after confirming", async () => {
+    const user = renderEditor(PUBLISHED);
+
+    await user.click(screen.getByRole("button", { name: "Cancel session" }));
+    const dialog = await screen.findByRole("alertdialog");
+    expect(
+      within(dialog).getByText(`Cancel ${PUBLISHED.title}?`)
+    ).toBeVisible();
+    expect(within(dialog).getByText(/notified by email/u)).toBeVisible();
+    expect(
+      within(dialog).getByRole("button", { name: "Keep session" })
+    ).toHaveFocus();
+
+    await user.click(
+      within(dialog).getByRole("button", { name: "Cancel session" })
+    );
+
+    expect(await screen.findByText("Cancelled")).toBeVisible();
+    expect(screen.getByLabelText("Title")).toBeDisabled();
+  });
+
+  it("keeps a published session when the dialog is dismissed with Escape", async () => {
+    const user = renderEditor(PUBLISHED);
+
+    await user.click(screen.getByRole("button", { name: "Cancel session" }));
+    await screen.findByRole("alertdialog");
+    await user.keyboard("{Escape}");
+
+    expect(changeSessionStateAction).not.toHaveBeenCalled();
+    expect(screen.getByText("Published · sign-ups open")).toBeVisible();
   });
 });
