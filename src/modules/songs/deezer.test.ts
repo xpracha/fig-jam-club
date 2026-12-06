@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 
+import { SEED_SONGS } from "@/server/db/seed";
+
 import { getDeezerTrack, searchDeezer } from "./deezer";
 import { MOCK_DEEZER_CATALOG } from "./deezer-mock";
-import { MOCK_SONGS } from "./mock";
 
 const titles = (query: string) =>
   searchDeezer(query).map(({ title, artist }) => `${title} – ${artist}`);
@@ -27,14 +28,14 @@ describe("getDeezerTrack", () => {
 
 // sameSong — the catalogue song with the same title and artist
 const sameSong = (a: { title: string; artist: string }) =>
-  MOCK_SONGS.find(
+  SEED_SONGS.find(
     ({ title, artist }) => title === a.title && artist === a.artist
   );
 
-describe("mock Deezer catalogue", () => {
-  it("matches the club catalogue for songs already in it", () => {
+describe("fake Deezer catalogue", () => {
+  it("matches the seeded catalogue for songs already in it", () => {
     for (const track of MOCK_DEEZER_CATALOG) {
-      const song = MOCK_SONGS.find(
+      const song = SEED_SONGS.find(
         ({ deezerId }) => deezerId === track.deezerId
       );
       if (song) {
@@ -46,7 +47,7 @@ describe("mock Deezer catalogue", () => {
     }
   });
 
-  it("uses the catalogue's Deezer id for a song already in it", () => {
+  it("uses the seeded song's Deezer id for a song already in it", () => {
     for (const track of MOCK_DEEZER_CATALOG) {
       const song = sameSong(track);
       if (song) {

@@ -1,5 +1,5 @@
-// Stand-in for the Deezer API until it is wired up. Songs already in the club's
-// catalogue (songs/mock.ts) use its Deezer ids: 3_000_000 + song id.
+// Stand-in for the Deezer API until it is wired up. Tracks that are also seeded
+// songs (server/db/seed.ts) have the same Deezer ids there; deezer.test.ts checks it.
 import type { DeezerTrack } from "./deezer";
 
 const track = (

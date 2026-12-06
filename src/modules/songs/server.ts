@@ -1,7 +1,18 @@
 // Queries and business logic for the songs module. Server-only: never import this from a client component.
 import "server-only";
-import { getSetlistSongSessions } from "@/modules/sessions/server";
+import { and, eq, ne } from "drizzle-orm";
+
+import type { SetlistSongSession } from "@/modules/sessions/types";
 import type { CurrentUser } from "@/modules/users/types";
+import { db } from "@/server/db";
+import {
+  jamSession,
+  setlistItem,
+  song,
+  songVote,
+  // `userTable`: `user` is the signed-in user in addSuggestion.
+  user as userTable,
+} from "@/server/db/schema";
 
 import { getDeezerTrack } from "./deezer";
 import {
@@ -12,7 +23,6 @@ import {
   sortSuggestions,
   toAgenda,
 } from "./lib/agenda";
-import { MOCK_SONGS, mockSongPerson } from "./mock";
 import type { SuggestSongInput } from "./schemas";
 import type {
   AgendaParams,
@@ -22,13 +32,62 @@ import type {
   SongSuggestion,
 } from "./types";
 
-// getAgendaTab — one tab of the agenda, filtered and sorted, mocked until the db is chosen
+// getCatalogue — every song with its author and voters, in one query (not one per song).
+// The club's catalogue is small, so the agenda logic in lib/agenda.ts runs on it in memory.
+const getCatalogue = async (): Promise<AgendaSong[]> => {
+  const rows = await db.query.song.findMany({
+    with: {
+      author: { columns: { id: true, name: true, surname: true } },
+      votes: { columns: { userId: true } },
+    },
+  });
+  return rows.map((row) => ({
+    id: row.id,
+    title: row.title,
+    artist: row.artist,
+    album: row.album,
+    genre: row.genre,
+    coverUrl: row.coverUrl,
+    deezerId: row.deezerId,
+    link: row.link,
+    suggestedBy: row.author ?? null,
+    suggestedAt: row.createdAt.toISOString(),
+    voterIds: row.votes.map((vote) => vote.userId),
+  }));
+};
+
+// getSetlistSongSessions — every song on the setlist of a session that isn't
+// cancelled, drafts included, for agenda rules that must not depend on who asks.
+// Read here rather than through sessions/server.ts, which doesn't use the
+// database yet; switch to that one once it does.
+const getSetlistSongSessions = async (): Promise<SetlistSongSession[]> => {
+  const rows = await db
+    .select({
+      songId: setlistItem.songId,
+      sessionId: jamSession.id,
+      title: jamSession.title,
+      startsAt: jamSession.startsAt,
+      status: jamSession.status,
+    })
+    .from(setlistItem)
+    .innerJoin(jamSession, eq(jamSession.id, setlistItem.sessionId))
+    .where(ne(jamSession.status, "CANCELLED"));
+  return rows.map(({ startsAt, ...row }) => ({
+    ...row,
+    startsAt: startsAt.toISOString(),
+  }));
+};
+
+// getAgendaTab — one tab of the agenda, filtered and sorted
 export const getAgendaTab = async (
   params: AgendaParams,
   viewer?: CurrentUser
 ): Promise<SongAgenda> => {
-  const setlistSongs = await getSetlistSongSessions();
-  const { suggestions, played } = toAgenda(MOCK_SONGS, setlistSongs, viewer);
+  const [catalogue, setlistSongs] = await Promise.all([
+    getCatalogue(),
+    getSetlistSongSessions(),
+  ]);
+  const { suggestions, played } = toAgenda(catalogue, setlistSongs, viewer);
   const counts = { suggestions: suggestions.length, played: played.length };
 
   if (params.tab === "played") {
@@ -42,7 +101,7 @@ export const getAgendaTab = async (
   }
 
   const shown = params.hideOnSetlist
-    ? suggestions.filter((song) => song.onSetlist === null)
+    ? suggestions.filter((row) => row.onSetlist === null)
     : suggestions;
   return {
     tab: "suggestions",
@@ -58,9 +117,12 @@ export const getSuggestion = async (
   songId: string,
   viewer: CurrentUser
 ): Promise<SongSuggestion | null> => {
-  const setlistSongs = await getSetlistSongSessions();
-  const { suggestions } = toAgenda(MOCK_SONGS, setlistSongs, viewer);
-  return suggestions.find((song) => song.id === songId) ?? null;
+  const [catalogue, setlistSongs] = await Promise.all([
+    getCatalogue(),
+    getSetlistSongSessions(),
+  ]);
+  const { suggestions } = toAgenda(catalogue, setlistSongs, viewer);
+  return suggestions.find((suggestion) => suggestion.id === songId) ?? null;
 };
 
 // toggleSongVote — adds or takes back the user's vote (SONG-4)
@@ -68,38 +130,36 @@ export const toggleSongVote = async (
   songId: string,
   userId: string
 ): Promise<void> => {
-  await Promise.resolve();
-  const song = MOCK_SONGS.find((candidate) => candidate.id === songId);
-  if (!song) {
-    return;
+  // Taking the vote back deletes it; if there was nothing to delete, vote.
+  const removed = await db
+    .delete(songVote)
+    .where(and(eq(songVote.songId, songId), eq(songVote.userId, userId)))
+    .returning({ songId: songVote.songId });
+  if (removed.length === 0) {
+    await db.insert(songVote).values({ songId, userId }).onConflictDoNothing();
   }
-  song.voterIds = song.voterIds.includes(userId)
-    ? song.voterIds.filter((id) => id !== userId)
-    : [...song.voterIds, userId];
 };
 
 // removeSong — deletes a suggestion from the catalogue (SONG-1, SONG-9)
 export const removeSong = async (songId: string): Promise<void> => {
-  await Promise.resolve();
-  const index = MOCK_SONGS.findIndex((candidate) => candidate.id === songId);
-  if (index !== -1) {
-    MOCK_SONGS.splice(index, 1);
-  }
+  // Its votes go with it (ON DELETE CASCADE).
+  await db.delete(song).where(eq(song.id, songId));
 };
 
 // getCatalogueDeezerIds — Deezer tracks already in the catalogue, marked in
 // the "Suggest a song" search instead of offered (SONG-3)
 export const getCatalogueDeezerIds = async (): Promise<number[]> => {
-  await Promise.resolve();
-  return MOCK_SONGS.flatMap((song) =>
-    song.deezerId === null ? [] : [song.deezerId]
-  );
+  const rows = await db.select({ deezerId: song.deezerId }).from(song);
+  return rows.flatMap(({ deezerId }) => (deezerId === null ? [] : [deezerId]));
 };
 
 // getSongGenres — every genre in the catalogue, for picking one (SONG-2, JAM-2)
 export const getSongGenres = async (): Promise<string[]> => {
-  await Promise.resolve();
-  return listValues(MOCK_SONGS, "genre");
+  const rows = await db.selectDistinct({ genre: song.genre }).from(song);
+  // Sorted here rather than in SQL: localeCompare orders accented letters properly.
+  return rows
+    .flatMap(({ genre }) => (genre === null ? [] : [genre]))
+    .toSorted((a, b) => a.localeCompare(b));
 };
 
 /** The new song without what the catalogue adds (id, author, votes). */
@@ -141,24 +201,44 @@ export const addSuggestion = async (
     return { ok: false, reason: "notFound" };
   }
 
-  const existing = findDuplicate(MOCK_SONGS, newSong);
+  // Matching ignores case and accents, which SQLite can't do, so it runs on the
+  // loaded catalogue; the unique deezer_id still guards against a race.
+  const catalogue = await getCatalogue();
+  const existing = findDuplicate(catalogue, newSong);
   if (existing) {
     const setlistSongs = await getSetlistSongSessions();
-    const { played } = toAgenda(MOCK_SONGS, setlistSongs, user);
-    const tab = played.some((song) => song.id === existing.id)
+    const { played } = toAgenda(catalogue, setlistSongs, user);
+    const tab = played.some((row) => row.id === existing.id)
       ? "played"
       : "suggestions";
     return { ok: false, reason: "duplicate", existing, tab };
   }
 
-  // Not implemented yet: insert the song and the author's vote in one transaction.
-  const song: AgendaSong = {
-    ...newSong,
-    id: crypto.randomUUID(),
-    suggestedBy: mockSongPerson(user),
-    suggestedAt: new Date().toISOString(),
-    voterIds: [user.id],
+  // The song and the author's upvote are saved together or not at all.
+  const added = await db.transaction(async (tx) => {
+    const [row] = await tx
+      .insert(song)
+      .values({ ...newSong, suggestedBy: user.id })
+      .returning();
+    await tx.insert(songVote).values({ songId: row.id, userId: user.id });
+    const [author] = await tx
+      .select({
+        id: userTable.id,
+        name: userTable.name,
+        surname: userTable.surname,
+      })
+      .from(userTable)
+      .where(eq(userTable.id, user.id));
+    return { row, author };
+  });
+  return {
+    ok: true,
+    song: {
+      ...newSong,
+      id: added.row.id,
+      suggestedBy: added.author ?? null,
+      suggestedAt: added.row.createdAt.toISOString(),
+      voterIds: [user.id],
+    },
   };
-  MOCK_SONGS.push(song);
-  return { ok: true, song };
 };
