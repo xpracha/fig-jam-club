@@ -1,6 +1,7 @@
 // Queries and business logic for the sessions module. Server-only: never import this from a client component.
 import "server-only";
 import { and, asc, desc, eq, gte, lt, ne, notInArray } from "drizzle-orm";
+import { cacheLife, cacheTag } from "next/cache";
 import { cache } from "react";
 
 import type { SlotPerson } from "@/components/slot/slot-state";
@@ -132,16 +133,24 @@ export const getNextSession = async (
   return row ? toUpcomingSession(toSessionDetail(row)) : null;
 };
 
+// PAST_SESSIONS_TAG — cache tag of the finished sessions
+export const PAST_SESSIONS_TAG = "past-sessions";
+
 // getPastSessions — the latest finished sessions with their setlists
 export const getPastSessions = async (
   limit: number
 ): Promise<PastSession[]> => {
+  "use cache";
+  cacheLife("days");
+  cacheTag(PAST_SESSIONS_TAG);
+
   const rows = await db.query.jamSession.findMany({
     where: eq(jamSession.status, "FINISHED"),
     orderBy: desc(jamSession.startsAt),
     limit,
     with: withSetlist,
   });
+
   return rows.map((row) => toPastSession(toSessionDetail(row)));
 };
 
