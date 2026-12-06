@@ -95,6 +95,13 @@ export const ManagedSessionsFilterForm = ({
         ))}
       </NativeSelect>
     </div>
+    {/* New filters keep the chosen sort. */}
+    {filters.sort ? (
+      <>
+        <input type="hidden" name="sort" value={filters.sort} />
+        <input type="hidden" name="dir" value={filters.dir} />
+      </>
+    ) : null}
     <Button type="submit" variant="outline">
       Apply filters
     </Button>

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { connection } from "next/server";
 import { Suspense } from "react";
 
 import { ButtonLink } from "@/components/ui/button-link";
@@ -25,6 +26,8 @@ const AdminSessionsContent = async ({
     notFound();
   }
   const filters = parseManagedSessionsFilters(await searchParams);
+  // "Upcoming" depends on the time of the request (cacheComponents).
+  await connection();
   const result = await listSessionsForManagement(filters, user, new Date());
 
   return (

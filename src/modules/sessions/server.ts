@@ -14,6 +14,7 @@ import {
   notInArray,
   sql,
 } from "drizzle-orm";
+import type { SQLWrapper } from "drizzle-orm";
 import { cache } from "react";
 
 import type { YearMonth } from "@/lib/calendar";
@@ -41,7 +42,11 @@ import {
 import { markViewer } from "./lib/slots";
 import { toVenueShort } from "./lib/venue";
 import { MANAGED_SESSIONS_PAGE_SIZE } from "./schemas";
-import type { ManagedSessionsFilters, SessionFormInput } from "./schemas";
+import type {
+  ManagedSessionSort,
+  ManagedSessionsFilters,
+  SessionFormInput,
+} from "./schemas";
 import { fromPragueLocal, isEditable } from "./state";
 import type {
   AgendaSong,
@@ -430,9 +435,45 @@ const listenerCountSql = sql<number>`(select count(*) from listener_registration
 // Escapes LIKE wildcards so a search for "100%" finds just that.
 const escapeLike = (text: string) => text.replaceAll(/[\\%_]/gu, "\\$&");
 
-// listSessionsForManagement — every session matching the filters, upcoming
-// first (soonest on top), then past ones (latest on top); filtered, sorted
-// and paged in SQL
+// Status in the order of the session's lifecycle, not alphabetically.
+const statusOrderSql = sql<number>`case ${jamSession.status} when 'DRAFT' then 0 when 'SIGNUPS_OPEN' then 1 when 'SIGNUPS_CLOSED' then 2 when 'FINISHED' then 3 else 4 end`;
+
+const SORT_COLUMNS: Record<ManagedSessionSort, SQLWrapper[]> = {
+  title: [sql`${jamSession.title} collate nocase`],
+  date: [jamSession.startsAt],
+  status: [statusOrderSql],
+  manager: [
+    sql`${userTable.surname} collate nocase`,
+    sql`${userTable.name} collate nocase`,
+  ],
+  songs: [songCountSql],
+  slots: [filledPlacesSql],
+  listeners: [listenerCountSql],
+};
+
+// managedSessionsOrder — the chosen column (ties by date), or by default
+// upcoming first (soonest on top), then past ones (latest on top)
+const managedSessionsOrder = (
+  { sort, dir }: ManagedSessionsFilters,
+  now: Date
+) => {
+  if (sort) {
+    const by = dir === "asc" ? asc : desc;
+    return [
+      ...SORT_COLUMNS[sort].map((column) => by(column)),
+      by(jamSession.startsAt),
+    ];
+  }
+  const upcoming = sql`case when ${jamSession.startsAt} >= ${now.getTime()} then 0 else 1 end`;
+  return [
+    upcoming,
+    sql`case when ${upcoming} = 0 then ${jamSession.startsAt} end asc`,
+    desc(jamSession.startsAt),
+  ];
+};
+
+// listSessionsForManagement — every session matching the filters, in the
+// chosen order (see managedSessionsOrder); filtered, sorted and paged in SQL
 export const listSessionsForManagement = async (
   filters: ManagedSessionsFilters,
   viewer: CurrentUser,
@@ -459,7 +500,6 @@ export const listSessionsForManagement = async (
   const pageCount = Math.max(1, Math.ceil(total / MANAGED_SESSIONS_PAGE_SIZE));
   const page = Math.min(filters.page, pageCount);
 
-  const upcoming = sql`case when ${jamSession.startsAt} >= ${now.getTime()} then 0 else 1 end`;
   const rows = await db
     .select({
       session: jamSession,
@@ -473,11 +513,7 @@ export const listSessionsForManagement = async (
     .from(jamSession)
     .leftJoin(userTable, eq(userTable.id, jamSession.managerId))
     .where(where)
-    .orderBy(
-      upcoming,
-      sql`case when ${upcoming} = 0 then ${jamSession.startsAt} end asc`,
-      desc(jamSession.startsAt)
-    )
+    .orderBy(...managedSessionsOrder(filters, now))
     .limit(MANAGED_SESSIONS_PAGE_SIZE)
     .offset((page - 1) * MANAGED_SESSIONS_PAGE_SIZE);
 

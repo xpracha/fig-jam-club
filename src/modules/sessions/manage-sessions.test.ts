@@ -38,7 +38,15 @@ describe("parseManagedSessionsFilters", () => {
         time: ["past", "all"],
         page: "-2",
       })
-    ).toEqual({ status: "all", time: "past", manager: "all", q: "", page: 1 });
+    ).toEqual({
+      status: "all",
+      time: "past",
+      manager: "all",
+      q: "",
+      sort: null,
+      dir: "asc",
+      page: 1,
+    });
   });
 });
 
@@ -103,6 +111,21 @@ describe("listSessionsForManagement", () => {
     // LIKE wildcards are searched for literally.
     const wildcards = await list({ q: "100%_" });
     expect(wildcards.total).toBe(0);
+  });
+
+  it("sorts by a column, ties by date", async () => {
+    const byTitle = ids(await list({ sort: "title" }));
+    expect(byTitle.slice(0, 3)).toEqual([
+      "acoustic-warm-up",
+      "beginners-jam",
+      "britpop-night",
+    ]);
+    const bySongs = await list({ sort: "songs", dir: "desc" });
+    const songCounts = bySongs.sessions.map((s) => s.songCount);
+    expect(songCounts).toEqual(songCounts.toSorted((a, b) => b - a));
+    const byStatus = await list({ sort: "status" });
+    expect(byStatus.sessions[0]?.status).toBe("DRAFT");
+    expect(byStatus.sessions.at(-1)?.status).toBe("CANCELLED");
   });
 
   it("shows only the viewer's sessions with Mine", async () => {
