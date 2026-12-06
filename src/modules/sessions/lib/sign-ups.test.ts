@@ -18,7 +18,7 @@ const session = (status: SessionState = "SIGNUPS_OPEN"): SessionDetail => ({
   description: null,
   setlist: [
     {
-      id: 1,
+      id: "1",
       position: 1,
       song: { id: "1", title: "Wonderwall", artist: "Oasis" },
       slots: [
@@ -34,8 +34,8 @@ const session = (status: SessionState = "SIGNUPS_OPEN"): SessionDetail => ({
   ],
 });
 
-const MIC = { itemId: 1, instrument: "Microphone" };
-const DRUMS = { itemId: 1, instrument: "Drums" };
+const MIC = { itemId: "1", instrument: "Microphone" };
+const DRUMS = { itemId: "1", instrument: "Drums" };
 const queueOf = (s: SessionDetail) => s.setlist[0]?.slots[0]?.queue;
 const playersOf = (s: SessionDetail, index = 0) =>
   s.setlist[0]?.slots[index]?.players;
@@ -109,7 +109,7 @@ describe("joinQueue", () => {
 
   it("refuses a slot that still has a free place", () => {
     expect(
-      joinQueue(session(), { itemId: 1, instrument: "Drums" }, me)
+      joinQueue(session(), { itemId: "1", instrument: "Drums" }, me)
     ).toEqual({ ok: false, reason: "notFull" });
   });
 
@@ -143,9 +143,9 @@ describe("joinQueue", () => {
   });
 
   it("refuses an unknown slot", () => {
-    expect(joinQueue(session(), { itemId: 9, instrument: "Bass" }, me)).toEqual(
-      { ok: false, reason: "notFound" }
-    );
+    expect(
+      joinQueue(session(), { itemId: "9", instrument: "Bass" }, me)
+    ).toEqual({ ok: false, reason: "notFound" });
   });
 });
 

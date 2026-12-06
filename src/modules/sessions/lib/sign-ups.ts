@@ -3,7 +3,7 @@ import type { SlotPerson } from "@/components/slot/slot-state";
 import type { SessionDetail, SetlistSlot } from "../types";
 
 export interface SlotRef {
-  itemId: number;
+  itemId: string;
   instrument: string;
 }
 
@@ -90,6 +90,7 @@ export const signOut = (
   if (!slot.players.some((p) => p.id === personId)) {
     return { ok: false, reason: "notPlaying" };
   }
+
   const [next, ...rest] = slot.queue;
   const players = slot.players.filter((p) => p.id !== personId);
   slot.players = next ? [...players, next] : players;
@@ -116,6 +117,7 @@ export const joinQueue = (
   if (isOnOtherInstrument(session, ref, person.id)) {
     return { ok: false, reason: "otherInstrument" };
   }
+
   slot.queue = [...slot.queue, person];
   return { ok: true };
 };
@@ -133,6 +135,7 @@ export const leaveQueue = (
   if (!slot.queue.some((p) => p.id === personId)) {
     return { ok: false, reason: "notQueued" };
   }
+
   slot.queue = slot.queue.filter((p) => p.id !== personId);
   return { ok: true };
 };

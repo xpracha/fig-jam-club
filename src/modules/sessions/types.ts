@@ -96,7 +96,7 @@ export interface SetlistSlot extends Slot {
 
 // SetlistItem — a song at a position in a session's setlist
 export interface SetlistItem {
-  id: number;
+  id: string;
   position: number;
   song: Song;
   slots: SetlistSlot[];

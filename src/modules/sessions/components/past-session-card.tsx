@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
+import { SkeletonText } from "@/components/ui/skeleton";
 
 import { formatSessionDate } from "../format";
 import { sessionHref } from "../routes";
@@ -46,4 +47,45 @@ export const PastSessionCard = ({ session }: PastSessionCardProps) => (
       </div>
     </CardContent>
   </Card>
+);
+
+const PAST_PLACEHOLDERS = 3;
+
+// PastSessions — cards of past sessions, or a note when there are none
+export const PastSessions = ({ sessions }: { sessions: PastSession[] }) =>
+  sessions.length > 0 ? (
+    <ul className="grid gap-5 md:grid-cols-3">
+      {sessions.map((session) => (
+        <li key={session.id}>
+          <PastSessionCard session={session} />
+        </li>
+      ))}
+    </ul>
+  ) : (
+    <p className="type-body text-muted-foreground">No past sessions yet.</p>
+  );
+
+// PastSessionsSkeleton — placeholder for the past session cards
+export const PastSessionsSkeleton = () => (
+  <div className="grid gap-5 md:grid-cols-3">
+    {Array.from({ length: PAST_PLACEHOLDERS }, (_card, card) => (
+      <Card key={card} className="h-full">
+        <CardContent>
+          <div className="flex flex-col gap-3">
+            <p className="text-xs">
+              <SkeletonText className="w-24" />
+            </p>
+            <p className="type-heading-md">
+              <SkeletonText className="w-44" />
+            </p>
+            <p className="text-sm">
+              <SkeletonText className="w-52" />
+              <SkeletonText className="w-48" />
+              <SkeletonText className="w-40" />
+            </p>
+          </div>
+        </CardContent>
+      </Card>
+    ))}
+  </div>
 );

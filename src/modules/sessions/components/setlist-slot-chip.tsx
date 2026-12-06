@@ -7,7 +7,7 @@ import type { SetlistSlot } from "../types";
 import { SlotLeaveDialog } from "./slot-leave-dialog";
 
 interface SetlistSlotChipProps {
-  itemId: number;
+  itemId: string;
   songTitle: string;
   slot: SetlistSlot;
   /** The viewer already plays or waits on another instrument of this song. */

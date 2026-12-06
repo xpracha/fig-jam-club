@@ -6,7 +6,6 @@ import {
   isPast,
   isVisibleTo,
   selectInMonth,
-  selectUpcoming,
   toPastSession,
   toUpcomingSession,
 } from "./list";
@@ -74,27 +73,6 @@ describe("selectInMonth", () => {
     expect(
       ids(selectInMonth([halloweenLate], { year: 2026, month: 11 }))
     ).toEqual(["late"]);
-  });
-});
-
-describe("selectUpcoming", () => {
-  const sessions = [
-    session("past", "2026-11-25T19:00:00+01:00", "FINISHED"),
-    session("c", "2027-01-13T19:00:00+01:00", "SIGNUPS_CLOSED"),
-    session("a", "2026-12-02T19:00:00+01:00"),
-    session("cancelled", "2026-12-09T19:00:00+01:00", "CANCELLED"),
-    session("b", "2026-12-16T19:00:00+01:00"),
-    session("d", "2027-01-27T19:00:00+01:00", "DRAFT"),
-  ];
-
-  it("returns the next sessions in order, skipping past and cancelled", () => {
-    expect(ids(selectUpcoming(sessions, NOW, 3))).toEqual(["a", "b", "c"]);
-  });
-
-  it("returns fewer when not enough are planned", () => {
-    expect(ids(selectUpcoming(sessions, new Date("2027-01-20"), 3))).toEqual([
-      "d",
-    ]);
   });
 });
 

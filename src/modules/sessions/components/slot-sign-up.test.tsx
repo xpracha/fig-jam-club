@@ -32,7 +32,7 @@ const guitar = slot("Guitar", [tomas]);
 const slots = [drums, microphone, bass, guitar];
 
 const wonderwall: SetlistItem = {
-  id: 1,
+  id: "1",
   position: 1,
   song: { id: "1", title: "Wonderwall", artist: "Oasis" },
   slots,
@@ -49,7 +49,7 @@ const renderWith = (access: SignUpAccess, ui: React.ReactNode) =>
 const chip = (target: SetlistSlot, access: SignUpAccess = "allowed") =>
   renderWith(
     access,
-    <SetlistSlotChip itemId={1} songTitle="Wonderwall" slot={target} />
+    <SetlistSlotChip itemId="1" songTitle="Wonderwall" slot={target} />
   );
 
 beforeEach(() => {
@@ -68,7 +68,7 @@ describe("SetlistSlotChip", () => {
     expect(changeSlotAction).toHaveBeenCalledWith({
       kind,
       sessionId: "britpop-night",
-      itemId: 1,
+      itemId: "1",
       instrument: target.instrument,
     });
   });
@@ -121,7 +121,7 @@ describe("SetlistSlotChip", () => {
     vi.spyOn(console, "error").mockImplementation(() => null);
 
     expect(() =>
-      render(<SetlistSlotChip itemId={1} songTitle="Wonderwall" slot={drums} />)
+      render(<SetlistSlotChip itemId="1" songTitle="Wonderwall" slot={drums} />)
     ).toThrow("useSlotSignUp must be used inside <SlotSignUpProvider>");
   });
 });
@@ -204,7 +204,7 @@ describe("SongCard", () => {
 
   it("offers every instrument while the viewer isn't on the song", () => {
     const item: SetlistItem = {
-      id: 2,
+      id: "2",
       position: 2,
       song: { id: "2", title: "Song 2", artist: "Blur" },
       slots: [slot("Drums", []), slot("Guitar", [tomas])],
