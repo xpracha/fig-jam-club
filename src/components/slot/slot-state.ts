@@ -69,6 +69,23 @@ export const formatQueueStatus = (
     : "Nobody in the queue yet";
 };
 
+/** "Nobody signed up yet", "2 places free", or the queue status once every place is taken */
+export const formatSlotStatus = (input: {
+  filled: number;
+  capacity: number;
+  queueLength: number;
+  viewerQueuePosition: number;
+}): string => {
+  const free = input.capacity - input.filled;
+  if (input.filled === 0) {
+    return "Nobody signed up yet";
+  }
+  if (free > 0) {
+    return `${free} ${free === 1 ? "place" : "places"} free`;
+  }
+  return formatQueueStatus(input.queueLength, input.viewerQueuePosition);
+};
+
 /** "1/1 · full", "0/2 · open" */
 export const formatSlotCapacity = (filled: number, capacity: number): string =>
   `${filled}/${capacity} · ${filled >= capacity ? "full" : "open"}`;

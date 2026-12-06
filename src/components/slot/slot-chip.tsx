@@ -1,12 +1,16 @@
+"use client";
+
 import { cva } from "class-variance-authority";
 import { cn } from "cn";
+import { ChevronDownIcon } from "lucide-react";
+import { useId, useState } from "react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 
 import {
-  formatQueueStatus,
   formatShortName,
+  formatSlotStatus,
   getSlotState,
   getViewerStatus,
   SLOT_ACTIONS,
@@ -31,8 +35,10 @@ const slotChipVariants = cva(
 
 interface SlotChipProps {
   instrument: string;
-  /** The player in a single-capacity slot; mark the viewer with `isViewer`. */
-  player?: SlotPerson;
+  /** Places in the slot; more than one shows "x/y signed up" with an expandable list. */
+  capacity?: number;
+  /** Signed-up players; mark the viewer with `isViewer`. */
+  players?: SlotPerson[];
   /** Substitute queue in order; mark the viewer with `isViewer`. */
   queue?: SlotPerson[];
   /** Fired by the state's button: sign up, join queue, sign out or leave queue. */
@@ -42,25 +48,57 @@ interface SlotChipProps {
   className?: string;
 }
 
+// PlayerName — a player's short name with a dot, highlighted for the viewer
+const PlayerName = ({ person }: { person: SlotPerson }) => (
+  <span className="flex min-w-0 items-center gap-2">
+    <span
+      aria-hidden
+      className={cn(
+        "edge border-border size-4 shrink-0 rounded-full",
+        person.isViewer ? "bg-primary" : "bg-cta"
+      )}
+    />
+    <span
+      className={cn(
+        "truncate font-semibold",
+        person.isViewer && "text-primary"
+      )}
+    >
+      {formatShortName(person)}
+      {person.isViewer ? <span className="sr-only"> (you)</span> : null}
+    </span>
+  </span>
+);
+
+// SinglePlace — the player of a one-place slot, or "Free"
+const SinglePlace = ({ player }: { player?: SlotPerson }) =>
+  player ? (
+    <PlayerName person={player} />
+  ) : (
+    <span className="text-muted-foreground shrink-0">Free</span>
+  );
+
 /** Compact slot used inside lists (e.g. a setlist song's lineup). */
 export const SlotChip = ({
   instrument,
-  player,
+  capacity = 1,
+  players = NO_PEOPLE,
   queue = NO_PEOPLE,
   onAction,
   actionPending = false,
   className,
 }: SlotChipProps) => {
+  const [expanded, setExpanded] = useState(false);
+  const placesId = useId();
   const state = getSlotState({
-    filled: player ? 1 : 0,
-    capacity: 1,
-    viewerStatus: getViewerStatus(player ? [player] : NO_PEOPLE, queue),
+    filled: players.length,
+    capacity,
+    viewerStatus: getViewerStatus(players, queue),
   });
   const viewerQueuePosition = queue.findIndex((p) => p.isViewer) + 1;
   const action = onAction ? SLOT_ACTIONS[state] : undefined;
-  const status = player
-    ? formatQueueStatus(queue.length, viewerQueuePosition)
-    : "Nobody signed up yet";
+  const [player] = players;
+  const freePlaces = Math.max(0, capacity - players.length);
 
   return (
     <div
@@ -70,28 +108,46 @@ export const SlotChip = ({
       <div className="flex h-10 min-w-0 items-center justify-between gap-3 px-3">
         <span className="font-heading truncate font-bold">{instrument}</span>
 
-        {player ? (
-          <span className="flex min-w-0 items-center gap-2">
-            <span
+        {capacity > 1 ? (
+          <button
+            type="button"
+            aria-expanded={expanded}
+            aria-controls={placesId}
+            onClick={() => setExpanded((open) => !open)}
+            className="focus-ring flex shrink-0 items-center gap-1 rounded-sm font-semibold hover:underline"
+          >
+            {players.length}/{capacity} signed up
+            <ChevronDownIcon
               aria-hidden
               className={cn(
-                "edge border-border size-4 shrink-0 rounded-full",
-                state === "mine" ? "bg-primary" : "bg-cta"
+                "size-4 transition-transform",
+                expanded && "rotate-180"
               )}
             />
-            <span
-              className={cn(
-                "truncate font-semibold",
-                state === "mine" && "text-primary"
-              )}
-            >
-              {formatShortName(player)}
-            </span>
-          </span>
+          </button>
         ) : (
-          <span className="text-muted-foreground shrink-0">Free</span>
+          <SinglePlace player={player} />
         )}
       </div>
+
+      {capacity > 1 && expanded ? (
+        <ul
+          id={placesId}
+          aria-label={`${instrument} places`}
+          className="flex flex-col gap-1.5 px-3 pb-2"
+        >
+          {players.map((person) => (
+            <li key={person.id}>
+              <PlayerName person={person} />
+            </li>
+          ))}
+          {Array.from({ length: freePlaces }, (_, index) => (
+            <li key={`free-${index}`} className="text-muted-foreground">
+              Free
+            </li>
+          ))}
+        </ul>
+      ) : null}
 
       <div
         className={cn(
@@ -100,7 +156,14 @@ export const SlotChip = ({
         )}
       >
         <div className="flex h-6 min-w-0 items-center justify-between gap-2 text-xs">
-          <span className="text-muted-foreground truncate">{status}</span>
+          <span className="text-muted-foreground truncate">
+            {formatSlotStatus({
+              filled: players.length,
+              capacity,
+              queueLength: queue.length,
+              viewerQueuePosition,
+            })}
+          </span>
           {viewerQueuePosition > 0 ? (
             <Badge variant="highlight" raised>
               You · #{viewerQueuePosition}

@@ -66,6 +66,7 @@ describe("markViewer", () => {
     expect(people.filter((p) => p.isViewer).map((p) => p.id)).toEqual([
       MOCK_CURRENT_USER_ID,
       MOCK_CURRENT_USER_ID,
+      MOCK_CURRENT_USER_ID,
     ]);
   });
 
@@ -85,7 +86,11 @@ describe("filterSlots", () => {
       filterSlots(setlist, isViewerSlot).flatMap(({ song, slots }) =>
         slots.map((s) => `${s.instrument} · ${song.title}`)
       )
-    ).toEqual(["Bass · Wonderwall", "Bass · Common People"]);
+    ).toEqual([
+      "Bass · Wonderwall",
+      "Bass · Common People",
+      "Microphone · Bitter Sweet Symphony",
+    ]);
   });
 
   it("drops items without matching slots and sorts by position", () => {
@@ -109,7 +114,7 @@ describe("filterSlots", () => {
 
 describe("countPlaces", () => {
   it("counts total and free places of the mock session", () => {
-    expect(countPlaces(setlist)).toEqual({ total: 20, free: 7 });
+    expect(countPlaces(setlist)).toEqual({ total: 23, free: 7 });
   });
 
   it("counts free places in multi-player slots", () => {

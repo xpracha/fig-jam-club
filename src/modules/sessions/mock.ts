@@ -42,6 +42,13 @@ const withQueues = (
 ): SetlistSlot[] =>
   base.map((slot) => ({ ...slot, queue: queues[slot.instrument] ?? [] }));
 
+// withPlaces — slots with more than one place set per instrument
+const withPlaces = (
+  base: SetlistSlot[],
+  places: Record<string, { capacity: number; players: SlotPerson[] }>
+): SetlistSlot[] =>
+  base.map((slot) => ({ ...slot, ...places[slot.instrument] }));
+
 const performers = MOCK_PERFORMERS;
 const p = performers;
 
@@ -251,7 +258,7 @@ export const MOCK_SESSIONS: SessionDetail[] = [
     title: "Britpop Night",
     theme: "90s British guitar pop",
     description:
-      "Grab an instrument slot on any song — each slot holds one musician. Arrangements are agreed on Discord.",
+      "Grab an instrument slot on any song. Arrangements are agreed on Discord.",
     startsAt: "2026-12-02T19:00:00+01:00",
     venue: VENUE,
     venueShort: VENUE_SHORT,
@@ -291,19 +298,32 @@ export const MOCK_SESSIONS: SessionDetail[] = [
         id: 3,
         position: 3,
         song: { id: "3", title: "Common People", artist: "Pulp" },
-        slots: slots(
-          performers.klara,
-          null,
-          performers.demo,
-          performers.jakub,
-          null
+        slots: withPlaces(
+          slots(
+            performers.klara,
+            null,
+            performers.demo,
+            performers.jakub,
+            null
+          ),
+          {
+            Guitar: {
+              capacity: 3,
+              players: [performers.tomas, performers.adam],
+            },
+          }
         ),
       },
       {
         id: 4,
         position: 4,
         song: { id: "4", title: "Bitter Sweet Symphony", artist: "The Verve" },
-        slots: slots(null, performers.tomas),
+        slots: withPlaces(slots(null, performers.tomas), {
+          Microphone: {
+            capacity: 2,
+            players: [performers.demo],
+          },
+        }),
       },
     ],
   },

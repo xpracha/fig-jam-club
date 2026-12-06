@@ -28,7 +28,8 @@ export const SetlistSlotChip = ({
     <>
       <SlotChip
         instrument={slot.instrument}
-        player={slot.players[0]}
+        capacity={slot.capacity}
+        players={slot.players}
         queue={slot.queue}
         onAction={allowed ? request : undefined}
         actionPending={pending}

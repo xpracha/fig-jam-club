@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
@@ -24,7 +24,7 @@ describe("SlotChip", () => {
     render(
       <SlotChip
         instrument="Microphone"
-        player={lucie}
+        players={[lucie]}
         queue={[tomas]}
         onAction={vi.fn()}
       />
@@ -41,7 +41,7 @@ describe("SlotChip", () => {
     render(
       <SlotChip
         instrument="Microphone"
-        player={lucie}
+        players={[lucie]}
         queue={[tomas, me]}
         onAction={vi.fn()}
       />
@@ -58,7 +58,7 @@ describe("SlotChip", () => {
     render(
       <SlotChip
         instrument="Bass"
-        player={me}
+        players={[me]}
         queue={[tomas]}
         onAction={vi.fn()}
       />
@@ -71,7 +71,9 @@ describe("SlotChip", () => {
   });
 
   it("shows no button when the viewer can't sign up", () => {
-    render(<SlotChip instrument="Microphone" player={lucie} queue={[tomas]} />);
+    render(
+      <SlotChip instrument="Microphone" players={[lucie]} queue={[tomas]} />
+    );
 
     expect(screen.getByText("1 in queue")).toBeInTheDocument();
     expect(screen.queryByRole("button")).toBeNull();
@@ -82,5 +84,95 @@ describe("SlotChip", () => {
 
     expect(screen.getByText("Nobody signed up yet")).toBeInTheDocument();
     expect(screen.queryByRole("button")).toBeNull();
+  });
+
+  describe("with more than one place", () => {
+    it("shows how many signed up instead of the players", () => {
+      render(
+        <SlotChip instrument="Guitar" capacity={3} players={[lucie, me]} />
+      );
+
+      expect(
+        screen.getByRole("button", { name: "2/3 signed up" })
+      ).toHaveAttribute("aria-expanded", "false");
+      expect(screen.queryByText("Lucie P.")).toBeNull();
+      expect(screen.getByText("1 place free")).toBeInTheDocument();
+    });
+
+    it("expands into the list of places, with the viewer marked", async () => {
+      render(
+        <SlotChip instrument="Guitar" capacity={3} players={[lucie, me]} />
+      );
+
+      await userEvent.click(
+        screen.getByRole("button", { name: "2/3 signed up" })
+      );
+
+      const places = within(
+        screen.getByRole("list", { name: "Guitar places" })
+      );
+      expect(
+        places.getAllByRole("listitem").map((item) => item.textContent)
+      ).toEqual(["Lucie P.", "Demo D. (you)", "Free"]);
+      expect(
+        screen.getByRole("button", { name: "2/3 signed up" })
+      ).toHaveAttribute("aria-expanded", "true");
+    });
+
+    it("collapses again on a second click", async () => {
+      render(<SlotChip instrument="Guitar" capacity={2} players={[lucie]} />);
+      const toggle = screen.getByRole("button", { name: "1/2 signed up" });
+
+      await userEvent.click(toggle);
+      await userEvent.click(toggle);
+
+      expect(screen.queryByRole("list", { name: "Guitar places" })).toBeNull();
+    });
+
+    it("lets the viewer sign up while places are free", () => {
+      render(
+        <SlotChip
+          instrument="Guitar"
+          capacity={2}
+          players={[lucie]}
+          onAction={vi.fn()}
+        />
+      );
+
+      expect(
+        screen.getByRole("button", { name: "Sign up: Guitar" })
+      ).toBeInTheDocument();
+    });
+
+    it("offers the queue once every place is taken", () => {
+      render(
+        <SlotChip
+          instrument="Guitar"
+          capacity={2}
+          players={[lucie, tomas]}
+          onAction={vi.fn()}
+        />
+      );
+
+      expect(screen.getByText("Nobody in the queue yet")).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: "Join queue: Guitar" })
+      ).toBeInTheDocument();
+    });
+
+    it("lets a viewer who plays sign out", () => {
+      render(
+        <SlotChip
+          instrument="Guitar"
+          capacity={2}
+          players={[lucie, me]}
+          onAction={vi.fn()}
+        />
+      );
+
+      expect(
+        screen.getByRole("button", { name: "Sign out: Guitar" })
+      ).toBeInTheDocument();
+    });
   });
 });
