@@ -1,4 +1,3 @@
-import { SlotChip } from "@/components/slot/slot-chip";
 import { SongCover } from "@/components/song-cover";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -12,6 +11,7 @@ import {
 
 import { countPlaces } from "../lib/slots";
 import type { SetlistItem } from "../types";
+import { SetlistSlotChip } from "./setlist-slot-chip";
 
 interface SongCardProps {
   item: SetlistItem;
@@ -50,10 +50,10 @@ export const SongCard = ({ item }: SongCardProps) => {
         <ul className="flex flex-col gap-2 sm:grid sm:grid-cols-3 xl:grid-cols-5">
           {item.slots.map((slot) => (
             <li key={slot.instrument}>
-              <SlotChip
-                instrument={slot.instrument}
-                player={slot.players[0]}
-                queue={slot.queue}
+              <SetlistSlotChip
+                itemId={item.id}
+                songTitle={item.song.title}
+                slot={slot}
               />
             </li>
           ))}

@@ -38,6 +38,37 @@ export const getSlotState = (input: {
   return input.filled >= input.capacity ? "full" : "open";
 };
 
+/** The main button of each slot state, shared by SlotCard and SlotChip. */
+export const SLOT_ACTIONS: Record<
+  SlotState,
+  { label: string; variant: "cta" | "outline" | "destructive" }
+> = {
+  open: { label: "Sign up", variant: "cta" },
+  full: { label: "Join queue", variant: "outline" },
+  mine: { label: "Sign out", variant: "destructive" },
+  queued: { label: "Leave queue", variant: "outline" },
+};
+
+/** "Lucie P." — first name and surname initial. */
+export const formatShortName = ({ name, surname }: SlotPerson): string =>
+  surname ? `${name} ${surname.at(0)}.` : name;
+
+/** "You're next", "2 ahead of you", "3 in queue", "Nobody in the queue yet" */
+export const formatQueueStatus = (
+  queueLength: number,
+  viewerPosition: number
+): string => {
+  if (viewerPosition === 1) {
+    return "You're next";
+  }
+  if (viewerPosition > 1) {
+    return `${viewerPosition - 1} ahead of you`;
+  }
+  return queueLength > 0
+    ? `${queueLength} in queue`
+    : "Nobody in the queue yet";
+};
+
 /** "1/1 · full", "0/2 · open" */
 export const formatSlotCapacity = (filled: number, capacity: number): string =>
   `${filled}/${capacity} · ${filled >= capacity ? "full" : "open"}`;

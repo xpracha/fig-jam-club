@@ -1,5 +1,8 @@
+import { PencilIcon } from "lucide-react";
+
 import { PageBreadcrumbs } from "@/components/page-breadcrumbs";
 import { Badge } from "@/components/ui/badge";
+import { ButtonLink } from "@/components/ui/button-link";
 
 import { formatSessionDateTime } from "../format";
 import type { SessionDetail, SessionState } from "../types";
@@ -14,10 +17,14 @@ const statusLabels: Record<SessionState, string> = {
 
 interface SessionHeaderProps {
   session: SessionDetail;
+  canEdit?: boolean;
 }
 
 // SessionHeader — breadcrumb, title, status, schedule and theme of a jam session
-export const SessionHeader = ({ session }: SessionHeaderProps) => {
+export const SessionHeader = ({
+  session,
+  canEdit = false,
+}: SessionHeaderProps) => {
   const details = [
     session.theme ? `Theme: ${session.theme}.` : null,
     session.description,
@@ -34,6 +41,16 @@ export const SessionHeader = ({ session }: SessionHeaderProps) => {
 
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="type-heading-xl">{session.title}</h1>
+        {canEdit && (
+          <ButtonLink
+            href={`/sessions/${session.id}/edit`}
+            variant="outline"
+            size="sm"
+          >
+            <PencilIcon aria-hidden />
+            Edit
+          </ButtonLink>
+        )}
         <Badge>{statusLabels[session.status]}</Badge>
       </div>
 

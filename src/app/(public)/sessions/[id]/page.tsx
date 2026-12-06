@@ -3,8 +3,11 @@ import { notFound } from "next/navigation";
 
 import { SessionHeader } from "@/modules/sessions/components/session-header";
 import { Setlist } from "@/modules/sessions/components/setlist";
+import { SlotSignUpProvider } from "@/modules/sessions/components/slot-sign-up-provider";
 import { YourSlotsCard } from "@/modules/sessions/components/your-slots-card";
+import { getSignUpAccess } from "@/modules/sessions/lib/sign-up-access";
 import { getSessionDetail } from "@/modules/sessions/server";
+import { canManageSessions } from "@/modules/users/permissions";
 import { getCurrentUser } from "@/modules/users/server";
 
 export const generateMetadata = async ({
@@ -30,13 +33,21 @@ const SessionPage = async ({ params }: PageProps<"/sessions/[id]">) => {
   }
 
   return (
-    <main className="mx-auto flex w-full max-w-6xl flex-col gap-8 px-4 py-8">
-      <div className="flex flex-col gap-6 sm:flex-row sm:items-start sm:justify-between">
-        <SessionHeader session={session} />
-        <YourSlotsCard setlist={session.setlist} />
-      </div>
-      <Setlist setlist={session.setlist} />
-    </main>
+    <SlotSignUpProvider
+      sessionId={session.id}
+      access={getSignUpAccess(user?.role, session.status)}
+    >
+      <main className="mx-auto flex w-full max-w-6xl flex-col gap-8 px-4 py-8">
+        <div className="flex flex-col gap-6 sm:flex-row sm:items-start sm:justify-between">
+          <SessionHeader
+            session={session}
+            canEdit={canManageSessions(user?.role)}
+          />
+          <YourSlotsCard setlist={session.setlist} />
+        </div>
+        <Setlist setlist={session.setlist} />
+      </main>
+    </SlotSignUpProvider>
   );
 };
 

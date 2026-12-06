@@ -10,7 +10,7 @@ export const MOCK_CURRENT_USER_ID = "mock";
 const VENUE = "FI MUNI, Room A217";
 const VENUE_SHORT = "A217";
 
-const performers = {
+export const MOCK_PERFORMERS = {
   demo: { id: MOCK_CURRENT_USER_ID, name: "Demo", surname: "Demovič" },
   lucie: { id: "user-lucie", name: "Lucie", surname: "Pokorná" },
   tomas: { id: "user-tomas", name: "Tomáš", surname: "Kovář" },
@@ -35,6 +35,14 @@ const slots = (...assigned: (SlotPerson | null)[]): SetlistSlot[] =>
     };
   });
 
+// withQueues — slots with substitute queues set per instrument
+const withQueues = (
+  base: SetlistSlot[],
+  queues: Record<string, SlotPerson[]>
+): SetlistSlot[] =>
+  base.map((slot) => ({ ...slot, queue: queues[slot.instrument] ?? [] }));
+
+const performers = MOCK_PERFORMERS;
 const p = performers;
 
 const playedSong = (
@@ -253,24 +261,30 @@ export const MOCK_SESSIONS: SessionDetail[] = [
         id: 1,
         position: 1,
         song: { id: "1", title: "Wonderwall", artist: "Oasis" },
-        slots: slots(
-          performers.lucie,
-          performers.tomas,
-          performers.demo,
-          performers.jakub,
-          performers.eva
+        slots: withQueues(
+          slots(
+            performers.lucie,
+            performers.tomas,
+            performers.demo,
+            performers.jakub,
+            performers.eva
+          ),
+          { Microphone: [performers.klara, performers.adam] }
         ),
       },
       {
         id: 2,
         position: 2,
         song: { id: "2", title: "Song 2", artist: "Blur" },
-        slots: slots(
-          performers.adam,
-          performers.marek,
-          performers.ondrej,
-          null,
-          performers.eva
+        slots: withQueues(
+          slots(
+            performers.adam,
+            performers.marek,
+            performers.ondrej,
+            null,
+            performers.eva
+          ),
+          { Guitar: [performers.lucie, performers.demo] }
         ),
       },
       {

@@ -2,14 +2,21 @@ import { cva } from "class-variance-authority";
 import { cn } from "cn";
 
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 
-import { getSlotState, getViewerStatus } from "./slot-state";
+import {
+  formatQueueStatus,
+  formatShortName,
+  getSlotState,
+  getViewerStatus,
+  SLOT_ACTIONS,
+} from "./slot-state";
 import type { SlotPerson } from "./slot-state";
 
 const NO_PEOPLE: SlotPerson[] = [];
 
 const slotChipVariants = cva(
-  "rounded-control edge flex h-10 min-w-0 items-center justify-between gap-3 px-3 text-sm",
+  "rounded-control edge flex h-full min-w-0 flex-col text-sm",
   {
     variants: {
       state: {
@@ -28,7 +35,10 @@ interface SlotChipProps {
   player?: SlotPerson;
   /** Substitute queue in order; mark the viewer with `isViewer`. */
   queue?: SlotPerson[];
-  onSignUp?: () => void;
+  /** Fired by the state's button: sign up, join queue, sign out or leave queue. */
+  onAction?: () => void;
+  /** Disables the button while its action runs. */
+  actionPending?: boolean;
   className?: string;
 }
 
@@ -37,7 +47,8 @@ export const SlotChip = ({
   instrument,
   player,
   queue = NO_PEOPLE,
-  onSignUp,
+  onAction,
+  actionPending = false,
   className,
 }: SlotChipProps) => {
   const state = getSlotState({
@@ -45,53 +56,71 @@ export const SlotChip = ({
     capacity: 1,
     viewerStatus: getViewerStatus(player ? [player] : NO_PEOPLE, queue),
   });
-  const queueLength = queue.length;
-  // 1-based; 0 means the viewer is not in the queue.
   const viewerQueuePosition = queue.findIndex((p) => p.isViewer) + 1;
-  const showViewerPosition = viewerQueuePosition > 0;
+  const action = onAction ? SLOT_ACTIONS[state] : undefined;
+  const status = player
+    ? formatQueueStatus(queue.length, viewerQueuePosition)
+    : "Nobody signed up yet";
 
   return (
     <div
       data-state={state}
       className={cn(slotChipVariants({ state }), className)}
     >
-      <span className="font-heading truncate font-bold">{instrument}</span>
+      <div className="flex h-10 min-w-0 items-center justify-between gap-3 px-3">
+        <span className="font-heading truncate font-bold">{instrument}</span>
 
-      {player ? (
-        <span className="flex min-w-0 items-center gap-2">
-          <span
-            aria-hidden
-            className={cn(
-              "edge border-border size-4 shrink-0 rounded-full",
-              state === "mine" ? "bg-primary" : "bg-cta"
-            )}
-          />
-          <span
-            className={cn(
-              "truncate font-semibold",
-              state === "mine" && "text-primary"
-            )}
-          >
-            {player.name} {player.surname.at(0) ?? ""}.
+        {player ? (
+          <span className="flex min-w-0 items-center gap-2">
+            <span
+              aria-hidden
+              className={cn(
+                "edge border-border size-4 shrink-0 rounded-full",
+                state === "mine" ? "bg-primary" : "bg-cta"
+              )}
+            />
+            <span
+              className={cn(
+                "truncate font-semibold",
+                state === "mine" && "text-primary"
+              )}
+            >
+              {formatShortName(player)}
+            </span>
           </span>
-          {showViewerPosition ? (
+        ) : (
+          <span className="text-muted-foreground shrink-0">Free</span>
+        )}
+      </div>
+
+      <div
+        className={cn(
+          "flex flex-1 flex-col gap-2 border-t border-dashed px-3 py-2",
+          state === "mine" ? "border-primary/40" : "border-border/60"
+        )}
+      >
+        <div className="flex h-6 min-w-0 items-center justify-between gap-2 text-xs">
+          <span className="text-muted-foreground truncate">{status}</span>
+          {viewerQueuePosition > 0 ? (
             <Badge variant="highlight" raised>
               You · #{viewerQueuePosition}
             </Badge>
           ) : null}
-          {!showViewerPosition && queueLength > 0 ? (
-            <Badge variant="cta">Queue {queueLength}</Badge>
-          ) : null}
-        </span>
-      ) : (
-        <button
-          type="button"
-          onClick={onSignUp}
-          className="font-heading text-primary focus-ring shrink-0 rounded-sm font-bold hover:underline"
-        >
-          + Sign up
-        </button>
-      )}
+        </div>
+
+        {action ? (
+          <Button
+            variant={action.variant}
+            size="sm"
+            disabled={actionPending}
+            onClick={onAction}
+            aria-label={`${action.label}: ${instrument}`}
+            className="mt-auto"
+          >
+            {action.label}
+          </Button>
+        ) : null}
+      </div>
     </div>
   );
 };
