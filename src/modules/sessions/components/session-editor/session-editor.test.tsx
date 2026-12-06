@@ -1,4 +1,10 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -361,9 +367,12 @@ describe("SessionEditor", () => {
     await user.click(screen.getByRole("button", { name: "Delete draft" }));
     const dialog = await screen.findByRole("alertdialog");
     expect(within(dialog).getByText("Delete this draft?")).toBeVisible();
-    expect(
-      within(dialog).getByRole("button", { name: "Keep draft" })
-    ).toHaveFocus();
+    // Base UI moves the focus once the dialog has opened.
+    await waitFor(() =>
+      expect(
+        within(dialog).getByRole("button", { name: "Keep draft" })
+      ).toHaveFocus()
+    );
 
     await user.click(
       within(dialog).getByRole("button", { name: "Delete draft" })
@@ -398,9 +407,12 @@ describe("SessionEditor", () => {
       within(dialog).getByText(`Cancel ${PUBLISHED.title}?`)
     ).toBeVisible();
     expect(within(dialog).getByText(/notified by email/u)).toBeVisible();
-    expect(
-      within(dialog).getByRole("button", { name: "Keep session" })
-    ).toHaveFocus();
+    // Base UI moves the focus once the dialog has opened.
+    await waitFor(() =>
+      expect(
+        within(dialog).getByRole("button", { name: "Keep session" })
+      ).toHaveFocus()
+    );
 
     await user.click(
       within(dialog).getByRole("button", { name: "Cancel session" })
