@@ -15,7 +15,7 @@ vi.mock("../actions", () => ({ suggestSongAction: vi.fn() }));
 const action = vi.mocked(suggestSongAction);
 
 // "Superstition" by Stevie Wonder is already in the catalogue.
-const IN_CATALOGUE = ["3000102"];
+const IN_CATALOGUE = ["2505668"];
 
 const openDialog = async () => {
   const user = userEvent.setup();
@@ -86,7 +86,7 @@ describe("SuggestSongDialog", () => {
 
     expect(action).toHaveBeenCalledWith({
       source: "catalog",
-      externalId: "3100002",
+      externalId: "1067039",
     });
     expect(toast.success).toHaveBeenCalledWith("Suggested “Superstition”");
     await waitFor(() => {

@@ -2,6 +2,8 @@
 import { NextRequest } from "next/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { fakeCatalog } from "@/modules/songs/catalog/fake";
+import { CatalogUnavailableError } from "@/modules/songs/catalog/types";
 import { getCurrentUser } from "@/modules/users/server";
 import type { CurrentUser } from "@/modules/users/types";
 
@@ -20,8 +22,20 @@ const search = (query: string) =>
   GET(new NextRequest(`http://localhost/api/songs/search${query}`));
 
 afterEach(() => {
+  vi.restoreAllMocks();
   vi.clearAllMocks();
 });
+
+// catalogDown — the music catalog fails once, as when Deezer is down; the
+// error log it causes is silenced
+const catalogDown = (method: "search" | "getTrack") => {
+  vi.spyOn(console, "error").mockImplementation(() => {
+    // silenced
+  });
+  vi.spyOn(fakeCatalog, method).mockRejectedValueOnce(
+    new CatalogUnavailableError("Deezer can't be reached")
+  );
+};
 
 describe("GET /api/songs/search", () => {
   it("returns the matching catalog tracks", async () => {
@@ -31,7 +45,7 @@ describe("GET /api/songs/search", () => {
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual([
       expect.objectContaining({
-        externalId: "3000115",
+        externalId: "67238735",
         title: "Get Lucky",
         artist: "Daft Punk",
       }),
@@ -50,6 +64,13 @@ describe("GET /api/songs/search", () => {
     loggedInAs(MEMBER);
     const response = await search(`?q=${"x".repeat(101)}`);
     expect(response.status).toBe(400);
+  });
+
+  it("answers 502 when the music catalog can't be searched", async () => {
+    loggedInAs(MEMBER);
+    catalogDown("search");
+    const response = await search("?q=lucky");
+    expect(response.status).toBe(502);
   });
 
   it("lets only members search, checked on the server (NFR-4)", async () => {

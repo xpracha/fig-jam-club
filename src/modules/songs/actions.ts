@@ -91,6 +91,12 @@ export const suggestSongAction = async (
         error: `This song wasn't found on ${catalogProvider.name}`,
       };
     }
+    if (result.reason === "unavailable") {
+      return {
+        ok: false,
+        error: `${catalogProvider.name} isn't answering. Try again later, or add the song manually.`,
+      };
+    }
     const { existing, tab } = result;
     return {
       ok: false,

@@ -19,33 +19,33 @@ const track = (
 });
 
 export const FAKE_CATALOG_TRACKS: CatalogTrack[] = [
-  track(3_000_102, "Superstition", "Stevie Wonder", "Talking Book", "Funk"),
+  track(2_505_668, "Superstition", "Stevie Wonder", "Talking Book", "Funk"),
   track(
-    3_100_001,
+    846_480_662,
     "Superstition (Live)",
     "Stevie Wonder",
-    "Live at Last",
+    "Natural Wonder",
     "Funk"
   ),
   track(
-    3_100_002,
+    1_067_039,
     "Superstition",
     "Jeff Beck",
     "Beck, Bogert & Appice",
     "Rock"
   ),
-  track(3_000_115, "Get Lucky", "Daft Punk", "Random Access Memories", "Funk"),
+  track(67_238_735, "Get Lucky", "Daft Punk", "Random Access Memories", "Funk"),
   track(
-    3_100_003,
+    92_734_438,
     "Uptown Funk",
     "Mark Ronson, Bruno Mars",
     "Uptown Special",
     "Funk"
   ),
-  track(3_100_004, "Lovely Day", "Bill Withers", "Menagerie", "Soul"),
-  track(3_000_201, "Dreams", "Fleetwood Mac", "Rumours", "Rock"),
-  track(3_000_203, "Creep", "Radiohead", "Pablo Honey", "Alternative"),
-  track(3_000_104, "Mr. Brightside", "The Killers", "Hot Fuss", "Indie"),
+  track(99_199_104, "Lovely Day", "Bill Withers", "Menagerie", "Soul"),
+  track(63_480_987, "Dreams", "Fleetwood Mac", "Rumours", "Rock"),
+  track(138_547_415, "Creep", "Radiohead", "Pablo Honey", "Alternative"),
+  track(2_947_340, "Mr. Brightside", "The Killers", "Hot Fuss", "Indie"),
 ];
 
 export const fakeCatalog: MusicCatalog = {

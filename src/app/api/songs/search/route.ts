@@ -26,5 +26,14 @@ export const GET = async (request: NextRequest) => {
     return Response.json({ error: "Invalid search" }, { status: 400 });
   }
 
-  return Response.json(await musicCatalog.search(parsed.data.q));
+  try {
+    return Response.json(await musicCatalog.search(parsed.data.q));
+  } catch (error) {
+    // The catalog is down or refuses requests: the picker offers the manual form.
+    console.error("Music catalog search failed", error);
+    return Response.json(
+      { error: "The music catalog can't be searched right now" },
+      { status: 502 }
+    );
+  }
 };

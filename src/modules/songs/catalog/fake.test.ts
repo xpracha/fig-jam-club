@@ -22,7 +22,7 @@ describe("fakeCatalog.search", () => {
 
 describe("fakeCatalog.getTrack", () => {
   it("looks a track up by its id", async () => {
-    expect(await fakeCatalog.getTrack("3000115")).toMatchObject({
+    expect(await fakeCatalog.getTrack("67238735")).toMatchObject({
       title: "Get Lucky",
     });
     expect(await fakeCatalog.getTrack("1")).toBeNull();

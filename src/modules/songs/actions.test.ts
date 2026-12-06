@@ -11,6 +11,8 @@ import { song } from "@/server/db/schema";
 import { resetTestDb } from "@/server/db/test-db";
 
 import { suggestSongAction } from "./actions";
+import { fakeCatalog } from "./catalog/fake";
+import { CatalogUnavailableError } from "./catalog/types";
 
 vi.mock("server-only", () => ({}));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
@@ -31,8 +33,20 @@ beforeEach(async () => {
   await resetTestDb(db);
 });
 afterEach(() => {
+  vi.restoreAllMocks();
   vi.clearAllMocks();
 });
+
+// catalogDown — the music catalog fails once, as when Deezer is down; the
+// error log it causes is silenced
+const catalogDown = (method: "search" | "getTrack") => {
+  vi.spyOn(console, "error").mockImplementation(() => {
+    // silenced
+  });
+  vi.spyOn(fakeCatalog, method).mockRejectedValueOnce(
+    new CatalogUnavailableError("Deezer can't be reached")
+  );
+};
 
 const songsTitled = (title: string) =>
   db.select().from(song).where(eq(song.title, title));
@@ -84,6 +98,18 @@ describe("suggestSongAction", () => {
       ok: false,
       error: "This song wasn't found on Deezer",
     });
+  });
+
+  it("asks to try again or add the song manually when the catalog is down", async () => {
+    catalogDown("getTrack");
+    expect(
+      await suggestSongAction({ source: "catalog", externalId: "92734438" })
+    ).toEqual({
+      ok: false,
+      error:
+        "Deezer isn't answering. Try again later, or add the song manually.",
+    });
+    expect(revalidatePath).not.toHaveBeenCalled();
   });
 
   it("links to the existing song on the right tab (SONG-3)", async () => {

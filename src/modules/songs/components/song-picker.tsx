@@ -15,7 +15,12 @@ import { useDebounce } from "use-debounce";
 import { SongCover } from "@/components/song-cover";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Field, FieldError, FieldLabel } from "@/components/ui/field";
+import {
+  Field,
+  FieldDescription,
+  FieldError,
+  FieldLabel,
+} from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -137,6 +142,10 @@ export const CatalogSearch = ({
             }
           }}
         />
+        {/* Credits the source of the song data. */}
+        <FieldDescription>
+          Search powered by {catalogProvider.name}
+        </FieldDescription>
       </Field>
       <p
         aria-live="polite"
