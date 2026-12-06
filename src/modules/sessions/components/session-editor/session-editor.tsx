@@ -1,7 +1,9 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
+import type { FieldPath } from "react-hook-form";
 import {
   FormProvider,
   useFieldArray,
@@ -13,8 +15,9 @@ import { toast } from "sonner";
 import { PageBreadcrumbs } from "@/components/page-breadcrumbs";
 import { Button } from "@/components/ui/button";
 
+import { createSessionAction, updateSessionAction } from "../../actions";
 import { isOnSetlist as isSongOnSetlist } from "../../lib/setlist";
-import { sessionHref } from "../../routes";
+import { sessionEditHref, sessionHref } from "../../routes";
 import { sessionFormSchema } from "../../schemas";
 import type { SessionFormInput } from "../../schemas";
 import {
@@ -84,9 +87,8 @@ const toFormValues = (session: EditableSession): SessionFormInput => ({
 });
 
 /**
- * Create / edit a jam session (Figma: 04 Session editor). Saving and state
- * changes only update local state for now (mocked data); later they call
- * server actions with the same `sessionFormSchema`.
+ * Create / edit a jam session (Figma: 04 Session editor). A session without
+ * an id is new: saving creates it as a draft and opens it in the editor.
  */
 export const SessionEditor = ({
   session,
@@ -94,8 +96,10 @@ export const SessionEditor = ({
   agenda,
   genres,
 }: SessionEditorProps) => {
+  const router = useRouter();
   const [state, setState] = useState<SessionState>(session.state);
   const editable = isEditable(state);
+  const isNew = session.id === null;
   // Business rule 7: a removed instrument can't be newly offered, but one the
   // session already offers stays listed so it can still be unticked.
   const offerable = instruments.filter(
@@ -140,11 +144,34 @@ export const SessionEditor = ({
     toast(`${title} removed from the setlist`);
   };
 
-  const save = form.handleSubmit((values) => {
+  // persist — saves the form on the server; false when it was refused
+  const persist = async (values: SessionFormInput): Promise<boolean> => {
+    const result = session.id
+      ? await updateSessionAction(session.id, values)
+      : await createSessionAction(values);
+    if (!result.ok) {
+      for (const [field, message] of Object.entries(result.fieldErrors ?? {})) {
+        form.setError(field as FieldPath<SessionFormInput>, { message });
+      }
+      toast.error(result.error);
+      return false;
+    }
     form.reset(values);
-    toast.success("Session saved");
+    if (!session.id) {
+      toast.success("Draft saved");
+      router.replace(sessionEditHref(result.id));
+      return false;
+    }
+    return true;
+  };
+
+  const save = form.handleSubmit(async (values) => {
+    if (await persist(values)) {
+      toast.success("Session saved");
+    }
   });
 
+  // State changes only update the page for now; saving them is a separate issue.
   const transition = (action: SessionAction, done: string) => {
     const next = nextState(state, action);
     if (next) {
@@ -157,9 +184,10 @@ export const SessionEditor = ({
     switch (action) {
       case "publish": {
         // Publishing saves first, so an invalid session can't go public.
-        void form.handleSubmit((values) => {
-          form.reset(values);
-          transition("publish", ACTION_BUTTONS.publish.done);
+        void form.handleSubmit(async (values) => {
+          if (await persist(values)) {
+            transition("publish", ACTION_BUTTONS.publish.done);
+          }
         })();
         return;
       }
@@ -188,7 +216,8 @@ export const SessionEditor = ({
     }
   };
 
-  const actions = availableActions(state);
+  // A new session has no state to change until it's saved.
+  const actions = isNew ? [] : availableActions(state);
   const forwardActions = actions.filter(
     (a): a is Exclude<SessionAction, "cancel"> => a !== "cancel"
   );
@@ -206,15 +235,22 @@ export const SessionEditor = ({
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="flex min-w-0 flex-col gap-2">
             <PageBreadcrumbs
-              items={[
-                { label: "Sessions", href: "/sessions" },
-                { label: title, href: sessionHref(session.id) },
-                { label: "Edit" },
-              ]}
+              items={
+                session.id
+                  ? [
+                      { label: "Sessions", href: "/sessions" },
+                      { label: title, href: sessionHref(session.id) },
+                      { label: "Edit" },
+                    ]
+                  : [
+                      { label: "Sessions", href: "/sessions" },
+                      { label: "New session" },
+                    ]
+              }
             />
             <div className="flex flex-wrap items-center gap-3">
               <h1 id="session-editor-heading" className="type-heading-xl">
-                Edit session
+                {isNew ? "New session" : "Edit session"}
               </h1>
               <SessionStateBadge state={state} />
             </div>
@@ -244,6 +280,7 @@ export const SessionEditor = ({
                 key={action}
                 type="button"
                 variant={ACTION_BUTTONS[action].variant}
+                disabled={form.formState.isSubmitting}
                 onClick={() => runAction(action)}
               >
                 {ACTION_BUTTONS[action].label}

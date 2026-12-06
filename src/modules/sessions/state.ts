@@ -57,3 +57,23 @@ export const toPragueLocal = (now: Date) =>
 /** Business rule 9: a session can be finished only after its start time. */
 export const hasStarted = (startsAt: string, now: Date) =>
   toPragueLocal(now) >= startsAt;
+
+// Minutes Prague is ahead of UTC at an instant: 60 or 120. The wall-clock
+// time there, read as if it were UTC, minus the instant itself.
+const pragueOffsetMinutes = (instant: Date) =>
+  Math.round(
+    (new Date(`${toPragueLocal(instant)}:00Z`).getTime() - instant.getTime()) /
+      60_000
+  );
+
+/**
+ * A datetime-local value in Europe/Prague time as a UTC instant (NFR-7),
+ * e.g. "2026-07-01T19:00" → 17:00 UTC. The inverse of `toPragueLocal`.
+ */
+export const fromPragueLocal = (local: string): Date => {
+  const guess = new Date(`${local}:00Z`);
+  const first = new Date(guess.getTime() - pragueOffsetMinutes(guess) * 60_000);
+  // Near a summer-time switch the offset at the guess can differ from the
+  // offset at the result; one more step settles it.
+  return new Date(guess.getTime() - pragueOffsetMinutes(first) * 60_000);
+};
