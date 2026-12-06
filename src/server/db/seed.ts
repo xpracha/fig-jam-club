@@ -26,7 +26,7 @@ export const SEED_INSTRUMENTS = [
   { id: "keys", name: "Keys", quantityAvailable: 1, active: true },
   // Offered only now and then, as an extra slot on one song.
   { id: "sax", name: "Saxophone", quantityAvailable: 1, active: true },
-  // Hidden (INST-2), but still on a past setlist and in Zuzana's profile.
+  // Hidden (INST-2), but still on a past setlist.
   { id: "violin", name: "Violin", quantityAvailable: 1, active: false },
   // Active, never used: 0 slots. The accent tests case-insensitive names.
   { id: "cajon", name: "Cajón", quantityAvailable: 1, active: true },
@@ -174,13 +174,12 @@ export const SEED_USERS: SeedUser[] = [
     instruments: ["vocals", "guitar", "bass", "drums", "keys"],
     joined: 60,
   },
-  // Her only instrument is hidden from the inventory; no photos, please.
+  // Played violin before it was removed; no photos, please.
   {
     id: "user-zuzana",
     name: "Zuzana",
     surname: "Horváthová",
     email: "zuzana.h@mail.muni.cz",
-    instruments: ["violin"],
     joined: 45,
     photoConsent: false,
   },

@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { MOCK_USERS } from "@/modules/users/mock";
 import { getCurrentUser } from "@/modules/users/server";
+import type * as UsersServer from "@/modules/users/server";
 import type { CurrentUser } from "@/modules/users/types";
 
 import {
@@ -12,7 +14,10 @@ import { MOCK_INSTRUMENTS } from "./mock";
 
 vi.mock("server-only", () => ({}));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
-vi.mock("@/modules/users/server", () => ({ getCurrentUser: vi.fn() }));
+vi.mock("@/modules/users/server", async (importOriginal) => ({
+  ...(await importOriginal<typeof UsersServer>()),
+  getCurrentUser: vi.fn(),
+}));
 
 const ADMIN: CurrentUser = { id: "mock", name: "Demo", role: "admin" };
 const MANAGER: CurrentUser = {
@@ -25,6 +30,7 @@ const loggedInAs = (user: CurrentUser | undefined) =>
   vi.mocked(getCurrentUser).mockResolvedValue(user);
 
 const original = MOCK_INSTRUMENTS.map((i) => ({ ...i }));
+const originalUsers = MOCK_USERS.map((u) => ({ ...u }));
 beforeEach(() => {
   loggedInAs(ADMIN);
 });
@@ -33,6 +39,11 @@ afterEach(() => {
     0,
     MOCK_INSTRUMENTS.length,
     ...original.map((i) => ({ ...i }))
+  );
+  MOCK_USERS.splice(
+    0,
+    MOCK_USERS.length,
+    ...originalUsers.map((u) => ({ ...u }))
   );
   vi.clearAllMocks();
 });
@@ -94,5 +105,36 @@ describe("setInstrumentActiveAction", () => {
       await setInstrumentActiveAction({ id: "keys", active: false })
     ).toEqual({ ok: false, error: "Unauthorized" });
     expect(named("Keys")[0]?.active).toBe(true);
+  });
+
+  it("takes a removed instrument off every profile, pending ones too", async () => {
+    const petra = MOCK_USERS.find((u) => u.id === "user-petra");
+    if (petra) {
+      petra.instrumentIds = ["bass"];
+    }
+
+    expect(
+      await setInstrumentActiveAction({ id: "bass", active: false })
+    ).toEqual({ ok: true });
+
+    expect(named("Bass")[0]?.active).toBe(false);
+    expect(MOCK_USERS.filter((u) => u.instrumentIds.includes("bass"))).toEqual(
+      []
+    );
+    expect(MOCK_USERS.find((u) => u.id === "mock")?.instrumentIds).toEqual([
+      "guitar",
+    ]);
+  });
+
+  it("does not put a restored instrument back on profiles", async () => {
+    await setInstrumentActiveAction({ id: "bass", active: false });
+    expect(
+      await setInstrumentActiveAction({ id: "bass", active: true })
+    ).toEqual({ ok: true });
+
+    expect(named("Bass")[0]?.active).toBe(true);
+    expect(MOCK_USERS.filter((u) => u.instrumentIds.includes("bass"))).toEqual(
+      []
+    );
   });
 });

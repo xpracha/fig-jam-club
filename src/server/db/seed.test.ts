@@ -9,6 +9,7 @@ import {
   instrument,
   jamSession,
   listenerRegistration,
+  memberInstrument,
   performerSignup,
   setlistItem,
   slot,
@@ -119,6 +120,15 @@ describe("seed data follows the rules", () => {
         expect(row.sessionStatus).toBe("FINISHED");
       }
     }
+  });
+
+  it("keeps removed instruments off every profile", async () => {
+    const hidden = await db
+      .select({ userId: memberInstrument.userId })
+      .from(memberInstrument)
+      .innerJoin(instrument, eq(instrument.id, memberInstrument.instrumentId))
+      .where(eq(instrument.active, false));
+    expect(hidden).toEqual([]);
   });
 
   it("dates songs after their author joined, and plays them after that", async () => {

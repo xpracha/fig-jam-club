@@ -87,5 +87,6 @@ export const setInstrumentActiveAction = async (
 
   await setInstrumentActive(parsed.data);
   revalidatePath("/admin/instruments");
+  revalidatePath("/profile");
   return { ok: true };
 };

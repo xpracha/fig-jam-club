@@ -3,15 +3,40 @@
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
 
+import {
+  AlertDialog,
+  AlertDialogClose,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { TableCell, TableHead, TableRow } from "@/components/ui/table";
 
 import { setInstrumentActiveAction } from "../actions";
-import type { Instrument } from "../types";
+import type { InventoryInstrument } from "../types";
 import { RenameInstrumentForm } from "./rename-instrument-form";
 
-export const InstrumentRow = ({ instrument }: { instrument: Instrument }) => {
+const removalWarning = ({ name, playerCount }: InventoryInstrument) => {
+  const players =
+    playerCount === 1
+      ? `1 person has ${name} on their profile.`
+      : `${playerCount} people have ${name} on their profile.`;
+  const profiles =
+    playerCount === 0
+      ? ""
+      : " Removing it also takes it off their profiles, and restoring it later won't put it back.";
+  return `${players}${profiles} Past sessions keep it.`;
+};
+
+export const InstrumentRow = ({
+  instrument,
+}: {
+  instrument: InventoryInstrument;
+}) => {
   const [editing, setEditing] = useState(false);
   const [isPending, startTransition] = useTransition();
   const close = () => setEditing(false);
@@ -57,15 +82,37 @@ export const InstrumentRow = ({ instrument }: { instrument: Instrument }) => {
               >
                 Rename
               </Button>
-              <Button
-                variant="destructive"
-                size="sm"
-                disabled={isPending}
-                aria-label={`Remove ${instrument.name}`}
-                onClick={() => setActive(false)}
-              >
-                Remove
-              </Button>
+              <AlertDialog>
+                <AlertDialogTrigger
+                  render={
+                    <Button
+                      variant="destructive"
+                      size="sm"
+                      disabled={isPending}
+                      aria-label={`Remove ${instrument.name}`}
+                    />
+                  }
+                >
+                  Remove
+                </AlertDialogTrigger>
+                <AlertDialogContent>
+                  <AlertDialogTitle>Remove {instrument.name}?</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    {removalWarning(instrument)}
+                  </AlertDialogDescription>
+                  <AlertDialogFooter>
+                    <AlertDialogClose render={<Button variant="outline" />}>
+                      Cancel
+                    </AlertDialogClose>
+                    <AlertDialogClose
+                      render={<Button variant="destructive" />}
+                      onClick={() => setActive(false)}
+                    >
+                      Remove
+                    </AlertDialogClose>
+                  </AlertDialogFooter>
+                </AlertDialogContent>
+              </AlertDialog>
             </>
           )}
           {!instrument.active && (

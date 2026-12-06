@@ -1,8 +1,8 @@
 {
+  "id": "f25ce880-28d4-4ac4-a706-491e0939cd9e",
+  "prevId": "36c21edd-b0be-4e99-9024-ae9dce440fad",
   "version": "6",
   "dialect": "sqlite",
-  "id": "530395e0-96a8-4daf-a0b3-76d97f124531",
-  "prevId": "36c21edd-b0be-4e99-9024-ae9dce440fad",
   "tables": {
     "account": {
       "name": "account",
@@ -113,15 +113,15 @@
         "account_user_id_user_id_fk": {
           "name": "account_user_id_user_id_fk",
           "tableFrom": "account",
-          "tableTo": "user",
           "columnsFrom": [
             "user_id"
           ],
+          "tableTo": "user",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {},
@@ -209,15 +209,15 @@
         "session_user_id_user_id_fk": {
           "name": "session_user_id_user_id_fk",
           "tableFrom": "session",
-          "tableTo": "user",
           "columnsFrom": [
             "user_id"
           ],
+          "tableTo": "user",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {},
@@ -479,28 +479,28 @@
         "member_instrument_user_id_user_id_fk": {
           "name": "member_instrument_user_id_user_id_fk",
           "tableFrom": "member_instrument",
-          "tableTo": "user",
           "columnsFrom": [
             "user_id"
           ],
+          "tableTo": "user",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         },
         "member_instrument_instrument_id_instrument_id_fk": {
           "name": "member_instrument_instrument_id_instrument_id_fk",
           "tableFrom": "member_instrument",
-          "tableTo": "instrument",
           "columnsFrom": [
             "instrument_id"
           ],
+          "tableTo": "instrument",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {
@@ -567,16 +567,9 @@
           "notNull": false,
           "autoincrement": false
         },
-        "external_source": {
-          "name": "external_source",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "external_id": {
-          "name": "external_id",
-          "type": "text",
+        "deezer_id": {
+          "name": "deezer_id",
+          "type": "integer",
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false
@@ -604,11 +597,10 @@
         }
       },
       "indexes": {
-        "song_external_unique": {
-          "name": "song_external_unique",
+        "song_deezer_id_unique": {
+          "name": "song_deezer_id_unique",
           "columns": [
-            "external_source",
-            "external_id"
+            "deezer_id"
           ],
           "isUnique": true
         }
@@ -617,15 +609,15 @@
         "song_suggested_by_user_id_fk": {
           "name": "song_suggested_by_user_id_fk",
           "tableFrom": "song",
-          "tableTo": "user",
           "columnsFrom": [
             "suggested_by"
           ],
+          "tableTo": "user",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "set null"
         }
       },
       "compositePrimaryKeys": {},
@@ -662,28 +654,28 @@
         "song_vote_user_id_user_id_fk": {
           "name": "song_vote_user_id_user_id_fk",
           "tableFrom": "song_vote",
-          "tableTo": "user",
           "columnsFrom": [
             "user_id"
           ],
+          "tableTo": "user",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         },
         "song_vote_song_id_song_id_fk": {
           "name": "song_vote_song_id_song_id_fk",
           "tableFrom": "song_vote",
-          "tableTo": "song",
           "columnsFrom": [
             "song_id"
           ],
+          "tableTo": "song",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {
@@ -792,15 +784,15 @@
         "jam_session_manager_id_user_id_fk": {
           "name": "jam_session_manager_id_user_id_fk",
           "tableFrom": "jam_session",
-          "tableTo": "user",
           "columnsFrom": [
             "manager_id"
           ],
+          "tableTo": "user",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "set null"
         }
       },
       "compositePrimaryKeys": {},
@@ -830,28 +822,28 @@
         "session_instrument_session_id_jam_session_id_fk": {
           "name": "session_instrument_session_id_jam_session_id_fk",
           "tableFrom": "session_instrument",
-          "tableTo": "jam_session",
           "columnsFrom": [
             "session_id"
           ],
+          "tableTo": "jam_session",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         },
         "session_instrument_instrument_id_instrument_id_fk": {
           "name": "session_instrument_instrument_id_instrument_id_fk",
           "tableFrom": "session_instrument",
-          "tableTo": "instrument",
           "columnsFrom": [
             "instrument_id"
           ],
+          "tableTo": "instrument",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {
@@ -924,28 +916,28 @@
         "setlist_item_session_id_jam_session_id_fk": {
           "name": "setlist_item_session_id_jam_session_id_fk",
           "tableFrom": "setlist_item",
-          "tableTo": "jam_session",
           "columnsFrom": [
             "session_id"
           ],
+          "tableTo": "jam_session",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         },
         "setlist_item_song_id_song_id_fk": {
           "name": "setlist_item_song_id_song_id_fk",
           "tableFrom": "setlist_item",
-          "tableTo": "song",
           "columnsFrom": [
             "song_id"
           ],
+          "tableTo": "song",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -990,28 +982,28 @@
         "slot_setlist_item_id_setlist_item_id_fk": {
           "name": "slot_setlist_item_id_setlist_item_id_fk",
           "tableFrom": "slot",
-          "tableTo": "setlist_item",
           "columnsFrom": [
             "setlist_item_id"
           ],
+          "tableTo": "setlist_item",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         },
         "slot_instrument_id_instrument_id_fk": {
           "name": "slot_instrument_id_instrument_id_fk",
           "tableFrom": "slot",
-          "tableTo": "instrument",
           "columnsFrom": [
             "instrument_id"
           ],
+          "tableTo": "instrument",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -1078,28 +1070,28 @@
         "performer_signup_slot_id_slot_id_fk": {
           "name": "performer_signup_slot_id_slot_id_fk",
           "tableFrom": "performer_signup",
-          "tableTo": "slot",
           "columnsFrom": [
             "slot_id"
           ],
+          "tableTo": "slot",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         },
         "performer_signup_user_id_user_id_fk": {
           "name": "performer_signup_user_id_user_id_fk",
           "tableFrom": "performer_signup",
-          "tableTo": "user",
           "columnsFrom": [
             "user_id"
           ],
+          "tableTo": "user",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {},
@@ -1150,28 +1142,28 @@
         "listener_registration_session_id_jam_session_id_fk": {
           "name": "listener_registration_session_id_jam_session_id_fk",
           "tableFrom": "listener_registration",
-          "tableTo": "jam_session",
           "columnsFrom": [
             "session_id"
           ],
+          "tableTo": "jam_session",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         },
         "listener_registration_user_id_user_id_fk": {
           "name": "listener_registration_user_id_user_id_fk",
           "tableFrom": "listener_registration",
-          "tableTo": "user",
           "columnsFrom": [
             "user_id"
           ],
+          "tableTo": "user",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {
@@ -1190,9 +1182,9 @@
   "views": {},
   "enums": {},
   "_meta": {
+    "columns": {},
     "schemas": {},
-    "tables": {},
-    "columns": {}
+    "tables": {}
   },
   "internal": {
     "indexes": {

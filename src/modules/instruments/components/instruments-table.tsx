@@ -6,11 +6,11 @@ import {
   TableRow,
 } from "@/components/ui/table";
 
-import type { Instrument } from "../types";
+import type { InventoryInstrument } from "../types";
 import { InstrumentRow } from "./instrument-row";
 
 interface InstrumentsTableProps {
-  instruments: Instrument[];
+  instruments: InventoryInstrument[];
   labelledBy: string;
 }
 
