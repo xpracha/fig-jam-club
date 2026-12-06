@@ -121,7 +121,7 @@ describe("changeSessionStateAction", () => {
     ).toEqual([]);
   });
 
-  it("cancels a published session: everyone is signed out and emailed (JAM-9)", async () => {
+  it("cancels a published session: setlist deleted, everyone signed out and emailed (JAM-9)", async () => {
     const performers = await signupsOf("funk-soul-jam");
     const listeners = await db
       .select()
@@ -135,6 +135,19 @@ describe("changeSessionStateAction", () => {
 
     expect(await statusOf("funk-soul-jam")).toBe("CANCELLED");
     expect(await signupsOf("funk-soul-jam")).toEqual([]);
+    // A cancelled session has no setlist; its slots went with it.
+    expect(
+      await db.$count(setlistItem, eq(setlistItem.sessionId, "funk-soul-jam"))
+    ).toBe(0);
+    expect(
+      await db.$count(
+        slot,
+        inArray(
+          slot.id,
+          performers.map((p) => p.slotId)
+        )
+      )
+    ).toBe(0);
     expect(
       await db
         .select()

@@ -118,9 +118,13 @@ export const getSongAgenda = async (): Promise<AgendaSong[]> => {
 const hiddenDrafts = (viewer: CurrentUser | undefined) =>
   canSeeDrafts(viewer?.role) ? undefined : ne(jamSession.status, "DRAFT");
 
+// performerIdsSql — users signed up to play a setlist item, as a JSON array
+const performerIdsSql = sql<string>`(select json_group_array(distinct ps.user_id) from performer_signup ps join slot s on s.id = ps.slot_id where s.setlist_item_id = ${setlistItem.id})`;
+
 // getSetlistSongSessions — every song on the setlist of a session that isn't
-// cancelled, drafts included, for song agenda rules that must not depend on
-// who asks. Filter with `isVisibleTo` before showing a session to the viewer.
+// cancelled (cancelling clears the setlist anyway), drafts included, with its
+// performers, for song agenda rules that must not depend on who asks. Filter
+// with `isVisibleTo` before showing a session to the viewer.
 export const getSetlistSongSessions = async (): Promise<
   SetlistSongSession[]
 > => {
@@ -131,13 +135,15 @@ export const getSetlistSongSessions = async (): Promise<
       title: jamSession.title,
       startsAt: jamSession.startsAt,
       status: jamSession.status,
+      performerIds: performerIdsSql,
     })
     .from(setlistItem)
     .innerJoin(jamSession, eq(jamSession.id, setlistItem.sessionId))
     .where(ne(jamSession.status, "CANCELLED"));
-  return rows.map(({ startsAt, ...row }) => ({
+  return rows.map(({ startsAt, performerIds, ...row }) => ({
     ...row,
     startsAt: startsAt.toISOString(),
+    performerIds: JSON.parse(performerIds) as string[],
   }));
 };
 
@@ -151,8 +157,8 @@ export const getSessionDetail = cache(
     if (!row) {
       return null;
     }
-    // A cancelled session is kept only so a saved link still finds it; its
-    // setlist isn't shown (everyone was signed out when it was cancelled).
+    // A cancelled session is kept only so a saved link still finds it, without
+    // a setlist (cancelling deletes it; older rows may still have one).
     const detail = toSessionDetail(row);
     return markViewer(
       row.status === "CANCELLED" ? { ...detail, setlist: [] } : detail,
@@ -403,10 +409,12 @@ const saveSetlist = async (
   return lost;
 };
 
-// takeSongOffSetlists — removes the song from every setlist, whatever the
-// session's state; returns the sign-ups it released on sessions still ahead
-// (published or draft), whose performers are told
-export const takeSongOffSetlists = async (
+// removeSongFromSetlists — takes the song off the setlists of upcoming and
+// draft sessions (and of cancelled ones, if any still have it) before the song
+// is deleted; returns the sign-ups it released, whose performers are told
+// (JAM-8). A song on a finished session's setlist is refused, so the archive
+// keeps its history.
+export const removeSongFromSetlists = async (
   tx: Tx,
   songId: string
 ): Promise<LostSignup[]> => {
@@ -415,6 +423,11 @@ export const takeSongOffSetlists = async (
     .from(setlistItem)
     .innerJoin(jamSession, eq(jamSession.id, setlistItem.sessionId))
     .where(eq(setlistItem.songId, songId));
+  if (items.some((item) => item.status === "FINISHED")) {
+    throw new SessionChangeError(
+      "This song was played at a finished session, so it can't be deleted"
+    );
+  }
   const ahead = items.filter((item) => isEditable(item.status));
   const lost = await lostSignups(
     tx,
@@ -529,7 +542,7 @@ const sessionPeople = async (
 };
 
 // cancelSession — a draft is deleted for good; a published session becomes
-// CANCELLED, everyone is signed out of it and emailed (JAM-9)
+// CANCELLED without a setlist, everyone is signed out of it and emailed (JAM-9)
 const cancelSession = async (
   tx: Tx,
   session: { id: string; title: string; startsAt: Date; status: string }
@@ -539,18 +552,11 @@ const cancelSession = async (
     await tx.delete(jamSession).where(eq(jamSession.id, session.id));
     return [];
   }
+  // Who to tell first: the setlist and its sign-ups are deleted next.
   const people = await sessionPeople(tx, session.id);
-  const itemIds = tx
-    .select({ id: setlistItem.id })
-    .from(setlistItem)
-    .where(eq(setlistItem.sessionId, session.id));
-  const slotIds = tx
-    .select({ id: slot.id })
-    .from(slot)
-    .where(inArray(slot.setlistItemId, itemIds));
-  await tx
-    .delete(performerSignup)
-    .where(inArray(performerSignup.slotId, slotIds));
+  // A cancelled session has no setlist; its slots and performers' sign-ups
+  // go with the items (ON DELETE CASCADE).
+  await tx.delete(setlistItem).where(eq(setlistItem.sessionId, session.id));
   await tx
     .delete(listenerRegistration)
     .where(eq(listenerRegistration.sessionId, session.id));

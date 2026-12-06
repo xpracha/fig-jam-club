@@ -194,16 +194,22 @@ describe("toggleSongVote", () => {
 });
 
 describe("removeSong", () => {
-  it("takes the song off a cancelled session's setlist first", async () => {
-    // Thriller is only on the setlist of the cancelled Halloween Covers.
-    await removeSong("song-thriller");
-    expect(await db.$count(song, eq(song.id, "song-thriller"))).toBe(0);
+  it("refuses a song played at a finished session, keeping its setlists", async () => {
+    // "Valerie" was played and is on an upcoming setlist again.
+    const before = await db.$count(
+      setlistItem,
+      eq(setlistItem.songId, "song-valerie")
+    );
+    await expect(removeSong("song-valerie")).rejects.toThrow(
+      "played at a finished session"
+    );
+    expect(await db.$count(song, eq(song.id, "song-valerie"))).toBe(1);
     expect(
-      await db.$count(setlistItem, eq(setlistItem.songId, "song-thriller"))
-    ).toBe(0);
+      await db.$count(setlistItem, eq(setlistItem.songId, "song-valerie"))
+    ).toBe(before);
   });
 
-  it("takes a song off every setlist and emails its performers (admin cascade)", async () => {
+  it("takes a song off upcoming setlists and emails its performers (admin cascade)", async () => {
     vi.mocked(sendEmails).mockClear();
     // Superstition is on the upcoming Funk & Soul Jam, with performers.
     await removeSong("song-superstition");

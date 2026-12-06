@@ -47,6 +47,7 @@ const session = (
     title: id,
     startsAt,
     status,
+    performerIds: [],
   }));
 
 // removable — whether the viewer may remove the song

@@ -88,6 +88,8 @@ export interface SetlistSongSession {
   /** ISO date-time of the session start. */
   startsAt: string;
   status: SessionState;
+  /** Users signed up to play the song at this session. */
+  performerIds: string[];
 }
 
 // SetlistSlot — one instrument on one setlist item, with its substitute queue

@@ -5,7 +5,7 @@ import { and, eq } from "drizzle-orm";
 import { removedSongEmails } from "@/modules/sessions/lib/notifications";
 import {
   getSetlistSongSessions,
-  takeSongOffSetlists,
+  removeSongFromSetlists,
 } from "@/modules/sessions/server";
 import type { CurrentUser } from "@/modules/users/types";
 import { db } from "@/server/db";
@@ -111,12 +111,14 @@ export const toggleSongVote = async (
 };
 
 // removeSong — deletes a suggestion from the catalogue (SONG-1, SONG-9).
-// It comes off every setlist first: for authors and managers only cancelled
-// ones are left (the action refuses a song on an upcoming setlist); an admin
-// may remove it from any, and its performers are signed out and emailed.
+// It comes off its setlists first, in the same transaction: for authors and
+// managers there are none left (the action refuses a song on a setlist); an
+// admin takes it off upcoming and draft ones, and its performers are signed
+// out and emailed after the commit (JAM-8). A played song is refused
+// (SessionChangeError).
 export const removeSong = async (songId: string): Promise<void> => {
   const lost = await db.transaction(async (tx) => {
-    const released = await takeSongOffSetlists(tx, songId);
+    const released = await removeSongFromSetlists(tx, songId);
     // Its votes go with it (ON DELETE CASCADE).
     await tx.delete(song).where(eq(song.id, songId));
     return released;
