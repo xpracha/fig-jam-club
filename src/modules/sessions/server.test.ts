@@ -41,6 +41,17 @@ const ZUZANA: CurrentUser = {
 
 const ids = (sessions: { id: string }[]) => sessions.map((s) => s.id);
 
+// people — ids of the people in a slot list
+const people = (persons: { id: string }[] = []) => persons.map((p) => p.id);
+
+// slotOf — a slot of the Funk & Soul Jam as stored
+const slotOf = async (itemId: string, instrument: string) => {
+  const session = await getSessionDetail("funk-soul-jam", MANAGER);
+  return session?.setlist
+    .find((item) => item.id === itemId)
+    ?.slots.find((slot) => slot.instrument === instrument);
+};
+
 beforeEach(async () => {
   await resetTestDb(db as Parameters<typeof resetTestDb>[0]);
   vi.mocked(getCurrentUser).mockResolvedValue(MANAGER);
@@ -246,14 +257,6 @@ describe("getEditableSession", () => {
 });
 
 describe("changeSlotSignUp", () => {
-  const slotOf = async (itemId: string, instrument: string) => {
-    const session = await getSessionDetail("funk-soul-jam", MANAGER);
-    return session?.setlist
-      .find((item) => item.id === itemId)
-      ?.slots.find((slot) => slot.instrument === instrument);
-  };
-  const people = (persons: { id: string }[] = []) => persons.map((p) => p.id);
-
   it("signs the user up for a free place", async () => {
     const result = await changeSlotSignUp(
       {
@@ -266,9 +269,8 @@ describe("changeSlotSignUp", () => {
     );
 
     expect(result).toEqual({ ok: true });
-    expect(
-      people((await slotOf("funk-soul-jam-2", "Vocals"))?.players)
-    ).toEqual(["user-klara", "user-zuzana"]);
+    const vocals = await slotOf("funk-soul-jam-2", "Vocals");
+    expect(people(vocals?.players)).toEqual(["user-klara", "user-zuzana"]);
   });
 
   it("gives the place of a player who signs out to the first substitute", async () => {
@@ -305,10 +307,8 @@ describe("changeSlotSignUp", () => {
     );
 
     expect(result).toEqual({ ok: true });
-    expect(people((await slotOf("funk-soul-jam-1", "Keys"))?.queue)).toEqual([
-      "user-hana",
-      "user-zuzana",
-    ]);
+    const keys = await slotOf("funk-soul-jam-1", "Keys");
+    expect(people(keys?.queue)).toEqual(["user-hana", "user-zuzana"]);
   });
 
   it("takes the user out of a queue", async () => {
@@ -323,9 +323,8 @@ describe("changeSlotSignUp", () => {
     );
 
     expect(result).toEqual({ ok: true });
-    expect(people((await slotOf("funk-soul-jam-3", "Guitar"))?.queue)).toEqual([
-      "user-maximilian",
-    ]);
+    const guitar = await slotOf("funk-soul-jam-3", "Guitar");
+    expect(people(guitar?.queue)).toEqual(["user-maximilian"]);
   });
 
   it("changes nothing when a rule refuses", async () => {
