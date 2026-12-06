@@ -10,6 +10,7 @@ import { Check, Plus } from "lucide-react";
 import { useId, useState } from "react";
 import type { KeyboardEvent } from "react";
 import { Controller, useForm } from "react-hook-form";
+import { useDebounce } from "use-debounce";
 
 import { SongCover } from "@/components/song-cover";
 import { Badge } from "@/components/ui/badge";
@@ -23,7 +24,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { useDebouncedValue } from "@/lib/use-debounced-value";
 
 import { catalogProvider } from "../catalog/provider";
 import { catalogSearchQuery } from "../catalog/search-query";
@@ -111,7 +111,7 @@ export const CatalogSearch = ({
   const id = useId();
   const [query, setQuery] = useState("");
   const typed = query.trim();
-  const searched = useDebouncedValue(typed, SEARCH_DELAY_MS);
+  const [searched] = useDebounce(typed, SEARCH_DELAY_MS);
   const {
     data: results = [],
     isError,
