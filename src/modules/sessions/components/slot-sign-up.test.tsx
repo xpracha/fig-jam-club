@@ -8,6 +8,7 @@ import type { SetlistItem, SetlistSlot } from "../types";
 import { Setlist } from "./setlist";
 import { SetlistSlotChip } from "./setlist-slot-chip";
 import { SlotSignUpProvider } from "./slot-sign-up-provider";
+import { SongCard } from "./song-card";
 import { YourSlotsCard } from "./your-slots-card";
 
 vi.mock("../actions", () => ({
@@ -30,14 +31,13 @@ const bass = slot("Bass", [me]);
 const guitar = slot("Guitar", [tomas]);
 const slots = [drums, microphone, bass, guitar];
 
-const setlist: SetlistItem[] = [
-  {
-    id: 1,
-    position: 1,
-    song: { id: "1", title: "Wonderwall", artist: "Oasis" },
-    slots,
-  },
-];
+const wonderwall: SetlistItem = {
+  id: 1,
+  position: 1,
+  song: { id: "1", title: "Wonderwall", artist: "Oasis" },
+  slots,
+};
+const setlist = [wonderwall];
 
 const renderWith = (access: SignUpAccess, ui: React.ReactNode) =>
   render(
@@ -177,4 +177,45 @@ describe("Setlist", () => {
       ).toBeNull();
     }
   );
+});
+
+describe("SongCard", () => {
+  it("disables the other instruments once the viewer is on the song", async () => {
+    renderWith("allowed", <SongCard item={wonderwall} />);
+
+    expect(
+      screen.getByRole("button", { name: "Sign up: Drums" })
+    ).toBeDisabled();
+    expect(
+      screen.getByRole("button", { name: "Join queue: Guitar" })
+    ).toBeDisabled();
+    expect(
+      screen.getByRole("button", { name: "Leave queue: Microphone" })
+    ).toBeEnabled();
+    expect(
+      screen.getByRole("button", { name: "Sign out: Bass" })
+    ).toBeEnabled();
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "Sign up: Drums" })
+    );
+    expect(changeSlotAction).not.toHaveBeenCalled();
+  });
+
+  it("offers every instrument while the viewer isn't on the song", () => {
+    const item: SetlistItem = {
+      id: 2,
+      position: 2,
+      song: { id: "2", title: "Song 2", artist: "Blur" },
+      slots: [slot("Drums", []), slot("Guitar", [tomas])],
+    };
+    renderWith("allowed", <SongCard item={item} />);
+
+    expect(
+      screen.getByRole("button", { name: "Sign up: Drums" })
+    ).toBeEnabled();
+    expect(
+      screen.getByRole("button", { name: "Join queue: Guitar" })
+    ).toBeEnabled();
+  });
 });

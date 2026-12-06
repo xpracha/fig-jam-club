@@ -70,6 +70,14 @@ describe("SlotChip", () => {
     ).toBeInTheDocument();
   });
 
+  it("shows the button disabled when asked to", () => {
+    render(<SlotChip instrument="Drums" onAction={vi.fn()} actionDisabled />);
+
+    expect(
+      screen.getByRole("button", { name: "Sign up: Drums" })
+    ).toBeDisabled();
+  });
+
   it("shows no button when the viewer can't sign up", () => {
     render(
       <SlotChip instrument="Microphone" players={[lucie]} queue={[tomas]} />

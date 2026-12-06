@@ -17,6 +17,7 @@ export type SignUpResult =
         | "full"
         | "notFull"
         | "alreadyIn"
+        | "otherInstrument"
         | "notPlaying"
         | "notQueued";
     };
@@ -41,6 +42,18 @@ const openSlot = (
 const isInSlot = (slot: SetlistSlot, personId: string): boolean =>
   [...slot.players, ...slot.queue].some((p) => p.id === personId);
 
+// isOnOtherInstrument — whether the person plays or waits on another instrument of the same song
+const isOnOtherInstrument = (
+  session: SessionDetail,
+  { itemId, instrument }: SlotRef,
+  personId: string
+): boolean =>
+  session.setlist
+    .find((item) => item.id === itemId)
+    ?.slots.some(
+      (slot) => slot.instrument !== instrument && isInSlot(slot, personId)
+    ) ?? false;
+
 // signUp — takes a free place in a slot (SIGN-1)
 export const signUp = (
   session: SessionDetail,
@@ -56,6 +69,9 @@ export const signUp = (
   }
   if (isInSlot(slot, person.id)) {
     return { ok: false, reason: "alreadyIn" };
+  }
+  if (isOnOtherInstrument(session, ref, person.id)) {
+    return { ok: false, reason: "otherInstrument" };
   }
   slot.players = [...slot.players, person];
   return { ok: true };
@@ -96,6 +112,9 @@ export const joinQueue = (
   }
   if (isInSlot(slot, person.id)) {
     return { ok: false, reason: "alreadyIn" };
+  }
+  if (isOnOtherInstrument(session, ref, person.id)) {
+    return { ok: false, reason: "otherInstrument" };
   }
   slot.queue = [...slot.queue, person];
   return { ok: true };

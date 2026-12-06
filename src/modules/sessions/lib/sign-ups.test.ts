@@ -52,6 +52,20 @@ describe("signUp", () => {
     expect(signUp(session(), MIC, me)).toEqual({ ok: false, reason: "full" });
   });
 
+  it("refuses someone who already plays another instrument of the song", () => {
+    expect(signUp(session(), DRUMS, lucie)).toEqual({
+      ok: false,
+      reason: "otherInstrument",
+    });
+  });
+
+  it("refuses someone who waits in another instrument's queue of the song", () => {
+    expect(signUp(session(), DRUMS, tomas)).toEqual({
+      ok: false,
+      reason: "otherInstrument",
+    });
+  });
+
   it("refuses when sign-ups aren't open", () => {
     expect(signUp(session("DRAFT"), DRUMS, me)).toEqual({
       ok: false,
@@ -108,6 +122,17 @@ describe("joinQueue", () => {
       ok: false,
       reason: "alreadyIn",
     });
+  });
+
+  it("refuses someone who already plays another instrument of the song", () => {
+    const s = session();
+    signUp(s, DRUMS, me);
+
+    expect(joinQueue(s, MIC, me)).toEqual({
+      ok: false,
+      reason: "otherInstrument",
+    });
+    expect(queueOf(s)).toEqual([tomas]);
   });
 
   it("refuses when sign-ups aren't open", () => {

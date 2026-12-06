@@ -20,6 +20,7 @@ const SIGN_UP_ERRORS: Record<
   full: "Someone took this slot, join the queue instead",
   notFull: "This slot is free, sign up instead",
   alreadyIn: "You're already in this slot",
+  otherInstrument: "You're already on another instrument in this song",
   notPlaying: "You're not signed up for this slot",
   notQueued: "You're not in this queue",
 };

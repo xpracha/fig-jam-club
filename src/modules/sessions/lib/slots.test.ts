@@ -11,6 +11,7 @@ import {
   getSetlistSlotState,
   hasFreePlace,
   isViewerSlot,
+  isViewerSpot,
   markViewer,
 } from "./slots";
 
@@ -54,6 +55,24 @@ describe("getSetlistSlotState", () => {
     expect(
       getSetlistSlotState(slot([person("a")], { queue: [person("me", true)] }))
     ).toBe("queued");
+  });
+});
+
+describe("isViewerSpot", () => {
+  it.each([
+    ["plays", slot([person("me", true)]), true],
+    [
+      "waits in the queue",
+      slot([person("a")], { queue: [person("me", true)] }),
+      true,
+    ],
+    [
+      "is not in the slot",
+      slot([person("a")], { queue: [person("b")] }),
+      false,
+    ],
+  ])("the viewer %s → %s", (_, target, expected) => {
+    expect(isViewerSpot(target)).toBe(expected);
   });
 });
 

@@ -45,6 +45,8 @@ interface SlotChipProps {
   onAction?: () => void;
   /** Disables the button while its action runs. */
   actionPending?: boolean;
+  /** Shows the button disabled, e.g. when the viewer is on another instrument of the song. */
+  actionDisabled?: boolean;
   className?: string;
 }
 
@@ -86,6 +88,7 @@ export const SlotChip = ({
   queue = NO_PEOPLE,
   onAction,
   actionPending = false,
+  actionDisabled = false,
   className,
 }: SlotChipProps) => {
   const [expanded, setExpanded] = useState(false);
@@ -175,7 +178,7 @@ export const SlotChip = ({
           <Button
             variant={action.variant}
             size="sm"
-            disabled={actionPending}
+            disabled={actionPending || actionDisabled}
             onClick={onAction}
             aria-label={`${action.label}: ${instrument}`}
             className="mt-auto"

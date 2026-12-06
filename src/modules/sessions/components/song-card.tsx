@@ -9,7 +9,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 
-import { countPlaces } from "../lib/slots";
+import { countPlaces, isViewerSpot } from "../lib/slots";
 import type { SetlistItem } from "../types";
 import { SetlistSlotChip } from "./setlist-slot-chip";
 
@@ -20,6 +20,7 @@ interface SongCardProps {
 // SongCard — one setlist song with its instrument slots
 export const SongCard = ({ item }: SongCardProps) => {
   const { free } = countPlaces([item]);
+  const viewerOnSong = item.slots.some(isViewerSpot);
 
   return (
     <Card className="max-sm:overflow-visible">
@@ -56,6 +57,7 @@ export const SongCard = ({ item }: SongCardProps) => {
                 itemId={item.id}
                 songTitle={item.song.title}
                 slot={slot}
+                viewerOnOtherInstrument={viewerOnSong && !isViewerSpot(slot)}
               />
             </li>
           ))}

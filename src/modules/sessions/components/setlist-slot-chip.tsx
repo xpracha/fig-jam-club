@@ -10,6 +10,8 @@ interface SetlistSlotChipProps {
   itemId: number;
   songTitle: string;
   slot: SetlistSlot;
+  /** The viewer already plays or waits on another instrument of this song. */
+  viewerOnOtherInstrument?: boolean;
 }
 
 // SetlistSlotChip — a setlist slot whose button saves through a server action
@@ -17,6 +19,7 @@ export const SetlistSlotChip = ({
   itemId,
   songTitle,
   slot,
+  viewerOnOtherInstrument = false,
 }: SetlistSlotChipProps) => {
   const { allowed, pending, request, confirm } = useSlotSignUpChange({
     itemId,
@@ -33,6 +36,7 @@ export const SetlistSlotChip = ({
         queue={slot.queue}
         onAction={allowed ? request : undefined}
         actionPending={pending}
+        actionDisabled={viewerOnOtherInstrument}
       />
       <SlotLeaveDialog {...confirm} />
     </>

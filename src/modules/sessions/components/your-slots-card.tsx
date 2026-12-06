@@ -7,19 +7,13 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 import { useSlotSignUpChange } from "../hooks/use-slot-sign-up-change";
 import type { SlotTarget } from "../hooks/use-slot-sign-up-change";
-import { countPlaces, filterSlots, getSetlistSlotState } from "../lib/slots";
+import { countPlaces, filterSlots, isViewerSpot } from "../lib/slots";
 import type { SetlistItem, SetlistSlot } from "../types";
 import { SlotLeaveDialog } from "./slot-leave-dialog";
 
 interface YourSlotsCardProps {
   setlist: SetlistItem[];
 }
-
-// isViewerSpot — whether the viewer plays or waits in a slot
-const isViewerSpot = (slot: SetlistSlot): boolean => {
-  const state = getSetlistSlotState(slot);
-  return state === "mine" || state === "queued";
-};
 
 // formatSpot — "Drums · Wonderwall" or "Drums · Wonderwall · queue #2"
 const formatSpot = (slot: SetlistSlot, songTitle: string): string => {
