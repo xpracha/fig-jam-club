@@ -9,7 +9,7 @@ export const MOCK_CURRENT_USER_ID = "mock";
 const VENUE = "FI MUNI, Room A217";
 const VENUE_SHORT = "A217";
 
-export const MOCK_PERFORMERS = {
+const MOCK_PERFORMERS = {
   demo: { id: MOCK_CURRENT_USER_ID, name: "Demo", surname: "Demovič" },
   lucie: { id: "user-lucie", name: "Lucie", surname: "Pokorná" },
   tomas: { id: "user-tomas", name: "Tomáš", surname: "Kovář" },

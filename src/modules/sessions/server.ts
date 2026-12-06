@@ -1,6 +1,17 @@
 // Queries and business logic for the sessions module. Server-only: never import this from a client component.
 import "server-only";
-import { and, asc, desc, eq, gte, lt, ne, notInArray } from "drizzle-orm";
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  gte,
+  inArray,
+  lt,
+  ne,
+  notInArray,
+  sql,
+} from "drizzle-orm";
 import { cacheLife, cacheTag } from "next/cache";
 import { cache } from "react";
 
@@ -11,23 +22,18 @@ import { canManageSessions, canSeeDrafts } from "@/modules/users/permissions";
 import { getCurrentUser } from "@/modules/users/server";
 import type { CurrentUser } from "@/modules/users/types";
 import { db } from "@/server/db";
-import { jamSession, setlistItem } from "@/server/db/schema";
+import { jamSession, performerSignup, setlistItem } from "@/server/db/schema";
 
-import {
-  isVisibleTo,
-  selectInMonth,
-  toPastSession,
-  toUpcomingSession,
-} from "./lib/list";
+import { selectInMonth, toPastSession, toUpcomingSession } from "./lib/list";
 import {
   toEditableSession,
   toSessionDetail,
   toSessionSummary,
 } from "./lib/rows";
+import type { SlotRow } from "./lib/rows";
 import { joinQueue, leaveQueue, signOut, signUp } from "./lib/sign-ups";
 import type { SignUpResult } from "./lib/sign-ups";
 import { markViewer } from "./lib/slots";
-import { MOCK_PERFORMERS, MOCK_SESSIONS } from "./mock";
 import type { SlotChange, SlotChangeInput } from "./schemas";
 import type {
   AgendaSong,
@@ -35,6 +41,7 @@ import type {
   PastSession,
   SessionDetail,
   SessionSummary,
+  SetlistSlot,
   SetlistSongSession,
   UpcomingSession,
 } from "./types";
@@ -51,7 +58,7 @@ const withSetlist = {
     with: {
       song: true,
       slots: {
-        orderBy: (_, { sql }) => sql`rowid`,
+        orderBy: () => sql`rowid`,
         with: { instrument: true, signups: { with: { user: true } } },
       },
     },
@@ -201,35 +208,87 @@ export const getUpcomingSessions = async ({
   return rows.map(toSessionSummary);
 };
 
-// visibleSessions — the mock sessions the viewer may see
-const visibleSessions = (viewer: CurrentUser | undefined) =>
-  MOCK_SESSIONS.filter((session) => isVisibleTo(session, viewer?.role));
+// Transaction — a database transaction
+type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 // toSlotPerson — the user as shown in a slot
 const toSlotPerson = (user: CurrentUser): SlotPerson => {
-  const known = Object.values(MOCK_PERFORMERS).find((p) => p.id === user.id);
-  if (known) {
-    return known;
-  }
   const [name = user.name, ...rest] = user.name.split(" ");
   return { id: user.id, name, surname: rest.join(" ") };
+};
+
+// saveSlot — stores a slot's players and queue as its sign-ups
+const saveSlot = async (
+  tx: Transaction,
+  row: SlotRow,
+  { players, queue }: SetlistSlot
+) => {
+  const signups = [
+    ...players.map(({ id }, position) => ({
+      userId: id,
+      status: "PLAYING" as const,
+      position,
+    })),
+    ...queue.map(({ id }, position) => ({
+      userId: id,
+      status: "SUBSTITUTE" as const,
+      position,
+    })),
+  ];
+
+  const kept = new Set(signups.map(({ userId }) => userId));
+  const gone = row.signups
+    .filter(({ userId }) => !kept.has(userId))
+    .map(({ id }) => id);
+
+  if (gone.length > 0) {
+    await tx.delete(performerSignup).where(inArray(performerSignup.id, gone));
+  }
+  if (signups.length > 0) {
+    await tx
+      .insert(performerSignup)
+      .values(signups.map((signup) => ({ ...signup, slotId: row.id })))
+      .onConflictDoUpdate({
+        target: [performerSignup.slotId, performerSignup.userId],
+        set: {
+          status: sql`excluded.status`,
+          position: sql`excluded.position`,
+        },
+      });
+  }
 };
 
 // changeSlotSignUp — signs the user up or out of a slot, or in or out of its queue (SIGN-1…3)
 export const changeSlotSignUp = async (
   { kind, sessionId, ...ref }: SlotChangeInput,
   user: CurrentUser
-): Promise<SignUpResult> => {
-  await Promise.resolve();
-  const session = visibleSessions(user).find((s) => s.id === sessionId);
-  if (!session) {
-    return { ok: false, reason: "notFound" };
-  }
-  const changes: Record<SlotChange, () => SignUpResult> = {
-    signUp: () => signUp(session, ref, toSlotPerson(user)),
-    signOut: () => signOut(session, ref, user.id),
-    joinQueue: () => joinQueue(session, ref, toSlotPerson(user)),
-    leaveQueue: () => leaveQueue(session, ref, user.id),
-  };
-  return changes[kind]();
-};
+): Promise<SignUpResult> =>
+  await db.transaction(async (tx): Promise<SignUpResult> => {
+    const row = await tx.query.jamSession.findFirst({
+      where: and(eq(jamSession.id, sessionId), hiddenDrafts(user)),
+      with: withSetlist,
+    });
+    if (!row) {
+      return { ok: false, reason: "notFound" };
+    }
+
+    const session = toSessionDetail(row);
+    const changes: Record<SlotChange, () => SignUpResult> = {
+      signUp: () => signUp(session, ref, toSlotPerson(user)),
+      signOut: () => signOut(session, ref, user.id),
+      joinQueue: () => joinQueue(session, ref, toSlotPerson(user)),
+      leaveQueue: () => leaveQueue(session, ref, user.id),
+    };
+    const result = changes[kind]();
+
+    const slotRow = row.setlist
+      .find((item) => item.id === ref.itemId)
+      ?.slots.find((slot) => slot.instrument.name === ref.instrument);
+    const slot = session.setlist
+      .find((item) => item.id === ref.itemId)
+      ?.slots.find((candidate) => candidate.instrument === ref.instrument);
+    if (result.ok && slotRow && slot) {
+      await saveSlot(tx, slotRow, slot);
+    }
+    return result;
+  });

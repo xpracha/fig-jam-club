@@ -9,6 +9,7 @@ import { jamSession } from "@/server/db/schema";
 import { resetTestDb, TEST_NOW } from "@/server/db/test-db";
 
 import {
+  changeSlotSignUp,
   getEditableSession,
   getNextSession,
   getPastSessions,
@@ -32,6 +33,11 @@ vi.mock("@/modules/users/server", async (importOriginal) => ({
 
 const MEMBER: CurrentUser = { id: "mock", name: "Demo", role: "member" };
 const MANAGER: CurrentUser = { id: "mock", name: "Demo", role: "manager" };
+const ZUZANA: CurrentUser = {
+  id: "user-zuzana",
+  name: "Zuzana Nová",
+  role: "member",
+};
 
 const ids = (sessions: { id: string }[]) => sessions.map((s) => s.id);
 
@@ -236,5 +242,134 @@ describe("getEditableSession", () => {
   it("is for managers only", async () => {
     vi.mocked(getCurrentUser).mockResolvedValue(MEMBER);
     expect(await getEditableSession("funk-soul-jam")).toBeUndefined();
+  });
+});
+
+describe("changeSlotSignUp", () => {
+  const slotOf = async (itemId: string, instrument: string) => {
+    const session = await getSessionDetail("funk-soul-jam", MANAGER);
+    return session?.setlist
+      .find((item) => item.id === itemId)
+      ?.slots.find((slot) => slot.instrument === instrument);
+  };
+  const people = (persons: { id: string }[] = []) => persons.map((p) => p.id);
+
+  it("signs the user up for a free place", async () => {
+    const result = await changeSlotSignUp(
+      {
+        kind: "signUp",
+        sessionId: "funk-soul-jam",
+        itemId: "funk-soul-jam-2",
+        instrument: "Vocals",
+      },
+      ZUZANA
+    );
+
+    expect(result).toEqual({ ok: true });
+    expect(
+      people((await slotOf("funk-soul-jam-2", "Vocals"))?.players)
+    ).toEqual(["user-klara", "user-zuzana"]);
+  });
+
+  it("gives the place of a player who signs out to the first substitute", async () => {
+    const marek: CurrentUser = {
+      id: "user-marek",
+      name: "Marek",
+      role: "member",
+    };
+    const result = await changeSlotSignUp(
+      {
+        kind: "signOut",
+        sessionId: "funk-soul-jam",
+        itemId: "funk-soul-jam-1",
+        instrument: "Drums",
+      },
+      marek
+    );
+
+    expect(result).toEqual({ ok: true });
+    const drums = await slotOf("funk-soul-jam-1", "Drums");
+    expect(people(drums?.players)).toEqual(["user-sofia"]);
+    expect(people(drums?.queue)).toEqual(["user-tomas"]);
+  });
+
+  it("puts the user at the end of a full slot's queue", async () => {
+    const result = await changeSlotSignUp(
+      {
+        kind: "joinQueue",
+        sessionId: "funk-soul-jam",
+        itemId: "funk-soul-jam-1",
+        instrument: "Keys",
+      },
+      ZUZANA
+    );
+
+    expect(result).toEqual({ ok: true });
+    expect(people((await slotOf("funk-soul-jam-1", "Keys"))?.queue)).toEqual([
+      "user-hana",
+      "user-zuzana",
+    ]);
+  });
+
+  it("takes the user out of a queue", async () => {
+    const result = await changeSlotSignUp(
+      {
+        kind: "leaveQueue",
+        sessionId: "funk-soul-jam",
+        itemId: "funk-soul-jam-3",
+        instrument: "Guitar",
+      },
+      MEMBER
+    );
+
+    expect(result).toEqual({ ok: true });
+    expect(people((await slotOf("funk-soul-jam-3", "Guitar"))?.queue)).toEqual([
+      "user-maximilian",
+    ]);
+  });
+
+  it("changes nothing when a rule refuses", async () => {
+    const result = await changeSlotSignUp(
+      {
+        kind: "signUp",
+        sessionId: "funk-soul-jam",
+        itemId: "funk-soul-jam-1",
+        instrument: "Drums",
+      },
+      ZUZANA
+    );
+
+    expect(result).toEqual({ ok: false, reason: "full" });
+    const drums = await slotOf("funk-soul-jam-1", "Drums");
+    expect(people(drums?.players)).toEqual(["user-marek"]);
+    expect(people(drums?.queue)).toEqual(["user-sofia", "user-tomas"]);
+  });
+
+  it("refuses sessions that don't take sign-ups", async () => {
+    expect(
+      await changeSlotSignUp(
+        {
+          kind: "signUp",
+          sessionId: "welcome-jam",
+          itemId: "welcome-jam-1",
+          instrument: "Vocals",
+        },
+        ZUZANA
+      )
+    ).toEqual({ ok: false, reason: "closed" });
+  });
+
+  it("doesn't find drafts for members", async () => {
+    expect(
+      await changeSlotSignUp(
+        {
+          kind: "signUp",
+          sessionId: "movie-soundtracks",
+          itemId: "movie-soundtracks-1",
+          instrument: "Vocals",
+        },
+        ZUZANA
+      )
+    ).toEqual({ ok: false, reason: "notFound" });
   });
 });
