@@ -38,7 +38,7 @@ import {
 import { markViewer } from "./lib/slots";
 import { toVenueShort } from "./lib/venue";
 import type { SessionFormInput } from "./schemas";
-import { fromPragueLocal, isEditable } from "./state";
+import { fromClubLocal, isEditable } from "./state";
 import type {
   AgendaSong,
   EditableSession,
@@ -221,7 +221,7 @@ const toSessionValues = (input: SessionFormInput) => ({
   title: input.title,
   theme: input.theme || null,
   description: input.description || null,
-  startsAt: fromPragueLocal(input.startsAt),
+  startsAt: fromClubLocal(input.startsAt),
   venue: input.venue,
   venueShort: toVenueShort(input.venue),
   listenerCapacity: input.listenerCapacity,

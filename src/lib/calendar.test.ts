@@ -5,7 +5,9 @@ import {
   formatMonthLabel,
   formatYearMonth,
   getMonthGrid,
+  fromZonedDateTime,
   parseYearMonth,
+  toZonedDateTime,
   toZonedIsoDate,
   toZonedYearMonth,
 } from "./calendar";
@@ -154,6 +156,55 @@ describe("getMonthGrid", () => {
       for (const week of getMonthGrid({ year: 2026, month })) {
         expect(week).toHaveLength(7);
       }
+    }
+  });
+});
+
+describe("toZonedDateTime / fromZonedDateTime", () => {
+  it("reads the wall-clock time in any time zone", () => {
+    const instant = new Date("2026-07-01T17:00:00Z");
+    expect(toZonedDateTime(instant, PRAGUE)).toBe("2026-07-01T19:00");
+    expect(toZonedDateTime(instant, "America/New_York")).toBe(
+      "2026-07-01T13:00"
+    );
+    expect(toZonedDateTime(instant, "Asia/Kolkata")).toBe("2026-07-01T22:30");
+    expect(toZonedDateTime(instant, "UTC")).toBe("2026-07-01T17:00");
+    // Midnight is 00, not 24.
+    expect(toZonedDateTime("2026-01-01T23:00:00Z", PRAGUE)).toBe(
+      "2026-01-02T00:00"
+    );
+  });
+
+  it("turns a wall-clock time into the instant, summer and winter", () => {
+    expect(fromZonedDateTime("2026-07-01T19:00", PRAGUE).toISOString()).toBe(
+      "2026-07-01T17:00:00.000Z"
+    );
+    expect(fromZonedDateTime("2026-01-15T19:00", PRAGUE).toISOString()).toBe(
+      "2026-01-15T18:00:00.000Z"
+    );
+    expect(
+      fromZonedDateTime("2026-07-01T13:00", "America/New_York").toISOString()
+    ).toBe("2026-07-01T17:00:00.000Z");
+    expect(
+      fromZonedDateTime("2026-07-01T22:30", "Asia/Kolkata").toISOString()
+    ).toBe("2026-07-01T17:00:00.000Z");
+  });
+
+  it("settles the offset next to a daylight-saving switch", () => {
+    // Prague moves to summer time at 02:00 on 29 March 2026.
+    expect(fromZonedDateTime("2026-03-29T03:30", PRAGUE).toISOString()).toBe(
+      "2026-03-29T01:30:00.000Z"
+    );
+    expect(fromZonedDateTime("2026-03-29T01:30", PRAGUE).toISOString()).toBe(
+      "2026-03-29T00:30:00.000Z"
+    );
+  });
+
+  it("round-trips", () => {
+    for (const local of ["2026-10-25T19:00", "2026-12-24T18:00"]) {
+      expect(toZonedDateTime(fromZonedDateTime(local, PRAGUE), PRAGUE)).toBe(
+        local
+      );
     }
   });
 });
