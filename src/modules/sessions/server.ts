@@ -53,11 +53,11 @@ import type {
   SessionFormInput,
 } from "./schemas";
 import {
-  fromPragueLocal,
+  fromClubLocal,
   hasStarted,
   isEditable,
   nextState,
-  toPragueLocal,
+  toClubLocal,
 } from "./state";
 import type { SessionAction } from "./state";
 import type {
@@ -260,7 +260,7 @@ const toSessionValues = (input: SessionFormInput) => ({
   title: input.title,
   theme: input.theme || null,
   description: input.description || null,
-  startsAt: fromPragueLocal(input.startsAt),
+  startsAt: fromClubLocal(input.startsAt),
   venue: input.venue,
   venueShort: toVenueShort(input.venue),
   listenerCapacity: input.listenerCapacity,
@@ -591,7 +591,7 @@ export const changeSessionState = async (
     }
     if (
       action === "finish" &&
-      !hasStarted(toPragueLocal(session.startsAt), now)
+      !hasStarted(toClubLocal(session.startsAt), now)
     ) {
       throw new SessionChangeError(
         "A session can be finished only after it starts"
