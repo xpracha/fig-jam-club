@@ -403,14 +403,12 @@ export const updateSession = async (
     await tx
       .delete(sessionInstrument)
       .where(eq(sessionInstrument.sessionId, id));
-    await tx
-      .insert(sessionInstrument)
-      .values(
-        input.instrumentIds.map((instrumentId) => ({
-          sessionId: id,
-          instrumentId,
-        }))
-      );
+    await tx.insert(sessionInstrument).values(
+      input.instrumentIds.map((instrumentId) => ({
+        sessionId: id,
+        instrumentId,
+      }))
+    );
     await saveSetlist(tx, id, input);
   });
 };
