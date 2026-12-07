@@ -8,11 +8,11 @@ import {
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { MOCK_INSTRUMENTS } from "@/modules/instruments/mock";
 import {
   createQueryWrapper,
   stubCatalogSearch,
 } from "@/modules/songs/catalog/testing";
+import { SEED_INSTRUMENTS } from "@/server/db/seed";
 
 import {
   changeSessionStateAction,
@@ -60,12 +60,14 @@ const [DRAFT, PUBLISHED] = MOCK_EDITABLE_SESSIONS as [
   EditableSession,
 ];
 
+const INSTRUMENTS = SEED_INSTRUMENTS.map((i) => ({ ...i, slotCount: 0 }));
+
 const renderEditor = (session: EditableSession = DRAFT) => {
   const user = userEvent.setup();
   render(
     <SessionEditor
       session={session}
-      instruments={MOCK_INSTRUMENTS}
+      instruments={INSTRUMENTS}
       agenda={MOCK_AGENDA}
       genres={["Funk", "Soul"]}
     />,
