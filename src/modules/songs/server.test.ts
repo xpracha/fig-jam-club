@@ -1,18 +1,20 @@
 // @vitest-environment node
 // Node, not jsdom: the database client needs Node's build of @libsql/client.
 import { and, eq, isNotNull } from "drizzle-orm";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { CurrentUser } from "@/modules/users/types";
 import { db } from "@/server/db";
 import { song, songVote } from "@/server/db/schema";
 import { resetTestDb } from "@/server/db/test-db";
 
+import { fakeCatalog } from "./catalog/fake";
+import { CatalogUnavailableError } from "./catalog/types";
 import type { SuggestSongInput } from "./schemas";
 import {
   addSuggestion,
   getAgendaTab,
-  getCatalogueDeezerIds,
+  getCatalogueTrackIds,
   getSongGenres,
   getSuggestion,
   removeSong,
@@ -49,14 +51,28 @@ const manual = (
 beforeEach(async () => {
   await resetTestDb(db);
 });
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+// catalogDown — the music catalog fails once, as when Deezer is down; the
+// error log it causes is silenced
+const catalogDown = (method: "search" | "getTrack") => {
+  vi.spyOn(console, "error").mockImplementation(() => {
+    // silenced
+  });
+  vi.spyOn(fakeCatalog, method).mockRejectedValueOnce(
+    new CatalogUnavailableError("Deezer can't be reached")
+  );
+};
 
 const songsTitled = (title: string) =>
   db.select().from(song).where(eq(song.title, title));
 
 describe("addSuggestion", () => {
-  it("adds a Deezer track with the data copied from Deezer (NFR-2)", async () => {
+  it("adds a catalog track with the data copied from the catalog (NFR-2)", async () => {
     const result = await addSuggestion(
-      { source: "deezer", deezerId: 3_100_003 },
+      { source: "catalog", externalId: "92734438" },
       MEMBER
     );
 
@@ -67,7 +83,8 @@ describe("addSuggestion", () => {
         artist: "Mark Ronson, Bruno Mars",
         album: "Uptown Special",
         genre: "Funk",
-        deezerId: 3_100_003,
+        externalSource: "deezer",
+        externalId: "92734438",
         link: null,
       },
     });
@@ -101,7 +118,12 @@ describe("addSuggestion", () => {
     );
     expect(withDetails).toMatchObject({
       ok: true,
-      song: { link: "https://example.com/jam", genre: "Funk", deezerId: null },
+      song: {
+        link: "https://example.com/jam",
+        genre: "Funk",
+        externalSource: null,
+        externalId: null,
+      },
     });
 
     const without = await addSuggestion(
@@ -114,17 +136,27 @@ describe("addSuggestion", () => {
     });
   });
 
-  it("refuses a Deezer track that isn't there", async () => {
+  it("refuses a catalog track that isn't there", async () => {
     expect(
-      await addSuggestion({ source: "deezer", deezerId: 1 }, MEMBER)
+      await addSuggestion({ source: "catalog", externalId: "1" }, MEMBER)
     ).toEqual({ ok: false, reason: "notFound" });
+  });
+
+  it("adds nothing when the music catalog can't be asked", async () => {
+    const before = await db.$count(song);
+    catalogDown("getTrack");
+
+    expect(
+      await addSuggestion({ source: "catalog", externalId: "92734438" }, MEMBER)
+    ).toEqual({ ok: false, reason: "unavailable" });
+    expect(await db.$count(song)).toBe(before);
   });
 
   it("points to the existing song instead of adding a duplicate (SONG-3)", async () => {
     const before = await db.$count(song);
-    // Same Deezer track as "Get Lucky" in the catalogue.
+    // Same catalog track as "Get Lucky" in the catalogue.
     expect(
-      await addSuggestion({ source: "deezer", deezerId: 3_000_115 }, MEMBER)
+      await addSuggestion({ source: "catalog", externalId: "67238735" }, MEMBER)
     ).toMatchObject({
       ok: false,
       reason: "duplicate",
@@ -158,11 +190,11 @@ describe("addSuggestion", () => {
   });
 });
 
-describe("getCatalogueDeezerIds", () => {
-  it("lists the Deezer ids of the catalogue, without manual songs", async () => {
-    const ids = await getCatalogueDeezerIds();
-    expect(ids).toContain(3_000_115);
-    expect(ids).toHaveLength(await db.$count(song, isNotNull(song.deezerId)));
+describe("getCatalogueTrackIds", () => {
+  it("lists the catalog track ids of the catalogue, without manual songs", async () => {
+    const ids = await getCatalogueTrackIds();
+    expect(ids).toContain("67238735");
+    expect(ids).toHaveLength(await db.$count(song, isNotNull(song.externalId)));
   });
 });
 

@@ -1,5 +1,6 @@
 import { filterSlots, formatStillNeeded, hasFreePlace } from "../lib/slots";
 import type { SetlistItem } from "../types";
+import { SignUpNotice } from "./sign-up-notice";
 import { SongCard } from "./song-card";
 
 interface SetlistProps {
@@ -24,6 +25,7 @@ export const Setlist = ({ setlist }: SetlistProps) => {
           </p>
         )}
       </div>
+      <SignUpNotice />
       {sorted.length > 0 ? (
         <ol className="flex flex-col gap-4">
           {sorted.map((item) => (

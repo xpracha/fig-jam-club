@@ -2,12 +2,13 @@
 
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { catalogProvider } from "@/modules/songs/catalog/provider";
+import type { CatalogTrack } from "@/modules/songs/catalog/types";
 import {
-  DeezerSearch,
+  CatalogSearch,
   ManualSongForm,
   SongPickRow,
 } from "@/modules/songs/components/song-picker";
-import type { DeezerTrack } from "@/modules/songs/deezer";
 
 import type { AgendaSong, Song } from "../../types";
 
@@ -21,22 +22,22 @@ interface AddSongPanelProps {
   disabled?: boolean;
 }
 
-// Setlist songs found on Deezer keep a stable id until the session is saved.
-const fromDeezer = ({
-  deezerId,
+// Setlist songs found in the music catalog keep a stable id until the session is saved.
+const fromCatalog = ({
+  externalId,
   title,
   artist,
   coverUrl,
   genre,
-}: DeezerTrack): Song => ({
-  id: `deezer-${deezerId}`,
+}: CatalogTrack): Song => ({
+  id: `${catalogProvider.source}-${externalId}`,
   title,
   artist,
   coverUrl: coverUrl ?? undefined,
   genre: genre ?? undefined,
 });
 
-/** Setlist builder source: songs agenda, Deezer search or manual entry (JAM-2). */
+/** Setlist builder source: songs agenda, music catalog search or manual entry (JAM-2). */
 export const AddSongPanel = ({
   agenda,
   isOnSetlist,
@@ -52,7 +53,9 @@ export const AddSongPanel = ({
       <Tabs defaultValue="agenda">
         <TabsList>
           <TabsTrigger value="agenda">From song agenda</TabsTrigger>
-          <TabsTrigger value="deezer">Search Deezer</TabsTrigger>
+          <TabsTrigger value="catalog">
+            Search {catalogProvider.name}
+          </TabsTrigger>
           <TabsTrigger value="manual">Add manually</TabsTrigger>
         </TabsList>
 
@@ -80,10 +83,10 @@ export const AddSongPanel = ({
           </ul>
         </TabsContent>
 
-        <TabsContent value="deezer">
-          <DeezerSearch
-            isPicked={(track) => isOnSetlist(fromDeezer(track))}
-            onPick={(track) => onAdd(fromDeezer(track))}
+        <TabsContent value="catalog">
+          <CatalogSearch
+            isPicked={(track) => isOnSetlist(fromCatalog(track))}
+            onPick={(track) => onAdd(fromCatalog(track))}
             actionLabel="Add"
             pickedLabel="Added"
             disabled={disabled}

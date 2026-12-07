@@ -48,8 +48,9 @@ erDiagram
         text album "nullable"
         text genre "nullable"
         text cover_url "nullable"
-        text preview_url "30 s Deezer preview, nullable"
-        int deezer_id UK "null = added manually"
+        text preview_url "30 s catalog preview, nullable"
+        text external_source UK "music catalog, e.g. deezer; null = added manually"
+        text external_id UK "id in that catalog; unique with external_source"
         text link "nullable, for manual songs"
         text suggested_by FK "nullable: added by a manager, or author deleted"
         timestamp created_at

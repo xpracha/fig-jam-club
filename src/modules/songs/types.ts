@@ -43,8 +43,10 @@ export interface SongBase {
 
 /** A song in the club's catalogue, as stored. */
 export interface AgendaSong extends SongBase {
-  /** Null for songs added manually (SONG-2). */
-  deezerId: number | null;
+  /** The music catalog the song was found in ("deezer"); null for songs added manually (SONG-2). */
+  externalSource: string | null;
+  /** The song's id in that catalog; null for songs added manually. */
+  externalId: string | null;
   /** Optional link for manually added songs. */
   link: string | null;
   /** Null when a manager put the song straight on a setlist. */
@@ -70,7 +72,8 @@ export type RemoveBlock = "onSetlist" | "voted";
 
 /** A row of the "Suggestions" tab, seen by one viewer. */
 export interface SongSuggestion extends SongBase {
-  fromDeezer: boolean;
+  /** Found in the music catalog, not added manually (SONG-2). */
+  fromCatalog: boolean;
   link: string | null;
   suggestedBy: SongPerson | null;
   suggestedAt: string;

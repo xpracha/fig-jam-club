@@ -27,7 +27,7 @@ const COLUMNS: SongTableColumn[] = [
 
 // SuggestionDetails — "Artist · Album", or "Artist · added manually · link" (SONG-2)
 const SuggestionDetails = ({ song }: { song: SongSuggestion }) => {
-  if (song.fromDeezer) {
+  if (song.fromCatalog) {
     return [song.artist, song.album]
       .filter((part) => part !== null)
       .join(" · ");
@@ -98,7 +98,7 @@ export const SuggestionsTable = ({
         <RowNumber value={index + 1} />
         <td className={songCellClass}>
           <SongInfo song={song} details={<SuggestionDetails song={song} />}>
-            {song.onSetlist || !song.fromDeezer ? (
+            {song.onSetlist || !song.fromCatalog ? (
               <span className="mt-1 md:hidden">
                 <SongStatus song={song} />
               </span>
