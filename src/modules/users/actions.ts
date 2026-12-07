@@ -18,6 +18,7 @@ import {
   getCurrentUser,
   getUserProfile,
   isEmailTaken,
+  isEmailUniqueViolation,
   reviewUser,
   setUserRole,
   updateUserProfile,
@@ -42,17 +43,25 @@ export const updateProfileAction = async (
   if (!parsed.data.instrumentIds.every((id) => known.has(id))) {
     return { ok: false, error: "Pick instruments from the list" };
   }
+  const emailTaken = {
+    ok: false,
+    error: "This email is already used by another account",
+  } as const;
   if (await isEmailTaken(parsed.data.email, user.id)) {
-    return {
-      ok: false,
-      error: "This email is already used by another account",
-    };
+    return emailTaken;
   }
 
-  await updateUserProfile(user.id, {
-    ...parsed.data,
-    instrumentIds: parsed.data.instrumentIds.filter((id) => known.get(id)),
-  });
+  try {
+    await updateUserProfile(user.id, {
+      ...parsed.data,
+      instrumentIds: parsed.data.instrumentIds.filter((id) => known.get(id)),
+    });
+  } catch (error) {
+    if (isEmailUniqueViolation(error)) {
+      return emailTaken;
+    }
+    throw error;
+  }
   revalidatePath("/profile");
   return { ok: true };
 };

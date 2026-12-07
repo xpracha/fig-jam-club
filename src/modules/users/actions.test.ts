@@ -11,7 +11,7 @@ import {
   setUserRoleAction,
   updateProfileAction,
 } from "./actions";
-import { getCurrentUser, getUserProfile } from "./server";
+import { getCurrentUser, getUserProfile, isEmailTaken } from "./server";
 import type * as UsersServer from "./server";
 import type { CurrentUser } from "./types";
 
@@ -22,10 +22,14 @@ vi.mock("@/server/db", async () => {
   const { createTestDb } = await import("@/server/db/test-db");
   return { db: await createTestDb() };
 });
-vi.mock("./server", async (importOriginal) => ({
-  ...(await importOriginal<typeof UsersServer>()),
-  getCurrentUser: vi.fn(),
-}));
+vi.mock("./server", async (importOriginal) => {
+  const original = await importOriginal<typeof UsersServer>();
+  return {
+    ...original,
+    getCurrentUser: vi.fn(),
+    isEmailTaken: vi.fn(original.isEmailTaken),
+  };
+});
 
 const DEMO: CurrentUser = { id: SEED_VIEWER_ID, name: "Demo", role: "admin" };
 const MEMBER: CurrentUser = { id: "user-lucie", name: "Lucie", role: "member" };
@@ -63,6 +67,16 @@ describe("updateProfileAction", () => {
   });
 
   it("rejects an email another account uses", async () => {
+    expect(
+      await updateProfileAction({ ...profile, email: "lucie.p@mail.muni.cz" })
+    ).toEqual({
+      ok: false,
+      error: "This email is already used by another account",
+    });
+  });
+
+  it("rejects a taken email even when the early check missed it", async () => {
+    vi.mocked(isEmailTaken).mockResolvedValueOnce(false);
     expect(
       await updateProfileAction({ ...profile, email: "lucie.p@mail.muni.cz" })
     ).toEqual({

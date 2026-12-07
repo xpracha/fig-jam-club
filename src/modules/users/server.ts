@@ -1,6 +1,6 @@
 // Queries and business logic for the users module. Server-only: never import this from a client component.
 import "server-only";
-import { and, count, eq, ne } from "drizzle-orm";
+import { and, count, eq, ne, sql } from "drizzle-orm";
 import { headers } from "next/headers";
 import { cache } from "react";
 
@@ -91,14 +91,27 @@ export const isEmailTaken = async (email: string, exceptUserId: string) => {
   return taken !== undefined;
 };
 
+/** isEmailTaken can race another save; the UNIQUE index has the final word. */
+export const isEmailUniqueViolation = (error: unknown) =>
+  error instanceof Error &&
+  error.cause instanceof Error &&
+  error.cause.message.includes("UNIQUE constraint failed: user.email");
+
+/** A new email is no longer verified. */
 export const updateUserProfile = async (
   userId: string,
   { name, surname, email, instrumentIds }: UpdateProfileInput
 ): Promise<void> => {
+  const newEmail = email.toLowerCase();
   await db.transaction(async (tx) => {
     await tx
       .update(user)
-      .set({ name, surname, email: email.toLowerCase() })
+      .set({
+        name,
+        surname,
+        email: newEmail,
+        emailVerified: sql`${user.emailVerified} and ${user.email} = ${newEmail}`,
+      })
       .where(eq(user.id, userId));
     await tx
       .delete(memberInstrument)
