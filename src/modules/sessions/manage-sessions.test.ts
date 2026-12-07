@@ -20,7 +20,7 @@ const list = (params: Record<string, string> = {}) =>
   listSessionsForManagement(
     parseManagedSessionsFilters(params),
     VIEWER,
-    TEST_NOW,
+    TEST_NOW
   );
 
 const ids = (page: Awaited<ReturnType<typeof list>>) =>
@@ -37,7 +37,7 @@ describe("parseManagedSessionsFilters", () => {
         status: "NOPE",
         time: ["past", "all"],
         page: "-2",
-      }),
+      })
     ).toEqual({
       status: "all",
       time: "past",
@@ -58,10 +58,10 @@ describe("listSessionsForManagement", () => {
           listSessionsForManagement(
             parseManagedSessionsFilters({}),
             { ...VIEWER, role },
-            TEST_NOW,
-          ),
-        ).rejects.toThrow("Only managers and admins"),
-      ),
+            TEST_NOW
+          )
+        ).rejects.toThrow("Only managers and admins")
+      )
     );
   });
 
@@ -109,7 +109,7 @@ describe("listSessionsForManagement", () => {
     ]);
     const past = await list({ time: "past" });
     expect(
-      past.sessions.every((s) => s.startsAt < TEST_NOW.toISOString()),
+      past.sessions.every((s) => s.startsAt < TEST_NOW.toISOString())
     ).toBe(true);
     expect(ids(await list({ status: "CANCELLED", time: "upcoming" }))).toEqual([
       "punk-night",
@@ -120,7 +120,7 @@ describe("listSessionsForManagement", () => {
         "punk-night",
         "britpop-night",
         "motown-night",
-      ]),
+      ])
     );
     // LIKE wildcards are searched for literally.
     const wildcards = await list({ q: "100%_" });
@@ -152,7 +152,7 @@ describe("listMySessions", () => {
   it("shows a manager only the upcoming sessions they manage", async () => {
     const sessions = await listMySessions(
       { id: "user-hana", name: "Hana", role: "manager" },
-      TEST_NOW,
+      TEST_NOW
     );
 
     // Hana's Welcome Jam is already over.
@@ -168,14 +168,14 @@ describe("listMySessions", () => {
     expect(sessions.map((session) => session.id)).toEqual(
       upcoming.sessions
         .filter((session) => session.status !== "CANCELLED")
-        .map((session) => session.id),
+        .map((session) => session.id)
     );
     expect(sessions.length).toBeGreaterThan(1);
   });
 
   it("refuses members", async () => {
     await expect(
-      listMySessions({ ...VIEWER, role: "member" }, TEST_NOW),
+      listMySessions({ ...VIEWER, role: "member" }, TEST_NOW)
     ).rejects.toThrow("Only managers and admins");
   });
 });

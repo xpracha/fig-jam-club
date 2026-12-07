@@ -6,6 +6,10 @@ import type { Role } from "./types";
 export const canVote = (role: Role | undefined) =>
   role === "member" || role === "manager" || role === "admin";
 
+/** Members and up sign up for slots and join substitute queues (SIGN-1, SIGN-2). */
+export const canSignUp = (role: Role | undefined) =>
+  role === "member" || role === "manager" || role === "admin";
+
 /** Session managers (and admins) create and edit jam sessions. */
 export const canManageSessions = (role: Role | undefined) =>
   role === "manager" || role === "admin";

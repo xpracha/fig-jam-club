@@ -9,20 +9,11 @@ import {
   formatSlotCapacity,
   getSlotState,
   getViewerStatus,
+  SLOT_ACTIONS,
 } from "./slot-state";
-import type { SlotPerson, SlotState } from "./slot-state";
+import type { SlotPerson } from "./slot-state";
 
 const NO_PEOPLE: SlotPerson[] = [];
-
-const SLOT_ACTIONS: Record<
-  SlotState,
-  { label: string; variant: "cta" | "outline" | "destructive" }
-> = {
-  open: { label: "Sign up", variant: "cta" },
-  full: { label: "Join queue", variant: "outline" },
-  mine: { label: "Sign out", variant: "destructive" },
-  queued: { label: "Leave queue", variant: "outline" },
-};
 
 const slotCardVariants = cva(
   "rounded-card edge flex min-w-0 flex-col gap-3 p-4",

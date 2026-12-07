@@ -7,6 +7,7 @@ import { useState } from "react";
 import { SongCover } from "@/components/song-cover";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { catalogProvider } from "@/modules/songs/catalog/provider";
 
 import type { SetlistItemInput } from "../../schemas";
 
@@ -57,7 +58,8 @@ export const SetlistEditor = ({
         <div className="flex flex-col gap-2">
           {count === 0 ? (
             <p className="rounded-card edge border-border text-muted-foreground border-dashed p-4 text-sm">
-              No songs yet. Add some from the agenda, Deezer or manually.
+              No songs yet. Add some from the agenda, {catalogProvider.name} or
+              manually.
             </p>
           ) : (
             <ol aria-label="Setlist" className="flex flex-col gap-2">

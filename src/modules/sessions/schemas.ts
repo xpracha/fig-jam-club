@@ -117,3 +117,22 @@ export const parseManagedSessionsFilters = (
       ])
     )
   );
+
+/** What a slot button does: sign up, sign out, join or leave the queue. */
+export const SLOT_CHANGES = [
+  "signUp",
+  "signOut",
+  "joinQueue",
+  "leaveQueue",
+] as const;
+
+/** One change to a song × instrument slot of a session, as sent by the slot buttons. */
+export const slotChangeSchema = z.object({
+  kind: z.enum(SLOT_CHANGES),
+  sessionId: z.string().min(1),
+  itemId: z.string().min(1),
+  instrument: z.string().min(1),
+});
+
+export type SlotChange = (typeof SLOT_CHANGES)[number];
+export type SlotChangeInput = z.infer<typeof slotChangeSchema>;

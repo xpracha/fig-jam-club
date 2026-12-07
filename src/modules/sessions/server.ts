@@ -15,8 +15,10 @@ import {
   sql,
 } from "drizzle-orm";
 import type { SQL, SQLWrapper } from "drizzle-orm";
+import { cacheLife, cacheTag } from "next/cache";
 import { cache } from "react";
 
+import type { SlotPerson } from "@/components/slot/slot-state";
 import type { YearMonth } from "@/lib/calendar";
 import { findDuplicate } from "@/modules/songs/lib/agenda";
 import { toVotedSong } from "@/modules/songs/lib/rows";
@@ -48,6 +50,9 @@ import {
   toSessionDetail,
   toSessionSummary,
 } from "./lib/rows";
+import type { SlotRow } from "./lib/rows";
+import { joinQueue, leaveQueue, signOut, signUp } from "./lib/sign-ups";
+import type { SignUpResult } from "./lib/sign-ups";
 import { markViewer } from "./lib/slots";
 import { toVenueShort } from "./lib/venue";
 import { MANAGED_SESSIONS_PAGE_SIZE } from "./schemas";
@@ -55,6 +60,8 @@ import type {
   ManagedSessionSort,
   ManagedSessionsFilters,
   SessionFormInput,
+  SlotChange,
+  SlotChangeInput,
 } from "./schemas";
 import {
   fromClubLocal,
@@ -73,6 +80,7 @@ import type {
   SessionDetail,
   SessionState,
   SessionSummary,
+  SetlistSlot,
   SetlistSongSession,
   UpcomingSession,
 } from "./types";
@@ -89,7 +97,6 @@ const withSetlist = {
     with: {
       song: true,
       slots: {
-        orderBy: (_, { sql: raw }) => raw`rowid`,
         with: { instrument: true, signups: { with: { user: true } } },
       },
     },
@@ -97,7 +104,7 @@ const withSetlist = {
 } as const satisfies JamSessionRelations;
 
 export const getEditableSession = async (
-  id: string,
+  id: string
 ): Promise<EditableSession | undefined> => {
   const currentUser = await getCurrentUser();
   if (!canManageSessions(currentUser?.role)) {
@@ -166,19 +173,19 @@ export const getSessionDetail = cache(
     const detail = toSessionDetail(row);
     return markViewer(
       row.status === "CANCELLED" ? { ...detail, setlist: [] } : detail,
-      viewer?.id,
+      viewer?.id
     );
-  },
+  }
 );
 
 // getNextSession — the next published session, with its sign-up counts
 export const getNextSession = async (
-  now: Date,
+  now: Date
 ): Promise<UpcomingSession | null> => {
   const row = await db.query.jamSession.findFirst({
     where: and(
       gte(jamSession.startsAt, now),
-      notInArray(jamSession.status, ["DRAFT", "CANCELLED"]),
+      notInArray(jamSession.status, ["DRAFT", "CANCELLED"])
     ),
     orderBy: asc(jamSession.startsAt),
     with: withSetlist,
@@ -186,16 +193,24 @@ export const getNextSession = async (
   return row ? toUpcomingSession(toSessionDetail(row)) : null;
 };
 
+// PAST_SESSIONS_TAG — cache tag of the finished sessions
+export const PAST_SESSIONS_TAG = "past-sessions";
+
 // getPastSessions — the latest finished sessions with their setlists
 export const getPastSessions = async (
-  limit: number,
+  limit: number
 ): Promise<PastSession[]> => {
+  "use cache";
+  cacheLife("days");
+  cacheTag(PAST_SESSIONS_TAG);
+
   const rows = await db.query.jamSession.findMany({
     where: eq(jamSession.status, "FINISHED"),
     orderBy: desc(jamSession.startsAt),
     limit,
     with: withSetlist,
   });
+
   return rows.map((row) => toPastSession(toSessionDetail(row)));
 };
 
@@ -204,7 +219,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 // getSessionsInMonth — sessions the viewer may see that start in the month
 export const getSessionsInMonth = async (
   month: YearMonth,
-  viewer?: CurrentUser,
+  viewer?: CurrentUser
 ): Promise<SessionSummary[]> => {
   const from = new Date(Date.UTC(month.year, month.month - 1, 1) - DAY_MS);
   const to = new Date(Date.UTC(month.year, month.month, 1) + DAY_MS);
@@ -215,8 +230,8 @@ export const getSessionsInMonth = async (
       and(
         gte(jamSession.startsAt, from),
         lt(jamSession.startsAt, to),
-        hiddenDrafts(viewer),
-      ),
+        hiddenDrafts(viewer)
+      )
     );
   return selectInMonth(rows.map(toSessionSummary), month);
 };
@@ -238,8 +253,8 @@ export const getUpcomingSessions = async ({
       and(
         gte(jamSession.startsAt, now),
         ne(jamSession.status, "CANCELLED"),
-        hiddenDrafts(viewer),
-      ),
+        hiddenDrafts(viewer)
+      )
     )
     .orderBy(asc(jamSession.startsAt))
     .limit(limit);
@@ -273,7 +288,7 @@ const toSessionValues = (input: SessionFormInput) => ({
 // lostSignups — the performers signed up on setlist items, with their song
 const lostSignups = async (
   tx: Tx,
-  itemIds: string[],
+  itemIds: string[]
 ): Promise<LostSignup[]> => {
   if (itemIds.length === 0) {
     return [];
@@ -302,30 +317,35 @@ const lostSignups = async (
 // (SONG-2, SONG-3); agenda songs must still exist.
 const catalogueSongIds = async (
   tx: Tx,
-  setlist: SessionFormInput["setlist"],
+  setlist: SessionFormInput["setlist"]
 ): Promise<string[]> => {
   const catalogue = await tx
     .select({
       id: song.id,
       title: song.title,
       artist: song.artist,
-      deezerId: song.deezerId,
+      externalSource: song.externalSource,
+      externalId: song.externalId,
     })
     .from(song);
   const missing = setlist.find(
     (item) =>
       !isNewSongId(item.songId) &&
-      !catalogue.some((row) => row.id === item.songId),
+      !catalogue.some((row) => row.id === item.songId)
   );
   if (missing) {
     throw new SessionChangeError(
-      `“${missing.title}” is no longer in the song agenda`,
+      `“${missing.title}” is no longer in the song agenda`
     );
   }
 
   const known = (item: SessionFormInput["setlist"][number]) =>
     isNewSongId(item.songId)
-      ? findDuplicate(catalogue, { deezerId: null, ...item })?.id
+      ? findDuplicate(catalogue, {
+          externalSource: null,
+          externalId: null,
+          ...item,
+        })?.id
       : item.songId;
   const toAdd = setlist.filter((item) => known(item) === undefined);
   // SQLite returns inserted rows in insertion order.
@@ -342,11 +362,11 @@ const catalogueSongIds = async (
               link: item.link || null,
               // Put straight on a setlist, not suggested by anyone.
               suggestedBy: null,
-            })),
+            }))
           )
           .returning({ id: song.id });
   return setlist.map(
-    (item) => known(item) ?? (added[toAdd.indexOf(item)] as { id: string }).id,
+    (item) => known(item) ?? (added[toAdd.indexOf(item)] as { id: string }).id
   );
 };
 
@@ -356,7 +376,7 @@ const catalogueSongIds = async (
 const saveSetlist = async (
   tx: Tx,
   sessionId: string,
-  input: SessionFormInput,
+  input: SessionFormInput
 ): Promise<LostSignup[]> => {
   const songIds = await catalogueSongIds(tx, input.setlist);
   if (new Set(songIds).size !== songIds.length) {
@@ -390,7 +410,7 @@ const saveSetlist = async (
       return id
         ? [tx.update(setlistItem).set(row).where(eq(setlistItem.id, id))]
         : [];
-    }),
+    })
   );
 
   const newRows = rows.filter((row) => keptId(row.songId) === undefined);
@@ -405,7 +425,7 @@ const saveSetlist = async (
     input.instrumentIds.map((instrumentId) => ({
       setlistItemId: id,
       instrumentId,
-    })),
+    }))
   );
   if (slots.length > 0) {
     await tx.insert(slot).values(slots);
@@ -420,7 +440,7 @@ const saveSetlist = async (
 // keeps its history.
 export const removeSongFromSetlists = async (
   tx: Tx,
-  songId: string,
+  songId: string
 ): Promise<LostSignup[]> => {
   const items = await tx
     .select({ id: setlistItem.id, status: jamSession.status })
@@ -429,13 +449,13 @@ export const removeSongFromSetlists = async (
     .where(eq(setlistItem.songId, songId));
   if (items.some((item) => item.status === "FINISHED")) {
     throw new SessionChangeError(
-      "This song was played at a finished session, so it can't be deleted",
+      "This song was played at a finished session, so it can't be deleted"
     );
   }
   const ahead = items.filter((item) => isEditable(item.status));
   const lost = await lostSignups(
     tx,
-    ahead.map((item) => item.id),
+    ahead.map((item) => item.id)
   );
   // Slots and sign-ups go with the items (ON DELETE CASCADE).
   await tx.delete(setlistItem).where(eq(setlistItem.songId, songId));
@@ -457,7 +477,7 @@ const knownUserId = async (tx: Tx, userId: string | undefined) => {
 // createSession — a new draft with its instruments and setlist (JAM-1)
 export const createSession = (
   input: SessionFormInput,
-  managerId: string | undefined,
+  managerId: string | undefined
 ): Promise<string> =>
   db.transaction(async (tx) => {
     const [row] = await tx
@@ -473,7 +493,7 @@ export const createSession = (
       input.instrumentIds.map((instrumentId) => ({
         sessionId: id,
         instrumentId,
-      })),
+      }))
     );
     await saveSetlist(tx, id, input);
     return id;
@@ -483,7 +503,7 @@ export const createSession = (
 // unless the session is still a draft (JAM-8)
 export const updateSession = async (
   id: string,
-  input: SessionFormInput,
+  input: SessionFormInput
 ): Promise<void> => {
   const lost = await db.transaction(async (tx) => {
     const [current] = await tx
@@ -495,7 +515,7 @@ export const updateSession = async (
     }
     if (!isEditable(current.status)) {
       throw new SessionChangeError(
-        "Finished and cancelled sessions can't be edited",
+        "Finished and cancelled sessions can't be edited"
       );
     }
     await tx
@@ -509,7 +529,7 @@ export const updateSession = async (
       input.instrumentIds.map((instrumentId) => ({
         sessionId: id,
         instrumentId,
-      })),
+      }))
     );
     const removed = await saveSetlist(tx, id, input);
     return current.status === "DRAFT" ? [] : removed;
@@ -520,7 +540,7 @@ export const updateSession = async (
 // sessionPeople — everyone with a place in the session: performers, substitutes and listeners
 const sessionPeople = async (
   tx: Tx,
-  sessionId: string,
+  sessionId: string
 ): Promise<Recipient[]> => {
   const performers = await tx
     .select({
@@ -549,7 +569,7 @@ const sessionPeople = async (
 // CANCELLED without a setlist, everyone is signed out of it and emailed (JAM-9)
 const cancelSession = async (
   tx: Tx,
-  session: { id: string; title: string; startsAt: Date; status: string },
+  session: { id: string; title: string; startsAt: Date; status: string }
 ) => {
   if (session.status === "DRAFT") {
     // Its instruments, setlist and slots go with it (ON DELETE CASCADE).
@@ -577,7 +597,7 @@ const cancelSession = async (
 export const changeSessionState = async (
   id: string,
   action: SessionAction,
-  now: Date,
+  now: Date
 ): Promise<SessionState | null> => {
   const { next, emails } = await db.transaction(async (tx) => {
     const [session] = await tx
@@ -590,7 +610,7 @@ export const changeSessionState = async (
     const state = nextState(session.status, action);
     if (!state) {
       throw new SessionChangeError(
-        "This change isn't possible in the session's state",
+        "This change isn't possible in the session's state"
       );
     }
     if (
@@ -598,7 +618,7 @@ export const changeSessionState = async (
       !hasStarted(toClubLocal(session.startsAt), now)
     ) {
       throw new SessionChangeError(
-        "A session can be finished only after it starts",
+        "A session can be finished only after it starts"
       );
     }
     if (action === "cancel") {
@@ -617,6 +637,91 @@ export const changeSessionState = async (
   await sendEmails(emails);
   return next;
 };
+
+// Transaction — a database transaction
+type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+// toSlotPerson — the user as shown in a slot
+const toSlotPerson = (user: CurrentUser): SlotPerson => {
+  const [name = user.name, ...rest] = user.name.split(" ");
+  return { id: user.id, name, surname: rest.join(" ") };
+};
+
+// saveSlot — stores a slot's players and queue as its sign-ups
+const saveSlot = async (
+  tx: Transaction,
+  row: SlotRow,
+  { players, queue }: SetlistSlot
+) => {
+  const signups = [
+    ...players.map(({ id }, position) => ({
+      userId: id,
+      status: "PLAYING" as const,
+      position,
+    })),
+    ...queue.map(({ id }, position) => ({
+      userId: id,
+      status: "SUBSTITUTE" as const,
+      position,
+    })),
+  ];
+
+  const kept = new Set(signups.map(({ userId }) => userId));
+  const gone = row.signups
+    .filter(({ userId }) => !kept.has(userId))
+    .map(({ id }) => id);
+
+  if (gone.length > 0) {
+    await tx.delete(performerSignup).where(inArray(performerSignup.id, gone));
+  }
+  if (signups.length > 0) {
+    await tx
+      .insert(performerSignup)
+      .values(signups.map((signup) => ({ ...signup, slotId: row.id })))
+      .onConflictDoUpdate({
+        target: [performerSignup.slotId, performerSignup.userId],
+        set: {
+          status: sql`excluded.status`,
+          position: sql`excluded.position`,
+        },
+      });
+  }
+};
+
+// changeSlotSignUp — signs the user up or out of a slot, or in or out of its queue (SIGN-1…3)
+export const changeSlotSignUp = async (
+  { kind, sessionId, ...ref }: SlotChangeInput,
+  user: CurrentUser
+): Promise<SignUpResult> =>
+  await db.transaction(async (tx): Promise<SignUpResult> => {
+    const row = await tx.query.jamSession.findFirst({
+      where: and(eq(jamSession.id, sessionId), hiddenDrafts(user)),
+      with: withSetlist,
+    });
+    if (!row) {
+      return { ok: false, reason: "notFound" };
+    }
+
+    const session = toSessionDetail(row);
+    const changes: Record<SlotChange, () => SignUpResult> = {
+      signUp: () => signUp(session, ref, toSlotPerson(user)),
+      signOut: () => signOut(session, ref, user.id),
+      joinQueue: () => joinQueue(session, ref, toSlotPerson(user)),
+      leaveQueue: () => leaveQueue(session, ref, user.id),
+    };
+    const result = changes[kind]();
+
+    const slotRow = row.setlist
+      .find((item) => item.id === ref.itemId)
+      ?.slots.find((stored) => stored.instrument.name === ref.instrument);
+    const changed = session.setlist
+      .find((item) => item.id === ref.itemId)
+      ?.slots.find((candidate) => candidate.instrument === ref.instrument);
+    if (result.ok && slotRow && changed) {
+      await saveSlot(tx, slotRow, changed);
+    }
+    return result;
+  });
 
 // ─── Sessions management page (#55) ───
 
@@ -649,7 +754,7 @@ const SORT_COLUMNS: Record<ManagedSessionSort, SQLWrapper[]> = {
 // upcoming first (soonest on top), then past ones (latest on top)
 const managedSessionsOrder = (
   { sort, dir }: ManagedSessionsFilters,
-  now: Date,
+  now: Date
 ) => {
   if (sort) {
     const by = dir === "asc" ? asc : desc;
@@ -706,7 +811,7 @@ const toManagedSessions = (rows: ManagedSessionRow[]): ManagedSession[] =>
 export const listSessionsForManagement = async (
   filters: ManagedSessionsFilters,
   viewer: CurrentUser,
-  now: Date,
+  now: Date
 ): Promise<ManagedSessionsPage> => {
   // Second check next to the data: the page checks too, to show notFound().
   if (!canManageSessions(viewer.role)) {
@@ -723,7 +828,7 @@ export const listSessionsForManagement = async (
       : undefined,
     filters.q
       ? like(jamSession.title, sql`${`%${escapeLike(filters.q)}%`} escape '\\'`)
-      : undefined,
+      : undefined
   );
 
   const [{ total } = { total: 0 }] = await db
@@ -735,7 +840,7 @@ export const listSessionsForManagement = async (
 
   const sessions = await managedSessions(
     where,
-    managedSessionsOrder(filters, now),
+    managedSessionsOrder(filters, now)
   )
     .limit(MANAGED_SESSIONS_PAGE_SIZE)
     .offset((page - 1) * MANAGED_SESSIONS_PAGE_SIZE)
@@ -748,7 +853,7 @@ export const listSessionsForManagement = async (
 // ones drop out, as on My jams)
 export const listMySessions = async (
   viewer: CurrentUser,
-  now: Date,
+  now: Date
 ): Promise<ManagedSession[]> => {
   if (!canManageSessions(viewer.role)) {
     throw new Error("Only managers and admins have sessions of their own");
@@ -759,9 +864,9 @@ export const listMySessions = async (
       ne(jamSession.status, "CANCELLED"),
       canSeeAllSessions(viewer.role)
         ? undefined
-        : eq(jamSession.managerId, viewer.id),
+        : eq(jamSession.managerId, viewer.id)
     ),
-    [asc(jamSession.startsAt)],
+    [asc(jamSession.startsAt)]
   );
   return toManagedSessions(rows);
 };
