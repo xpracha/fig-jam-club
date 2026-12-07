@@ -23,3 +23,6 @@ export const sessionEditHref = (id: string): Route<SessionEditRoute> =>
 
 /** The page that creates a session (JAM-1). */
 export const NEW_SESSION_HREF: Route<"/sessions/new"> = "/sessions/new";
+
+/** The sessions management page for managers and admins (#55). */
+export const MANAGE_SESSIONS_HREF: Route<"/admin/sessions"> = "/admin/sessions";

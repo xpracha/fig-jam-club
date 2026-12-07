@@ -17,7 +17,11 @@ import { Button } from "@/components/ui/button";
 
 import { createSessionAction, updateSessionAction } from "../../actions";
 import { isOnSetlist as isSongOnSetlist } from "../../lib/setlist";
-import { sessionEditHref, sessionHref } from "../../routes";
+import {
+  MANAGE_SESSIONS_HREF,
+  sessionEditHref,
+  sessionHref,
+} from "../../routes";
 import { sessionFormSchema } from "../../schemas";
 import type { SessionFormInput } from "../../schemas";
 import {
@@ -238,12 +242,12 @@ export const SessionEditor = ({
               items={
                 session.id
                   ? [
-                      { label: "Sessions", href: "/sessions" },
+                      { label: "Manage sessions", href: MANAGE_SESSIONS_HREF },
                       { label: title, href: sessionHref(session.id) },
                       { label: "Edit" },
                     ]
                   : [
-                      { label: "Sessions", href: "/sessions" },
+                      { label: "Manage sessions", href: MANAGE_SESSIONS_HREF },
                       { label: "New session" },
                     ]
               }

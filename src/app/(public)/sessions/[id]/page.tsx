@@ -7,6 +7,7 @@ import { SlotSignUpProvider } from "@/modules/sessions/components/slot-sign-up-p
 import { YourSlotsCard } from "@/modules/sessions/components/your-slots-card";
 import { getSignUpAccess } from "@/modules/sessions/lib/sign-up-access";
 import { getSessionDetail } from "@/modules/sessions/server";
+import { isEditable } from "@/modules/sessions/state";
 import { canManageSessions } from "@/modules/users/permissions";
 import { getCurrentUser } from "@/modules/users/server";
 
@@ -32,6 +33,8 @@ const SessionPage = async ({ params }: PageProps<"/sessions/[id]">) => {
     notFound();
   }
 
+  const canEdit = canManageSessions(user?.role) && isEditable(session.status);
+
   return (
     <SlotSignUpProvider
       sessionId={session.id}
@@ -39,10 +42,7 @@ const SessionPage = async ({ params }: PageProps<"/sessions/[id]">) => {
     >
       <main className="mx-auto flex w-full max-w-6xl flex-col gap-8 px-4 py-8">
         <div className="flex flex-col gap-6 sm:flex-row sm:items-start sm:justify-between">
-          <SessionHeader
-            session={session}
-            canEdit={canManageSessions(user?.role)}
-          />
+          <SessionHeader session={session} canEdit={canEdit} />
           <YourSlotsCard setlist={session.setlist} />
         </div>
         <Setlist setlist={session.setlist} />

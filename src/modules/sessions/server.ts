@@ -3,15 +3,18 @@ import "server-only";
 import {
   and,
   asc,
+  count,
   desc,
   eq,
   gte,
   inArray,
+  like,
   lt,
   ne,
   notInArray,
   sql,
 } from "drizzle-orm";
+import type { SQLWrapper } from "drizzle-orm";
 import { cacheLife, cacheTag } from "next/cache";
 import { cache } from "react";
 
@@ -44,11 +47,20 @@ import { joinQueue, leaveQueue, signOut, signUp } from "./lib/sign-ups";
 import type { SignUpResult } from "./lib/sign-ups";
 import { markViewer } from "./lib/slots";
 import { toVenueShort } from "./lib/venue";
-import type { SessionFormInput, SlotChange, SlotChangeInput } from "./schemas";
+import { MANAGED_SESSIONS_PAGE_SIZE } from "./schemas";
+import type {
+  ManagedSessionSort,
+  ManagedSessionsFilters,
+  SessionFormInput,
+  SlotChange,
+  SlotChangeInput,
+} from "./schemas";
 import { fromClubLocal, isEditable } from "./state";
 import type {
   AgendaSong,
   EditableSession,
+  ManagedSession,
+  ManagedSessionsPage,
   PastSession,
   SessionDetail,
   SessionSummary,
@@ -517,3 +529,115 @@ export const changeSlotSignUp = async (
     }
     return result;
   });
+
+// ─── Sessions management page (#55) ───
+
+// The columns the management table counts, one subquery each.
+const songCountSql = sql<number>`(select count(*) from setlist_item si where si.session_id = ${jamSession.id})`;
+const totalPlacesSql = sql<number>`(select coalesce(sum(s.capacity), 0) from slot s join setlist_item si on si.id = s.setlist_item_id where si.session_id = ${jamSession.id})`;
+const filledPlacesSql = sql<number>`(select count(*) from performer_signup ps join slot s on s.id = ps.slot_id join setlist_item si on si.id = s.setlist_item_id where si.session_id = ${jamSession.id} and ps.status = 'PLAYING')`;
+const listenerCountSql = sql<number>`(select count(*) from listener_registration lr where lr.session_id = ${jamSession.id} and lr.status = 'ATTENDING')`;
+
+// Escapes LIKE wildcards so a search for "100%" finds just that.
+const escapeLike = (text: string) => text.replaceAll(/[\\%_]/gu, "\\$&");
+
+// Status in the order of the session's lifecycle, not alphabetically.
+const statusOrderSql = sql<number>`case ${jamSession.status} when 'DRAFT' then 0 when 'SIGNUPS_OPEN' then 1 when 'SIGNUPS_CLOSED' then 2 when 'FINISHED' then 3 else 4 end`;
+
+const SORT_COLUMNS: Record<ManagedSessionSort, SQLWrapper[]> = {
+  title: [sql`${jamSession.title} collate nocase`],
+  date: [jamSession.startsAt],
+  status: [statusOrderSql],
+  manager: [
+    sql`${userTable.surname} collate nocase`,
+    sql`${userTable.name} collate nocase`,
+  ],
+  songs: [songCountSql],
+  slots: [filledPlacesSql],
+  listeners: [listenerCountSql],
+};
+
+// managedSessionsOrder — the chosen column (ties by date), or by default
+// upcoming first (soonest on top), then past ones (latest on top)
+const managedSessionsOrder = (
+  { sort, dir }: ManagedSessionsFilters,
+  now: Date
+) => {
+  if (sort) {
+    const by = dir === "asc" ? asc : desc;
+    return [
+      ...SORT_COLUMNS[sort].map((column) => by(column)),
+      by(jamSession.startsAt),
+    ];
+  }
+  const upcoming = sql`case when ${jamSession.startsAt} >= ${now.getTime()} then 0 else 1 end`;
+  return [
+    upcoming,
+    sql`case when ${upcoming} = 0 then ${jamSession.startsAt} end asc`,
+    desc(jamSession.startsAt),
+  ];
+};
+
+// listSessionsForManagement — every session matching the filters, in the
+// chosen order (see managedSessionsOrder); filtered, sorted and paged in SQL
+export const listSessionsForManagement = async (
+  filters: ManagedSessionsFilters,
+  viewer: CurrentUser,
+  now: Date
+): Promise<ManagedSessionsPage> => {
+  // Second check next to the data: the page checks too, to show notFound().
+  if (!canManageSessions(viewer.role)) {
+    throw new Error("Only managers and admins can list all sessions");
+  }
+  const where = and(
+    filters.status === "all"
+      ? undefined
+      : eq(jamSession.status, filters.status),
+    filters.time === "upcoming" ? gte(jamSession.startsAt, now) : undefined,
+    filters.time === "past" ? lt(jamSession.startsAt, now) : undefined,
+    filters.manager === "mine"
+      ? eq(jamSession.managerId, viewer.id)
+      : undefined,
+    filters.q
+      ? like(jamSession.title, sql`${`%${escapeLike(filters.q)}%`} escape '\\'`)
+      : undefined
+  );
+
+  const [{ total } = { total: 0 }] = await db
+    .select({ total: count() })
+    .from(jamSession)
+    .where(where);
+  const pageCount = Math.max(1, Math.ceil(total / MANAGED_SESSIONS_PAGE_SIZE));
+  const page = Math.min(filters.page, pageCount);
+
+  const rows = await db
+    .select({
+      session: jamSession,
+      managerName: userTable.name,
+      managerSurname: userTable.surname,
+      songCount: songCountSql,
+      totalPlaces: totalPlacesSql,
+      filledPlaces: filledPlacesSql,
+      listenerCount: listenerCountSql,
+    })
+    .from(jamSession)
+    .leftJoin(userTable, eq(userTable.id, jamSession.managerId))
+    .where(where)
+    .orderBy(...managedSessionsOrder(filters, now))
+    .limit(MANAGED_SESSIONS_PAGE_SIZE)
+    .offset((page - 1) * MANAGED_SESSIONS_PAGE_SIZE);
+
+  const sessions = rows.map((row): ManagedSession => ({
+    ...toSessionSummary(row.session),
+    manager:
+      row.managerName === null
+        ? null
+        : `${row.managerName} ${row.managerSurname ?? ""}`.trim(),
+    songCount: Number(row.songCount),
+    totalPlaces: Number(row.totalPlaces),
+    filledPlaces: Number(row.filledPlaces),
+    listenerCount: Number(row.listenerCount),
+    listenerCapacity: row.session.listenerCapacity,
+  }));
+  return { sessions, total, page, pageCount };
+};

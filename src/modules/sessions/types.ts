@@ -109,3 +109,22 @@ export interface SessionDetail extends SessionSummary {
   description: string | null;
   setlist: SetlistItem[];
 }
+
+// ManagedSession — one row of the sessions management table (#55)
+export interface ManagedSession extends SessionSummary {
+  /** Full name, or null when the manager deleted their account. */
+  manager: string | null;
+  songCount: number;
+  filledPlaces: number;
+  totalPlaces: number;
+  listenerCount: number;
+  listenerCapacity: number;
+}
+
+// ManagedSessionsPage — one page of the management table, with the total
+export interface ManagedSessionsPage {
+  sessions: ManagedSession[];
+  total: number;
+  page: number;
+  pageCount: number;
+}
