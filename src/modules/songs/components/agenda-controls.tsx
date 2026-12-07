@@ -15,8 +15,8 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 
 import { songsHref } from "../routes";
 import type { SongsRoute } from "../routes";
@@ -60,15 +60,17 @@ export const AgendaSearch = ({ params }: { params: AgendaParams }) => {
   };
 
   return (
-    <search className="flex w-full flex-col gap-2 sm:max-w-md">
-      <Label htmlFor="song-search">Search</Label>
-      <Input
-        id="song-search"
-        type="search"
-        placeholder="Search by title or artist…"
-        value={query}
-        onChange={(event) => search(event.target.value)}
-      />
+    <search className="w-full sm:max-w-md">
+      <Field>
+        <FieldLabel htmlFor="song-search">Search</FieldLabel>
+        <Input
+          id="song-search"
+          type="search"
+          placeholder="Search by title or artist…"
+          value={query}
+          onChange={(event) => search(event.target.value)}
+        />
+      </Field>
     </search>
   );
 };

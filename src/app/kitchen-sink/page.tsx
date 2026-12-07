@@ -3,7 +3,6 @@ import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 
 import { MonthCalendar } from "@/components/calendar/month-calendar";
-import { describedBy, FormField } from "@/components/form-field";
 import { SetlistRow } from "@/components/setlist-row";
 import { AuthButtons } from "@/components/site-header/auth-buttons";
 import { MainNavigation } from "@/components/site-header/main-navigation";
@@ -24,6 +23,12 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
+import {
+  Field,
+  FieldDescription,
+  FieldError,
+  FieldLabel,
+} from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NumberStepper } from "@/components/ui/number-stepper";
@@ -204,27 +209,21 @@ export default function KitchenSinkPage() {
               <Label htmlFor="ks-disabled">Disabled</Label>
               <Input id="ks-disabled" disabled placeholder="Can't touch this" />
             </div>
-            <FormField
-              id="ks-field"
-              label="Form field (label + hint + error)"
-              hint="Helper text under the control"
-              error="Validation message"
-            >
-              <Input
-                id="ks-field"
-                aria-invalid
-                aria-describedby={describedBy("ks-field", {
-                  hint: true,
-                  error: true,
-                })}
-              />
-            </FormField>
-            <FormField id="ks-textarea" label="Textarea">
+            <Field data-invalid>
+              <FieldLabel htmlFor="ks-field">
+                Field (label + description + error)
+              </FieldLabel>
+              <Input id="ks-field" aria-invalid />
+              <FieldDescription>Helper text under the control</FieldDescription>
+              <FieldError>Validation message</FieldError>
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="ks-textarea">Textarea</FieldLabel>
               <Textarea
                 id="ks-textarea"
                 defaultValue="Grows with its content."
               />
-            </FormField>
+            </Field>
             <Row label="Checkbox">
               {/* oxlint-disable-next-line jsx-a11y/label-has-associated-control -- Base UI checkbox renders a button inside the label */}
               <label className="flex items-center gap-2 text-sm">

@@ -1,24 +1,22 @@
-import { useFormContext } from "react-hook-form";
+import { Controller, useFormContext } from "react-hook-form";
 
-import { describedBy, FormField } from "@/components/form-field";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import {
+  Field,
+  FieldDescription,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+} from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 
 import { CLUB_TIME_ZONE } from "../../format";
 import type { SessionFormInput } from "../../schemas";
 
-const TEXT_FIELDS = [
-  { name: "title", label: "Title" },
-  { name: "theme", label: "Theme" },
-] as const;
-
 /** Title, theme, date, venue, capacity and description (JAM-1). */
 export const SessionDetailsFields = () => {
-  const {
-    register,
-    formState: { errors },
-  } = useFormContext<SessionFormInput>();
+  const { control } = useFormContext<SessionFormInput>();
 
   return (
     <Card>
@@ -26,85 +24,129 @@ export const SessionDetailsFields = () => {
         <h2 className="type-heading-md">Session details</h2>
       </CardHeader>
       <CardContent>
-        <div className="flex flex-col gap-4">
-          {TEXT_FIELDS.map(({ name, label }) => (
-            <FormField
-              key={name}
-              id={name}
-              label={label}
-              error={errors[name]?.message}
-            >
-              <Input
-                id={name}
-                aria-invalid={Boolean(errors[name])}
-                aria-describedby={describedBy(name, { error: !!errors[name] })}
-                {...register(name)}
-              />
-            </FormField>
-          ))}
+        <FieldGroup>
+          <Controller
+            name="title"
+            control={control}
+            render={({ field, fieldState }) => (
+              <Field data-invalid={fieldState.invalid}>
+                <FieldLabel htmlFor="title">Title</FieldLabel>
+                <Input
+                  {...field}
+                  id="title"
+                  aria-invalid={fieldState.invalid}
+                />
+                {fieldState.invalid && (
+                  <FieldError errors={[fieldState.error]} />
+                )}
+              </Field>
+            )}
+          />
 
-          <FormField
-            id="startsAt"
-            label="Date and time"
-            hint={`${CLUB_TIME_ZONE} time`}
-            error={errors.startsAt?.message}
-          >
-            <Input
-              id="startsAt"
-              type="datetime-local"
-              aria-invalid={Boolean(errors.startsAt)}
-              aria-describedby={describedBy("startsAt", {
-                hint: true,
-                error: !!errors.startsAt,
-              })}
-              {...register("startsAt")}
-            />
-          </FormField>
+          <Controller
+            name="theme"
+            control={control}
+            render={({ field, fieldState }) => (
+              <Field data-invalid={fieldState.invalid}>
+                <FieldLabel htmlFor="theme">Theme</FieldLabel>
+                <Input
+                  {...field}
+                  id="theme"
+                  aria-invalid={fieldState.invalid}
+                />
+                {fieldState.invalid && (
+                  <FieldError errors={[fieldState.error]} />
+                )}
+              </Field>
+            )}
+          />
 
-          <FormField id="venue" label="Venue" error={errors.venue?.message}>
-            <Input
-              id="venue"
-              aria-invalid={Boolean(errors.venue)}
-              aria-describedby={describedBy("venue", { error: !!errors.venue })}
-              {...register("venue")}
-            />
-          </FormField>
+          <Controller
+            name="startsAt"
+            control={control}
+            render={({ field, fieldState }) => (
+              <Field data-invalid={fieldState.invalid}>
+                <FieldLabel htmlFor="startsAt">Date and time</FieldLabel>
+                <Input
+                  {...field}
+                  id="startsAt"
+                  type="datetime-local"
+                  aria-invalid={fieldState.invalid}
+                />
+                <FieldDescription>{CLUB_TIME_ZONE} time</FieldDescription>
+                {fieldState.invalid && (
+                  <FieldError errors={[fieldState.error]} />
+                )}
+              </Field>
+            )}
+          />
 
-          <FormField
-            id="listenerCapacity"
-            label="Listener capacity"
-            hint="People who come just to listen. Room A217 holds max. 40."
-            error={errors.listenerCapacity?.message}
-          >
-            <Input
-              id="listenerCapacity"
-              type="number"
-              inputMode="numeric"
-              min={0}
-              aria-invalid={Boolean(errors.listenerCapacity)}
-              aria-describedby={describedBy("listenerCapacity", {
-                hint: true,
-                error: !!errors.listenerCapacity,
-              })}
-              {...register("listenerCapacity", { valueAsNumber: true })}
-            />
-          </FormField>
+          <Controller
+            name="venue"
+            control={control}
+            render={({ field, fieldState }) => (
+              <Field data-invalid={fieldState.invalid}>
+                <FieldLabel htmlFor="venue">Venue</FieldLabel>
+                <Input
+                  {...field}
+                  id="venue"
+                  aria-invalid={fieldState.invalid}
+                />
+                {fieldState.invalid && (
+                  <FieldError errors={[fieldState.error]} />
+                )}
+              </Field>
+            )}
+          />
 
-          <FormField
-            id="description"
-            label="Description"
-            error={errors.description?.message}
-          >
-            <Textarea
-              id="description"
-              aria-invalid={Boolean(errors.description)}
-              aria-describedby={describedBy("description", {
-                error: !!errors.description,
-              })}
-              {...register("description")}
-            />
-          </FormField>
-        </div>
+          <Controller
+            name="listenerCapacity"
+            control={control}
+            render={({ field, fieldState }) => (
+              <Field data-invalid={fieldState.invalid}>
+                <FieldLabel htmlFor="listenerCapacity">
+                  Listener capacity
+                </FieldLabel>
+                <Input
+                  {...field}
+                  id="listenerCapacity"
+                  type="number"
+                  inputMode="numeric"
+                  min={0}
+                  aria-invalid={fieldState.invalid}
+                  value={Number.isNaN(field.value) ? "" : field.value}
+                  onChange={(e) =>
+                    field.onChange(e.currentTarget.valueAsNumber)
+                  }
+                />
+                <FieldDescription>
+                  People who come just to listen. Room A217 holds max. 40.
+                </FieldDescription>
+                {fieldState.invalid && (
+                  <FieldError errors={[fieldState.error]} />
+                )}
+              </Field>
+            )}
+          />
+
+          <Controller
+            name="description"
+            control={control}
+            render={({ field, fieldState }) => (
+              <Field data-invalid={fieldState.invalid}>
+                <FieldLabel htmlFor="description">Description</FieldLabel>
+                <Textarea
+                  {...field}
+                  id="description"
+                  aria-invalid={fieldState.invalid}
+                />
+                {fieldState.invalid && (
+                  <FieldError errors={[fieldState.error]} />
+                )}
+              </Field>
+            )}
+          />
+        </FieldGroup>
       </CardContent>
     </Card>
   );
