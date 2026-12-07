@@ -22,7 +22,7 @@ export const AddInstrumentForm = () => {
     resolver: zodResolver(addInstrumentSchema),
     defaultValues: { name: "", quantityAvailable: 1 },
   });
-  const { errors, isSubmitting } = form.formState;
+  const { isSubmitting } = form.formState;
 
   const onSubmit = async (values: AddInstrumentInput) => {
     const result = await addInstrumentAction(values);
@@ -39,58 +39,59 @@ export const AddInstrumentForm = () => {
       id="add-instrument-form"
       noValidate
       onSubmit={form.handleSubmit(onSubmit)}
-      className="flex flex-col gap-2 px-5"
+      className="flex items-start gap-3 px-5"
     >
-      <div className="flex items-end gap-3">
-        <Controller
-          name="name"
-          control={form.control}
-          render={({ field, fieldState }) => (
-            <Field data-invalid={fieldState.invalid}>
-              <FieldLabel htmlFor="new-instrument">New instrument</FieldLabel>
-              <Input
-                {...field}
-                id="new-instrument"
-                aria-invalid={fieldState.invalid}
-                placeholder="e.g. Trumpet"
-                autoComplete="off"
-                maxLength={INSTRUMENT_NAME_MAX}
-                required
-              />
-            </Field>
-          )}
-        />
-        <Controller
-          name="quantityAvailable"
-          control={form.control}
-          render={({ field, fieldState }) => (
-            <Field data-invalid={fieldState.invalid} className="w-24 shrink-0">
-              <FieldLabel htmlFor="new-instrument-quantity">
-                Quantity
-              </FieldLabel>
-              <Input
-                {...field}
-                id="new-instrument-quantity"
-                type="number"
-                inputMode="numeric"
-                min={1}
-                max={INSTRUMENT_QUANTITY_MAX}
-                aria-invalid={fieldState.invalid}
-                required
-                onChange={(e) => field.onChange(e.currentTarget.valueAsNumber)}
-                value={Number.isNaN(field.value) ? "" : field.value}
-              />
-            </Field>
-          )}
-        />
+      <Controller
+        name="name"
+        control={form.control}
+        render={({ field, fieldState }) => (
+          <Field data-invalid={fieldState.invalid}>
+            <FieldLabel htmlFor="new-instrument">New instrument</FieldLabel>
+            <Input
+              {...field}
+              id="new-instrument"
+              aria-invalid={fieldState.invalid}
+              placeholder="e.g. Trumpet"
+              autoComplete="off"
+              maxLength={INSTRUMENT_NAME_MAX}
+              required
+            />
+            {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+          </Field>
+        )}
+      />
+      <Controller
+        name="quantityAvailable"
+        control={form.control}
+        render={({ field, fieldState }) => (
+          <Field data-invalid={fieldState.invalid} className="w-24 shrink-0">
+            <FieldLabel htmlFor="new-instrument-quantity">Quantity</FieldLabel>
+            <Input
+              {...field}
+              id="new-instrument-quantity"
+              type="number"
+              inputMode="numeric"
+              min={1}
+              max={INSTRUMENT_QUANTITY_MAX}
+              aria-invalid={fieldState.invalid}
+              required
+              onChange={(e) => field.onChange(e.currentTarget.valueAsNumber)}
+              value={Number.isNaN(field.value) ? "" : field.value}
+            />
+            {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+          </Field>
+        )}
+      />
+      <Field className="w-auto shrink-0">
+        {/* Keeps the button level with the inputs below their labels. */}
+        <FieldLabel aria-hidden className="invisible">
+          Add
+        </FieldLabel>
         <Button type="submit" className="h-11" disabled={isSubmitting}>
           <Plus aria-hidden />
           Add instrument
         </Button>
-      </div>
-      {(errors.name || errors.quantityAvailable) && (
-        <FieldError errors={[errors.name, errors.quantityAvailable]} />
-      )}
+      </Field>
     </form>
   );
 };
