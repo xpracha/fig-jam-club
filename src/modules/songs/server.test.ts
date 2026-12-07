@@ -5,8 +5,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { CurrentUser } from "@/modules/users/types";
 import { db } from "@/server/db";
-import { song, songVote } from "@/server/db/schema";
+import { setlistItem, song, songVote } from "@/server/db/schema";
 import { resetTestDb } from "@/server/db/test-db";
+import { sendEmails } from "@/server/email";
 
 import { fakeCatalog } from "./catalog/fake";
 import { CatalogUnavailableError } from "./catalog/types";
@@ -23,6 +24,7 @@ import {
 
 // server-only throws outside a React server environment, e.g. in tests.
 vi.mock("server-only", () => ({}));
+vi.mock("@/server/email", () => ({ sendEmails: vi.fn() }));
 vi.mock("@/server/db", async () => {
   const { createTestDb } = await import("@/server/db/test-db");
   return { db: await createTestDb() };
@@ -224,6 +226,37 @@ describe("toggleSongVote", () => {
 });
 
 describe("removeSong", () => {
+  it("refuses a song played at a finished session, keeping its setlists", async () => {
+    // "Valerie" was played and is on an upcoming setlist again.
+    const before = await db.$count(
+      setlistItem,
+      eq(setlistItem.songId, "song-valerie")
+    );
+    await expect(removeSong("song-valerie")).rejects.toThrow(
+      "played at a finished session"
+    );
+    expect(await db.$count(song, eq(song.id, "song-valerie"))).toBe(1);
+    expect(
+      await db.$count(setlistItem, eq(setlistItem.songId, "song-valerie"))
+    ).toBe(before);
+  });
+
+  it("takes a song off upcoming setlists and emails its performers (admin cascade)", async () => {
+    vi.mocked(sendEmails).mockClear();
+    // Superstition is on the upcoming Funk & Soul Jam, with performers.
+    await removeSong("song-superstition");
+
+    expect(
+      await db.$count(setlistItem, eq(setlistItem.songId, "song-superstition"))
+    ).toBe(0);
+    const [emails] = vi.mocked(sendEmails).mock.calls.at(-1) ?? [[]];
+    expect(emails.length).toBeGreaterThan(0);
+    expect(emails[0]).toMatchObject({
+      subject: "Setlist change for Funk & Soul Jam",
+      text: expect.stringContaining("“Superstition” was taken off the setlist"),
+    });
+  });
+
   it("deletes the song together with its votes", async () => {
     // "Dreams" has four votes.
     await removeSong("song-dreams");

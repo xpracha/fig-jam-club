@@ -62,7 +62,8 @@ export interface SetlistEntry extends Song {
 
 /** Everything the session editor loads. */
 export interface EditableSession {
-  id: string;
+  /** Null for a new session that isn't saved yet. */
+  id: string | null;
   state: SessionState;
   title: string;
   theme: string;
@@ -87,6 +88,8 @@ export interface SetlistSongSession {
   /** ISO date-time of the session start. */
   startsAt: string;
   status: SessionState;
+  /** Users signed up to play the song at this session. */
+  performerIds: string[];
 }
 
 // SetlistSlot — one instrument on one setlist item, with its substitute queue
@@ -96,7 +99,7 @@ export interface SetlistSlot extends Slot {
 
 // SetlistItem — a song at a position in a session's setlist
 export interface SetlistItem {
-  id: number;
+  id: string;
   position: number;
   song: Song;
   slots: SetlistSlot[];
@@ -107,4 +110,23 @@ export interface SessionDetail extends SessionSummary {
   theme: string | null;
   description: string | null;
   setlist: SetlistItem[];
+}
+
+// ManagedSession — one row of the sessions management table (#55)
+export interface ManagedSession extends SessionSummary {
+  /** Full name, or null when the manager deleted their account. */
+  manager: string | null;
+  songCount: number;
+  filledPlaces: number;
+  totalPlaces: number;
+  listenerCount: number;
+  listenerCapacity: number;
+}
+
+// ManagedSessionsPage — one page of the management table, with the total
+export interface ManagedSessionsPage {
+  sessions: ManagedSession[];
+  total: number;
+  page: number;
+  pageCount: number;
 }

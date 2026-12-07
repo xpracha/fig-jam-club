@@ -81,6 +81,50 @@ export const toZonedIsoDate = (
     timeZone,
   }).format(new Date(instant));
 
+// toZonedDateTime — the wall-clock time of an instant in a time zone, as a
+// datetime-local value "YYYY-MM-DDTHH:mm"
+export const toZonedDateTime = (
+  instant: Date | string,
+  timeZone: string
+): string =>
+  new Intl.DateTimeFormat("sv-SE", {
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+    timeZone,
+  })
+    .format(new Date(instant))
+    .replace(" ", "T");
+
+// zoneOffsetMinutes — how many minutes the time zone is ahead of UTC at an
+// instant, as Intl names it ("GMT+02:00", or "GMT" for UTC itself)
+const zoneOffsetMinutes = (instant: number, timeZone: string): number => {
+  const name =
+    new Intl.DateTimeFormat("en-US", { timeZone, timeZoneName: "longOffset" })
+      .formatToParts(instant)
+      .find((part) => part.type === "timeZoneName")?.value ?? "GMT";
+  // "GMT" alone is UTC; otherwise "GMT±HH:MM".
+  const offset = name.slice("GMT".length);
+  if (offset === "") {
+    return 0;
+  }
+  const [hours = 0, minutes = 0] = offset.slice(1).split(":").map(Number);
+  return (offset.startsWith("-") ? -1 : 1) * (hours * 60 + minutes);
+};
+
+// fromZonedDateTime — the instant a datetime-local value means in a time
+// zone; the inverse of toZonedDateTime. The offset is read at the guessed
+// instant and once more at the result, which settles it next to a
+// daylight-saving switch.
+export const fromZonedDateTime = (local: string, timeZone: string): Date => {
+  const asUtc = new Date(`${local}:00Z`).getTime();
+  const guess = asUtc - zoneOffsetMinutes(asUtc, timeZone) * 60_000;
+  return new Date(asUtc - zoneOffsetMinutes(guess, timeZone) * 60_000);
+};
+
 // toZonedYearMonth — calendar month of an instant in a time zone
 export const toZonedYearMonth = (
   instant: Date | string,

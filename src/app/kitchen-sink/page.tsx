@@ -340,10 +340,19 @@ export default function KitchenSinkPage() {
         <Section title="Slot chips">
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             <SlotChip instrument="Guitar" />
-            <SlotChip instrument="Guitar" player={tomas} />
-            <SlotChip instrument="Guitar" player={me} />
-            <SlotChip instrument="Guitar" player={tomas} queue={[jakub, eva]} />
-            <SlotChip instrument="Guitar" player={tomas} queue={[me, jakub]} />
+            <SlotChip instrument="Guitar" players={[tomas]} />
+            <SlotChip instrument="Guitar" players={[me]} />
+            <SlotChip
+              instrument="Guitar"
+              players={[tomas]}
+              queue={[jakub, eva]}
+            />
+            <SlotChip
+              instrument="Guitar"
+              players={[tomas]}
+              queue={[me, jakub]}
+            />
+            <SlotChip instrument="Guitar" capacity={3} players={[tomas, me]} />
           </div>
         </Section>
 

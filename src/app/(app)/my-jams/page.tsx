@@ -3,6 +3,9 @@ import type { Metadata } from "next";
 import { MyJamsList } from "@/modules/my-jams/components/my-jams-list";
 import { MOCK_MY_JAMS } from "@/modules/my-jams/mock";
 
+// Cancelled sessions drop out: everyone was signed out of them.
+const myJams = MOCK_MY_JAMS.filter((jam) => jam.status !== "CANCELLED");
+
 export const metadata: Metadata = { title: "My jams · FI-g Jam Club" };
 
 // Member's own upcoming sessions (Figma: 05 My jams). Data is mocked for now.
@@ -17,7 +20,7 @@ export default function MyJamsPage() {
         </p>
       </div>
 
-      <MyJamsList initialJams={MOCK_MY_JAMS} />
+      <MyJamsList initialJams={myJams} />
     </main>
   );
 }

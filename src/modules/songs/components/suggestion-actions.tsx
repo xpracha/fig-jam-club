@@ -29,7 +29,7 @@ import {
 } from "@/components/ui/popover";
 
 import { removeSuggestionAction } from "../actions";
-import type { RemoveBlock } from "../types";
+import type { RemovalImpact, RemoveBlock } from "../types";
 
 interface SuggestionActionProps {
   songId: string;
@@ -53,18 +53,34 @@ const useRemoveSuggestion = ({ songId, title }: SuggestionActionProps) => {
 
 interface ConfirmRemoveContentProps {
   title: string;
+  /** The song is on upcoming setlists: only an admin gets this far. */
+  impact?: RemovalImpact | null;
   onConfirm: () => void;
 }
 
+const plural = (count: number, one: string, many: string) =>
+  `${count} ${count === 1 ? one : many}`;
+
+// impactText — "It is on the setlists of 2 sessions; 5 people …"
+const impactText = ({ sessions, people }: RemovalImpact) => {
+  const where = `It is on the setlist of ${plural(sessions, "upcoming or draft session", "upcoming or draft sessions")}`;
+  if (people === 0) {
+    return `${where}, and it will be taken off. Nobody is signed up to play it.`;
+  }
+  return `${where}. It will be taken off, and ${plural(people, "person", "people")} signed up to play it will be signed out and emailed.`;
+};
+
 // ConfirmRemoveContent — asks before deleting, since a deleted suggestion and
-// its votes can't be brought back
+// its votes can't be brought back; for an admin it tells what else goes
 const ConfirmRemoveContent = ({
   title,
+  impact = null,
   onConfirm,
 }: ConfirmRemoveContentProps) => (
   <AlertDialogContent>
     <AlertDialogTitle>Delete “{title}”?</AlertDialogTitle>
     <AlertDialogDescription>
+      {impact ? `${impactText(impact)} ` : null}
       The song and all its votes will be removed from the agenda. This
       can&apos;t be undone.
     </AlertDialogDescription>
@@ -83,6 +99,7 @@ const ConfirmRemoveContent = ({
 );
 
 const REMOVE_BLOCK_MESSAGES: Record<RemoveBlock, string> = {
+  played: "This song was played at a finished session, so it can't be deleted.",
   voted: "You can't delete your suggestion once someone else upvotes it.",
   onSetlist: "This song is on an upcoming setlist, so it can't be deleted.",
 };
@@ -156,12 +173,15 @@ const BlockedDeleteButton = ({ title, block }: BlockedDeleteButtonProps) => {
 interface DeleteSuggestionButtonProps extends SuggestionActionProps {
   /** Why the author can't delete it right now; null when they can. */
   block: RemoveBlock | null;
+  /** What an admin's delete takes with it; null off a setlist. */
+  impact?: RemovalImpact | null;
 }
 
 // DeleteSuggestionButton — lets members delete their own suggestion (SONG-1),
 // or explains why they can't.
 export const DeleteSuggestionButton = ({
   block,
+  impact = null,
   ...props
 }: DeleteSuggestionButtonProps) => {
   const { isPending, remove } = useRemoveSuggestion(props);
@@ -184,19 +204,26 @@ export const DeleteSuggestionButton = ({
       >
         Delete
       </AlertDialogTrigger>
-      <ConfirmRemoveContent title={props.title} onConfirm={remove} />
+      <ConfirmRemoveContent
+        title={props.title}
+        impact={impact}
+        onConfirm={remove}
+      />
     </AlertDialog>
   );
 };
 
 interface SuggestionMenuProps extends SuggestionActionProps {
-  /** False for songs on a setlist: take them off the setlist first. */
+  /** False for played songs, and for songs on a setlist unless the viewer is an admin. */
   removable: boolean;
+  /** On upcoming setlists: the confirmation tells what the delete takes with it. */
+  impact?: RemovalImpact | null;
 }
 
 // SuggestionMenu — manager actions on a suggestion (SONG-9)
 export const SuggestionMenu = ({
   removable,
+  impact = null,
   ...props
 }: SuggestionMenuProps) => {
   const { isPending, remove } = useRemoveSuggestion(props);
@@ -232,7 +259,11 @@ export const SuggestionMenu = ({
         </DropdownMenuContent>
       </DropdownMenu>
       <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>
-        <ConfirmRemoveContent title={props.title} onConfirm={remove} />
+        <ConfirmRemoveContent
+          title={props.title}
+          impact={impact}
+          onConfirm={remove}
+        />
       </AlertDialog>
     </>
   );

@@ -5,7 +5,7 @@ import {
   hasStarted,
   isEditable,
   nextState,
-  toPragueLocal,
+  toClubLocal,
 } from "./state";
 
 describe("session state machine", () => {
@@ -44,7 +44,7 @@ describe("hasStarted", () => {
   const now = new Date("2026-11-25T18:30:00Z");
 
   it("compares in Europe/Prague time", () => {
-    expect(toPragueLocal(now)).toBe("2026-11-25T19:30");
+    expect(toClubLocal(now)).toBe("2026-11-25T19:30");
     expect(hasStarted("2026-11-25T19:00", now)).toBe(true);
     expect(hasStarted("2026-11-25T20:00", now)).toBe(false);
   });

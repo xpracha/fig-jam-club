@@ -1,18 +1,21 @@
 // Queries and business logic for the songs module. Server-only: never import this from a client component.
 import "server-only";
-import { and, eq, ne } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 
-import type { SetlistSongSession } from "@/modules/sessions/types";
+import { removedSongEmails } from "@/modules/sessions/lib/notifications";
+import {
+  getSetlistSongSessions,
+  removeSongFromSetlists,
+} from "@/modules/sessions/server";
 import type { CurrentUser } from "@/modules/users/types";
 import { db } from "@/server/db";
 import {
-  jamSession,
-  setlistItem,
   song,
   songVote,
   // `userTable`: `user` is the signed-in user in addSuggestion.
   user as userTable,
 } from "@/server/db/schema";
+import { sendEmails } from "@/server/email";
 
 import { catalogProvider } from "./catalog/provider";
 import { musicCatalog } from "./catalog/server";
@@ -24,6 +27,7 @@ import {
   sortSuggestions,
   toAgenda,
 } from "./lib/agenda";
+import { toCatalogueSong } from "./lib/rows";
 import type { SuggestSongInput } from "./schemas";
 import type {
   AgendaParams,
@@ -42,42 +46,7 @@ const getCatalogue = async (): Promise<AgendaSong[]> => {
       votes: { columns: { userId: true } },
     },
   });
-  return rows.map((row) => ({
-    id: row.id,
-    title: row.title,
-    artist: row.artist,
-    album: row.album,
-    genre: row.genre,
-    coverUrl: row.coverUrl,
-    externalSource: row.externalSource,
-    externalId: row.externalId,
-    link: row.link,
-    suggestedBy: row.author ?? null,
-    suggestedAt: row.createdAt.toISOString(),
-    voterIds: row.votes.map((vote) => vote.userId),
-  }));
-};
-
-// getSetlistSongSessions — every song on the setlist of a session that isn't
-// cancelled, drafts included, for agenda rules that must not depend on who asks.
-// Read here rather than through sessions/server.ts, which doesn't use the
-// database yet; switch to that one once it does.
-const getSetlistSongSessions = async (): Promise<SetlistSongSession[]> => {
-  const rows = await db
-    .select({
-      songId: setlistItem.songId,
-      sessionId: jamSession.id,
-      title: jamSession.title,
-      startsAt: jamSession.startsAt,
-      status: jamSession.status,
-    })
-    .from(setlistItem)
-    .innerJoin(jamSession, eq(jamSession.id, setlistItem.sessionId))
-    .where(ne(jamSession.status, "CANCELLED"));
-  return rows.map(({ startsAt, ...row }) => ({
-    ...row,
-    startsAt: startsAt.toISOString(),
-  }));
+  return rows.map(toCatalogueSong);
 };
 
 // getAgendaTab — one tab of the agenda, filtered and sorted
@@ -142,10 +111,20 @@ export const toggleSongVote = async (
   }
 };
 
-// removeSong — deletes a suggestion from the catalogue (SONG-1, SONG-9)
+// removeSong — deletes a suggestion from the catalogue (SONG-1, SONG-9).
+// It comes off its setlists first, in the same transaction: for authors and
+// managers there are none left (the action refuses a song on a setlist); an
+// admin takes it off upcoming and draft ones, and its performers are signed
+// out and emailed after the commit (JAM-8). A played song is refused
+// (SessionChangeError).
 export const removeSong = async (songId: string): Promise<void> => {
-  // Its votes go with it (ON DELETE CASCADE).
-  await db.delete(song).where(eq(song.id, songId));
+  const lost = await db.transaction(async (tx) => {
+    const released = await removeSongFromSetlists(tx, songId);
+    // Its votes go with it (ON DELETE CASCADE).
+    await tx.delete(song).where(eq(song.id, songId));
+    return released;
+  });
+  await sendEmails(removedSongEmails(lost));
 };
 
 // getCatalogueTrackIds — ids of the music catalog tracks already in the

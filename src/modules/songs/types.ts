@@ -65,10 +65,20 @@ export interface SessionRef {
 }
 
 /**
- * Why a suggestion can't be deleted, whoever looks at it: it is on an upcoming
- * setlist, or someone other than its author upvoted it (SONG-1).
+ * Why a suggestion can't be deleted, whoever looks at it: it was played at a
+ * finished session (nobody deletes it, so the archive keeps its setlists), it
+ * is on an upcoming setlist, or someone other than its author upvoted it
+ * (SONG-1).
  */
-export type RemoveBlock = "onSetlist" | "voted";
+export type RemoveBlock = "played" | "onSetlist" | "voted";
+
+/** What deleting a song on upcoming setlists takes with it (admins only). */
+export interface RemovalImpact {
+  /** Upcoming and draft sessions whose setlist has the song. */
+  sessions: number;
+  /** People signed up to play it there, signed out and emailed. */
+  people: number;
+}
 
 /** A row of the "Suggestions" tab, seen by one viewer. */
 export interface SongSuggestion extends SongBase {
@@ -88,6 +98,8 @@ export interface SongSuggestion extends SongBase {
   removeBlock: RemoveBlock | null;
   /** The upcoming session whose setlist has the song (SONG-6). */
   onSetlist: SessionRef | null;
+  /** For admins, what deleting a song on upcoming setlists releases; else null. */
+  removalImpact: RemovalImpact | null;
 }
 
 /** A row of the "Played" tab (SONG-7). */

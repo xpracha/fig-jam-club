@@ -5,6 +5,7 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 
+import { CLUB_TIME_ZONE } from "../../format";
 import type { SessionFormInput } from "../../schemas";
 
 const TEXT_FIELDS = [
@@ -45,7 +46,7 @@ export const SessionDetailsFields = () => {
           <FormField
             id="startsAt"
             label="Date and time"
-            hint="Europe/Prague time"
+            hint={`${CLUB_TIME_ZONE} time`}
             error={errors.startsAt?.message}
           >
             <Input

@@ -6,6 +6,7 @@
 import { revalidatePath } from "next/cache";
 
 import type { ActionResult } from "@/lib/action-result";
+import { SessionChangeError } from "@/modules/sessions/server";
 import { canVote } from "@/modules/users/permissions";
 import { getCurrentUser } from "@/modules/users/server";
 
@@ -42,7 +43,9 @@ export const toggleVoteAction = async (
   return { ok: true };
 };
 
-// removeSuggestionAction — delete your own suggestion until someone else upvotes it, or any as a manager (SONG-1, SONG-9)
+// removeSuggestionAction — delete your own suggestion until someone else
+// upvotes it, any off a setlist as a manager, any unplayed as an admin
+// (SONG-1, SONG-9)
 export const removeSuggestionAction = async (
   input: unknown
 ): Promise<ActionResult> => {
@@ -59,7 +62,17 @@ export const removeSuggestionAction = async (
     return { ok: false, error: "You can't remove this suggestion" };
   }
 
-  await removeSong(suggestion.id);
+  try {
+    await removeSong(suggestion.id);
+  } catch (error) {
+    // A rule of the sessions module (a played song) is told as it is; anything
+    // else is logged, and the user gets a message instead of a crash.
+    if (error instanceof SessionChangeError) {
+      return { ok: false, error: error.message };
+    }
+    console.error("Removing a song failed", error);
+    return { ok: false, error: "The song couldn't be deleted. Try again." };
+  }
   revalidatePath("/songs");
   return { ok: true };
 };

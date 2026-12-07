@@ -1,6 +1,7 @@
 import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button-link";
 import { Card, CardContent } from "@/components/ui/card";
+import { SkeletonText } from "@/components/ui/skeleton";
 
 import { formatSessionDateTime } from "../format";
 import { sessionHref } from "../routes";
@@ -58,3 +59,47 @@ export const NextSessionCard = ({ session }: NextSessionCardProps) => {
     </Card>
   );
 };
+
+// NoNextSessionCard — the next session card when nothing is planned
+export const NoNextSessionCard = () => (
+  <Card elevation="lg" className="w-full max-w-md">
+    <CardContent>
+      <div className="flex flex-col gap-4">
+        <span className="type-mono text-muted-foreground text-xs">
+          Next session
+        </span>
+        <p className="type-body text-muted-foreground">
+          No session is planned yet. Check the calendar for past jams.
+        </p>
+        <ButtonLink href="/sessions" variant="cta">
+          Open calendar
+        </ButtonLink>
+      </div>
+    </CardContent>
+  </Card>
+);
+
+// NextSessionCardSkeleton — placeholder for the next session card
+export const NextSessionCardSkeleton = () => (
+  <Card elevation="lg" className="w-full max-w-md">
+    <CardContent>
+      <div className="flex flex-col gap-4">
+        <span className="type-mono text-muted-foreground text-xs">
+          Next session
+        </span>
+        <div className="flex flex-col gap-1">
+          <p className="type-heading-lg">
+            <SkeletonText className="w-56" />
+          </p>
+          <p className="text-sm">
+            <SkeletonText className="w-40" />
+            <SkeletonText className="w-48" />
+          </p>
+        </div>
+        <p className="type-heading-lg">
+          <SkeletonText className="w-52" />
+        </p>
+      </div>
+    </CardContent>
+  </Card>
+);

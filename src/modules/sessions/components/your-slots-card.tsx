@@ -1,31 +1,79 @@
+"use client";
+
+import { ListXIcon, LogOutIcon } from "lucide-react";
+
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
-import { countPlaces, filterSlots, isViewerSlot } from "../lib/slots";
-import type { SetlistItem } from "../types";
+import { useSlotSignUpChange } from "../hooks/use-slot-sign-up-change";
+import type { SlotTarget } from "../hooks/use-slot-sign-up-change";
+import { countPlaces, filterSlots, isViewerSpot } from "../lib/slots";
+import type { SetlistItem, SetlistSlot } from "../types";
+import { SlotLeaveDialog } from "./slot-leave-dialog";
 
 interface YourSlotsCardProps {
   setlist: SetlistItem[];
 }
 
-// YourSlotsCard — the viewer's sign-ups and the session's free place count
+// formatSpot — "Drums · Wonderwall" or "Drums · Wonderwall · queue #2"
+const formatSpot = (slot: SetlistSlot, songTitle: string): string => {
+  const position = slot.queue.findIndex((p) => p.isViewer) + 1;
+  const base = `${slot.instrument} · ${songTitle}`;
+  return position > 0 ? `${base} · queue #${position}` : base;
+};
+
+// YourSlotLine — one slot or queue spot of the viewer with its action
+const YourSlotLine = (target: SlotTarget) => {
+  const { allowed, kind, label, variant, pending, request, confirm } =
+    useSlotSignUpChange(target);
+  const { songTitle, slot } = target;
+  const spot = formatSpot(slot, songTitle);
+  const Icon = kind === "leaveQueue" ? ListXIcon : LogOutIcon;
+
+  return (
+    <li className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
+      <span title={spot} className="line-clamp-2 text-sm wrap-break-word">
+        {spot}
+      </span>
+      {allowed ? (
+        <Button
+          variant={variant}
+          size="icon-sm"
+          disabled={pending}
+          onClick={request}
+          title={label}
+          aria-label={`${label}: ${songTitle} (${slot.instrument})`}
+        >
+          <Icon aria-hidden />
+        </Button>
+      ) : null}
+      <SlotLeaveDialog {...confirm} />
+    </li>
+  );
+};
+
+// YourSlotsCard — the viewer's sign-ups and queue spots, and the session's free place count
 export const YourSlotsCard = ({ setlist }: YourSlotsCardProps) => {
-  const mine = filterSlots(setlist, isViewerSlot);
+  const spots = filterSlots(setlist, isViewerSpot);
   const { total, free } = countPlaces(setlist);
 
   return (
-    <Card size="sm" className="w-full sm:w-64">
+    <Card size="sm" className="w-full sm:w-72">
       <CardHeader>
         <CardTitle>Your slots</CardTitle>
       </CardHeader>
       <CardContent>
         <div className="flex flex-col gap-2">
-          {mine.length > 0 ? (
-            <ul className="font-medium">
-              {mine.flatMap(({ id, song, slots }) =>
+          {spots.length > 0 ? (
+            <ul className="flex flex-col gap-2 font-medium">
+              {spots.flatMap(({ id, song, slots }) =>
                 slots.map((slot) => (
-                  <li key={`${id}-${slot.instrument}`}>
-                    {slot.instrument} · {song.title}
-                  </li>
+                  <YourSlotLine
+                    key={`${id}-${slot.instrument}`}
+                    itemId={id}
+                    songTitle={song.title}
+                    slot={slot}
+                  />
                 ))
               )}
             </ul>
