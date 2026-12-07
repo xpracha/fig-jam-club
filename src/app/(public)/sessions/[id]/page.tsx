@@ -33,6 +33,7 @@ const SessionPage = async ({ params }: PageProps<"/sessions/[id]">) => {
     notFound();
   }
 
+  const cancelled = session.status === "CANCELLED";
   const canEdit = canManageSessions(user?.role) && isEditable(session.status);
 
   return (
@@ -43,9 +44,18 @@ const SessionPage = async ({ params }: PageProps<"/sessions/[id]">) => {
       <main className="mx-auto flex w-full max-w-6xl flex-col gap-8 px-4 py-8">
         <div className="flex flex-col gap-6 sm:flex-row sm:items-start sm:justify-between">
           <SessionHeader session={session} canEdit={canEdit} />
-          <YourSlotsCard setlist={session.setlist} />
+          {cancelled ? null : <YourSlotsCard setlist={session.setlist} />}
         </div>
-        <Setlist setlist={session.setlist} />
+        {/* Kept only so a saved link still finds the session; everyone was
+          signed out when it was cancelled, so there is no setlist to show. */}
+        {cancelled ? (
+          <p className="rounded-card edge border-border bg-muted p-4">
+            This session was cancelled. Everyone who signed up was signed out
+            and notified by email.
+          </p>
+        ) : (
+          <Setlist setlist={session.setlist} />
+        )}
       </main>
     </SlotSignUpProvider>
   );

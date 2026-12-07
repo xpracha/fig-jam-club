@@ -22,6 +22,12 @@ export const canSeeDrafts = (role: Role | undefined) =>
 export const canManageSongs = (role: Role | undefined) =>
   role === "manager" || role === "admin";
 
+/**
+ * Only admins delete a suggestion that is on a setlist: it comes off every
+ * setlist, and the performers signed up for it are signed out and emailed.
+ */
+export const canRemoveAnySong = (role: Role | undefined) => role === "admin";
+
 /** Only admins approve registrations and change roles. */
 export const canManageUsers = (role: Role) => role === "admin";
 

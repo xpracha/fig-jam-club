@@ -2,7 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useState, useTransition } from "react";
 import type { FieldPath } from "react-hook-form";
 import {
   FormProvider,
@@ -15,7 +15,11 @@ import { toast } from "sonner";
 import { PageBreadcrumbs } from "@/components/page-breadcrumbs";
 import { Button } from "@/components/ui/button";
 
-import { createSessionAction, updateSessionAction } from "../../actions";
+import {
+  changeSessionStateAction,
+  createSessionAction,
+  updateSessionAction,
+} from "../../actions";
 import { isOnSetlist as isSongOnSetlist } from "../../lib/setlist";
 import {
   MANAGE_SESSIONS_HREF,
@@ -40,6 +44,7 @@ import type {
 } from "../../types";
 import { SessionStateBadge } from "../session-state-badge";
 import { AddSongPanel } from "./add-song-panel";
+import { CancelSessionButton } from "./cancel-session-button";
 import { OfferedInstrumentsField } from "./offered-instruments-field";
 import { SessionDetailsFields } from "./session-details-fields";
 import { SetlistEditor } from "./setlist-editor";
@@ -102,6 +107,8 @@ export const SessionEditor = ({
 }: SessionEditorProps) => {
   const router = useRouter();
   const [state, setState] = useState<SessionState>(session.state);
+  // useTransition resets the pending state even when the action throws.
+  const [busy, startChange] = useTransition();
   const editable = isEditable(state);
   const isNew = session.id === null;
   // Business rule 7: a removed instrument can't be newly offered, but one the
@@ -175,13 +182,30 @@ export const SessionEditor = ({
     }
   });
 
-  // State changes only update the page for now; saving them is a separate issue.
+  // transition — runs the state change on the server, then shows it
   const transition = (action: SessionAction, done: string) => {
-    const next = nextState(state, action);
-    if (next) {
-      setState(next);
-      toast.success(done);
+    const { id } = session;
+    if (!(id && nextState(state, action))) {
+      return;
     }
+    startChange(async () => {
+      try {
+        const result = await changeSessionStateAction({ id, action });
+        if (!result.ok) {
+          toast.error(result.error);
+          return;
+        }
+        toast.success(done);
+        if (result.state === null) {
+          // A deleted draft has no page left to stay on.
+          router.push(MANAGE_SESSIONS_HREF);
+          return;
+        }
+        setState(result.state);
+      } catch {
+        toast.error("The change couldn't be saved. Try again.");
+      }
+    });
   };
 
   const runAction = (action: SessionAction) => {
@@ -262,19 +286,18 @@ export const SessionEditor = ({
 
           <div className="flex flex-wrap items-center gap-2">
             {actions.includes("cancel") ? (
-              <Button
-                type="button"
-                variant="destructive"
-                onClick={() => runAction("cancel")}
-              >
-                {state === "DRAFT" ? "Delete draft" : "Cancel session"}
-              </Button>
+              <CancelSessionButton
+                title={session.title}
+                isDraft={state === "DRAFT"}
+                disabled={busy}
+                onConfirm={() => runAction("cancel")}
+              />
             ) : null}
             {editable ? (
               <Button
                 type="submit"
                 variant="outline"
-                disabled={form.formState.isSubmitting}
+                disabled={form.formState.isSubmitting || busy}
               >
                 Save
               </Button>
@@ -284,7 +307,7 @@ export const SessionEditor = ({
                 key={action}
                 type="button"
                 variant={ACTION_BUTTONS[action].variant}
-                disabled={form.formState.isSubmitting}
+                disabled={busy || form.formState.isSubmitting}
                 onClick={() => runAction(action)}
               >
                 {ACTION_BUTTONS[action].label}

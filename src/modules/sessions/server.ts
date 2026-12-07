@@ -28,6 +28,7 @@ import type { CurrentUser } from "@/modules/users/types";
 import { db } from "@/server/db";
 import {
   jamSession,
+  listenerRegistration,
   performerSignup,
   sessionInstrument,
   setlistItem,
@@ -35,8 +36,11 @@ import {
   song,
   user as userTable,
 } from "@/server/db/schema";
+import { sendEmails } from "@/server/email";
 
 import { selectInMonth, toPastSession, toUpcomingSession } from "./lib/list";
+import { cancelledSessionEmails, removedSongEmails } from "./lib/notifications";
+import type { LostSignup, Recipient } from "./lib/notifications";
 import {
   toEditableSession,
   toSessionDetail,
@@ -55,7 +59,14 @@ import type {
   SlotChange,
   SlotChangeInput,
 } from "./schemas";
-import { fromClubLocal, isEditable } from "./state";
+import {
+  fromClubLocal,
+  hasStarted,
+  isEditable,
+  nextState,
+  toClubLocal,
+} from "./state";
+import type { SessionAction } from "./state";
 import type {
   AgendaSong,
   EditableSession,
@@ -63,6 +74,7 @@ import type {
   ManagedSessionsPage,
   PastSession,
   SessionDetail,
+  SessionState,
   SessionSummary,
   SetlistSlot,
   SetlistSongSession,
@@ -113,9 +125,13 @@ export const getSongAgenda = async (): Promise<AgendaSong[]> => {
 const hiddenDrafts = (viewer: CurrentUser | undefined) =>
   canSeeDrafts(viewer?.role) ? undefined : ne(jamSession.status, "DRAFT");
 
+// performerIdsSql — users signed up to play a setlist item, as a JSON array
+const performerIdsSql = sql<string>`(select json_group_array(distinct ps.user_id) from performer_signup ps join slot s on s.id = ps.slot_id where s.setlist_item_id = ${setlistItem.id})`;
+
 // getSetlistSongSessions — every song on the setlist of a session that isn't
-// cancelled, drafts included, for song agenda rules that must not depend on
-// who asks. Filter with `isVisibleTo` before showing a session to the viewer.
+// cancelled (cancelling clears the setlist anyway), drafts included, with its
+// performers, for song agenda rules that must not depend on who asks. Filter
+// with `isVisibleTo` before showing a session to the viewer.
 export const getSetlistSongSessions = async (): Promise<
   SetlistSongSession[]
 > => {
@@ -126,13 +142,15 @@ export const getSetlistSongSessions = async (): Promise<
       title: jamSession.title,
       startsAt: jamSession.startsAt,
       status: jamSession.status,
+      performerIds: performerIdsSql,
     })
     .from(setlistItem)
     .innerJoin(jamSession, eq(jamSession.id, setlistItem.sessionId))
     .where(ne(jamSession.status, "CANCELLED"));
-  return rows.map(({ startsAt, ...row }) => ({
+  return rows.map(({ startsAt, performerIds, ...row }) => ({
     ...row,
     startsAt: startsAt.toISOString(),
+    performerIds: JSON.parse(performerIds) as string[],
   }));
 };
 
@@ -143,7 +161,16 @@ export const getSessionDetail = cache(
       where: and(eq(jamSession.id, id), hiddenDrafts(viewer)),
       with: withSetlist,
     });
-    return row ? markViewer(toSessionDetail(row), viewer?.id) : null;
+    if (!row) {
+      return null;
+    }
+    // A cancelled session is kept only so a saved link still finds it, without
+    // a setlist (cancelling deletes it; older rows may still have one).
+    const detail = toSessionDetail(row);
+    return markViewer(
+      row.status === "CANCELLED" ? { ...detail, setlist: [] } : detail,
+      viewer?.id
+    );
   }
 );
 
@@ -254,6 +281,33 @@ const toSessionValues = (input: SessionFormInput) => ({
   listenerCapacity: input.listenerCapacity,
 });
 
+// lostSignups — the performers signed up on setlist items, with their song
+const lostSignups = async (
+  tx: Tx,
+  itemIds: string[]
+): Promise<LostSignup[]> => {
+  if (itemIds.length === 0) {
+    return [];
+  }
+  const rows = await tx
+    .select({
+      userId: userTable.id,
+      email: userTable.email,
+      name: userTable.name,
+      songTitle: song.title,
+      sessionTitle: jamSession.title,
+      startsAt: jamSession.startsAt,
+    })
+    .from(performerSignup)
+    .innerJoin(slot, eq(slot.id, performerSignup.slotId))
+    .innerJoin(setlistItem, eq(setlistItem.id, slot.setlistItemId))
+    .innerJoin(song, eq(song.id, setlistItem.songId))
+    .innerJoin(jamSession, eq(jamSession.id, setlistItem.sessionId))
+    .innerJoin(userTable, eq(userTable.id, performerSignup.userId))
+    .where(inArray(setlistItem.id, itemIds));
+  return rows;
+};
+
 // catalogueSongIds — the catalogue id of every setlist song, in order. Songs
 // added manually are added to the catalogue, unless they're already there
 // (SONG-2, SONG-3); agenda songs must still exist.
@@ -314,12 +368,12 @@ const catalogueSongIds = async (
 
 // saveSetlist — makes the session's setlist match the form. Items still on it
 // keep their slots and sign-ups; new ones get a slot per offered instrument
-// (JAM-3); removed ones go with their slots and sign-ups.
+// (JAM-3); removed ones go with their slots and sign-ups, which are returned.
 const saveSetlist = async (
   tx: Tx,
   sessionId: string,
   input: SessionFormInput
-): Promise<void> => {
+): Promise<LostSignup[]> => {
   const songIds = await catalogueSongIds(tx, input.setlist);
   if (new Set(songIds).size !== songIds.length) {
     throw new SessionChangeError("A song can be on the setlist only once");
@@ -332,6 +386,7 @@ const saveSetlist = async (
   const removedIds = existing
     .filter((item) => !songIds.includes(item.songId))
     .map((item) => item.id);
+  const lost = await lostSignups(tx, removedIds);
   if (removedIds.length > 0) {
     await tx.delete(setlistItem).where(inArray(setlistItem.id, removedIds));
   }
@@ -356,7 +411,7 @@ const saveSetlist = async (
 
   const newRows = rows.filter((row) => keptId(row.songId) === undefined);
   if (newRows.length === 0) {
-    return;
+    return lost;
   }
   const added = await tx
     .insert(setlistItem)
@@ -371,6 +426,36 @@ const saveSetlist = async (
   if (slots.length > 0) {
     await tx.insert(slot).values(slots);
   }
+  return lost;
+};
+
+// removeSongFromSetlists — takes the song off the setlists of upcoming and
+// draft sessions (and of cancelled ones, if any still have it) before the song
+// is deleted; returns the sign-ups it released, whose performers are told
+// (JAM-8). A song on a finished session's setlist is refused, so the archive
+// keeps its history.
+export const removeSongFromSetlists = async (
+  tx: Tx,
+  songId: string
+): Promise<LostSignup[]> => {
+  const items = await tx
+    .select({ id: setlistItem.id, status: jamSession.status })
+    .from(setlistItem)
+    .innerJoin(jamSession, eq(jamSession.id, setlistItem.sessionId))
+    .where(eq(setlistItem.songId, songId));
+  if (items.some((item) => item.status === "FINISHED")) {
+    throw new SessionChangeError(
+      "This song was played at a finished session, so it can't be deleted"
+    );
+  }
+  const ahead = items.filter((item) => isEditable(item.status));
+  const lost = await lostSignups(
+    tx,
+    ahead.map((item) => item.id)
+  );
+  // Slots and sign-ups go with the items (ON DELETE CASCADE).
+  await tx.delete(setlistItem).where(eq(setlistItem.songId, songId));
+  return lost;
 };
 
 // knownUserId — the user's id if they have an account row, else null
@@ -410,12 +495,13 @@ export const createSession = (
     return id;
   });
 
-// updateSession — saves the editor: details, offered instruments and setlist
+// updateSession — saves the editor; performers of removed songs are told,
+// unless the session is still a draft (JAM-8)
 export const updateSession = async (
   id: string,
   input: SessionFormInput
 ): Promise<void> => {
-  await db.transaction(async (tx) => {
+  const lost = await db.transaction(async (tx) => {
     const [current] = await tx
       .select({ status: jamSession.status })
       .from(jamSession)
@@ -441,8 +527,111 @@ export const updateSession = async (
         instrumentId,
       }))
     );
-    await saveSetlist(tx, id, input);
+    const removed = await saveSetlist(tx, id, input);
+    return current.status === "DRAFT" ? [] : removed;
   });
+  await sendEmails(removedSongEmails(lost));
+};
+
+// sessionPeople — everyone with a place in the session: performers, substitutes and listeners
+const sessionPeople = async (
+  tx: Tx,
+  sessionId: string
+): Promise<Recipient[]> => {
+  const performers = await tx
+    .select({
+      userId: userTable.id,
+      email: userTable.email,
+      name: userTable.name,
+    })
+    .from(performerSignup)
+    .innerJoin(slot, eq(slot.id, performerSignup.slotId))
+    .innerJoin(setlistItem, eq(setlistItem.id, slot.setlistItemId))
+    .innerJoin(userTable, eq(userTable.id, performerSignup.userId))
+    .where(eq(setlistItem.sessionId, sessionId));
+  const listeners = await tx
+    .select({
+      userId: userTable.id,
+      email: userTable.email,
+      name: userTable.name,
+    })
+    .from(listenerRegistration)
+    .innerJoin(userTable, eq(userTable.id, listenerRegistration.userId))
+    .where(eq(listenerRegistration.sessionId, sessionId));
+  return [...performers, ...listeners];
+};
+
+// cancelSession — a draft is deleted for good; a published session becomes
+// CANCELLED without a setlist, everyone is signed out of it and emailed (JAM-9)
+const cancelSession = async (
+  tx: Tx,
+  session: { id: string; title: string; startsAt: Date; status: string }
+) => {
+  if (session.status === "DRAFT") {
+    // Its instruments, setlist and slots go with it (ON DELETE CASCADE).
+    await tx.delete(jamSession).where(eq(jamSession.id, session.id));
+    return [];
+  }
+  // Who to tell first: the setlist and its sign-ups are deleted next.
+  const people = await sessionPeople(tx, session.id);
+  // A cancelled session has no setlist; its slots and performers' sign-ups
+  // go with the items (ON DELETE CASCADE).
+  await tx.delete(setlistItem).where(eq(setlistItem.sessionId, session.id));
+  await tx
+    .delete(listenerRegistration)
+    .where(eq(listenerRegistration.sessionId, session.id));
+  await tx
+    .update(jamSession)
+    .set({ status: "CANCELLED" })
+    .where(eq(jamSession.id, session.id));
+  return cancelledSessionEmails(session, people);
+};
+
+// changeSessionState — publish, close or reopen sign-ups, finish or cancel
+// (section 4 of the requirements); returns the new state, or null when a
+// draft was deleted
+export const changeSessionState = async (
+  id: string,
+  action: SessionAction,
+  now: Date
+): Promise<SessionState | null> => {
+  const { next, emails } = await db.transaction(async (tx) => {
+    const [session] = await tx
+      .select()
+      .from(jamSession)
+      .where(eq(jamSession.id, id));
+    if (!session) {
+      throw new SessionChangeError("Session not found");
+    }
+    const state = nextState(session.status, action);
+    if (!state) {
+      throw new SessionChangeError(
+        "This change isn't possible in the session's state"
+      );
+    }
+    if (
+      action === "finish" &&
+      !hasStarted(toClubLocal(session.startsAt), now)
+    ) {
+      throw new SessionChangeError(
+        "A session can be finished only after it starts"
+      );
+    }
+    if (action === "cancel") {
+      const cancelled = await cancelSession(tx, session);
+      return {
+        next: session.status === "DRAFT" ? null : state,
+        emails: cancelled,
+      };
+    }
+    await tx
+      .update(jamSession)
+      .set({ status: state })
+      .where(eq(jamSession.id, id));
+    return { next: state, emails: [] };
+  });
+  await sendEmails(emails);
+  return next;
 };
 
 // Transaction — a database transaction

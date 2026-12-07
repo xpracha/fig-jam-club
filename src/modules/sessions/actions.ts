@@ -11,18 +11,28 @@ import { getCurrentUser } from "@/modules/users/server";
 
 import type { SignUpResult } from "./lib/sign-ups";
 import { sessionHref } from "./routes";
-import { sessionFormSchema, slotChangeSchema } from "./schemas";
 import {
+  sessionFormSchema,
+  sessionStateActionSchema,
+  slotChangeSchema,
+} from "./schemas";
+import {
+  changeSessionState,
   changeSlotSignUp,
   createSession,
   SessionChangeError,
   updateSession,
 } from "./server";
+import type { SessionState } from "./types";
 
 /** A failed save: a message, plus messages per form field when the input was invalid. */
 export type SaveSessionResult =
   | { ok: true; id: string }
   | { ok: false; error: string; fieldErrors?: Record<string, string> };
+
+export type ChangeSessionStateResult =
+  | { ok: true; state: SessionState | null }
+  | Extract<ActionResult, { ok: false }>;
 
 const UNAUTHORIZED = { ok: false, error: "Unauthorized" } as const;
 
@@ -36,6 +46,7 @@ const managerOrNothing = async () => {
 const revalidateSession = (id?: string) => {
   revalidatePath("/");
   revalidatePath("/sessions");
+  revalidatePath("/admin/sessions");
   revalidatePath("/my-jams");
   revalidatePath("/songs");
   if (id) {
@@ -112,6 +123,31 @@ export const updateSessionAction = async (
     await updateSession(id, form.data);
     revalidateSession(id);
     return { ok: true, id };
+  } catch (error) {
+    return toFailure(error);
+  }
+};
+
+// changeSessionStateAction — publish, close or reopen sign-ups, finish, or
+// cancel (a draft is deleted); see section 4 of the requirements
+export const changeSessionStateAction = async (
+  input: unknown
+): Promise<ChangeSessionStateResult> => {
+  const parsed = sessionStateActionSchema.safeParse(input);
+  if (!parsed.success) {
+    return { ok: false, error: "Invalid input" };
+  }
+  if (!(await managerOrNothing())) {
+    return UNAUTHORIZED;
+  }
+  try {
+    const state = await changeSessionState(
+      parsed.data.id,
+      parsed.data.action,
+      new Date()
+    );
+    revalidateSession(parsed.data.id);
+    return { ok: true, state };
   } catch (error) {
     return toFailure(error);
   }

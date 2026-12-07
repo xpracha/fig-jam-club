@@ -215,7 +215,7 @@ describe("getPastSessions", () => {
 });
 
 describe("getSetlistSongSessions", () => {
-  it("lists setlist songs with their session, cancelled sessions left out", async () => {
+  it("lists setlist songs with their session and performers, cancelled sessions left out", async () => {
     const rows = await getSetlistSongSessions();
     expect(rows).toContainEqual({
       songId: "song-superstition",
@@ -223,7 +223,16 @@ describe("getSetlistSongSessions", () => {
       title: "Funk & Soul Jam",
       startsAt: "2026-12-09T18:00:00.000Z",
       status: "SIGNUPS_OPEN",
+      performerIds: expect.arrayContaining([expect.any(String)]),
     });
+    const superstition = rows.find((row) => row.songId === "song-superstition");
+    expect(new Set(superstition?.performerIds).size).toBe(
+      superstition?.performerIds.length
+    );
+    // A song nobody signed up for has an empty list.
+    expect(
+      rows.find((row) => row.sessionId === "britpop-night")?.performerIds
+    ).toEqual([]);
     expect(rows.map((row) => row.sessionId)).not.toContain("halloween-covers");
   });
 });

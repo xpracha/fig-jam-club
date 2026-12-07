@@ -470,7 +470,8 @@ export const SEED_SONGS: SeedSong[] = [
     daysAgo: 20,
     votes: ["user-ninka", "user-ondrej"],
   },
-  // Only on the setlist of a cancelled session: a plain suggestion, not "on setlist".
+  // Were on the setlist of the cancelled Halloween Covers, which no longer has
+  // one: plain suggestions, not "on setlist".
   {
     id: "song-thriller",
     title: "Thriller",
@@ -915,7 +916,8 @@ export const SEED_SESSIONS: SeedSession[] = [
     ],
     listeners: { attending: ["user-hana", "user-ondrej"] },
   },
-  // Cancelled after sign-ups opened: its songs don't count as played (JAM-9).
+  // Cancelled after sign-ups opened: cancelling signed everyone out and
+  // deleted its setlist, so its songs are plain suggestions again (JAM-9).
   {
     id: "halloween-covers",
     title: "Halloween Covers",
@@ -923,22 +925,6 @@ export const SEED_SESSIONS: SeedSession[] = [
     description: "Cancelled — the room is booked for an exam.",
     week: -7,
     status: "CANCELLED",
-    setlist: [
-      {
-        song: "song-thriller",
-        lineup: {
-          vocals: ["user-eva"],
-          bass: ["user-klara"],
-          drums: ["user-marek"],
-          keys: ["user-lucie"],
-        },
-      },
-      {
-        song: "song-somebodys-watching-me",
-        lineup: { vocals: ["user-hana"], drums: ["user-tomas"] },
-      },
-    ],
-    listeners: { attending: ["user-ninka"] },
   },
   {
     id: "motown-night",

@@ -3,13 +3,18 @@ import type {
   SessionState,
   SetlistSongSession,
 } from "@/modules/sessions/types";
-import { canManageSongs, canVote } from "@/modules/users/permissions";
+import {
+  canManageSongs,
+  canRemoveAnySong,
+  canVote,
+} from "@/modules/users/permissions";
 import type { CurrentUser } from "@/modules/users/types";
 
 import type {
   AgendaFilters,
   AgendaSong,
   PlayedSong,
+  RemovalImpact,
   PlayedSort,
   RemoveBlock,
   SessionRef,
@@ -49,24 +54,38 @@ export const findSongSessions = (
   setlistSongs: SetlistSongSession[]
 ): {
   upcoming: SetlistSongSession | undefined;
+  ahead: SetlistSongSession[];
   played: SetlistSongSession[];
 } => {
   const withSong = setlistSongs
     .filter((row) => row.songId === songId)
     .toSorted((a, b) => startTime(a) - startTime(b));
+  const ahead = withSong.filter((row) => UPCOMING_STATUSES.has(row.status));
   return {
-    upcoming: withSong.find((row) => UPCOMING_STATUSES.has(row.status)),
+    upcoming: ahead[0],
+    ahead,
     played: withSong.filter((row) => row.status === "FINISHED"),
   };
 };
 
+// toRemovalImpact — the sessions and people an admin's delete would affect
+const toRemovalImpact = (ahead: SetlistSongSession[]): RemovalImpact => ({
+  sessions: ahead.length,
+  people: new Set(ahead.flatMap((row) => row.performerIds)).size,
+});
+
 // toRemoveBlock — what stops deleting the song, whoever looks at it.
-// A song on a setlist is taken off the setlist first. The author's own upvote
-// doesn't count: `every` is true for no votes or only the author's (SONG-1).
+// A played song keeps its place in the archive; a song on a setlist is taken
+// off the setlist first. The author's own upvote doesn't count: `every` is
+// true for no votes or only the author's (SONG-1).
 const toRemoveBlock = (
   song: AgendaSong,
-  upcoming: SetlistSongSession | undefined
+  upcoming: SetlistSongSession | undefined,
+  played: SetlistSongSession[]
 ): RemoveBlock | null => {
+  if (played.length > 0) {
+    return "played";
+  }
   if (upcoming !== undefined) {
     return "onSetlist";
   }
@@ -77,21 +96,29 @@ const toRemoveBlock = (
 // toSuggestion — a catalogue song as a "Suggestions" row for the viewer
 const toSuggestion = (
   song: AgendaSong,
-  upcoming: SetlistSongSession | undefined,
+  { upcoming, ahead, played }: ReturnType<typeof findSongSessions>,
   viewer: CurrentUser | undefined
 ): SongSuggestion => {
   const votes = song.voterIds.length;
   const own = viewer !== undefined && song.suggestedBy?.id === viewer.id;
   // A draft setlist blocks deleting for everyone, but only viewers who may see
   // the draft get the link to it.
-  const removeBlock = toRemoveBlock(song, upcoming);
+  const removeBlock = toRemoveBlock(song, upcoming, played);
   const onSetlist =
     upcoming && isVisibleTo(upcoming, viewer?.role) ? toRef(upcoming) : null;
-  // Managers remove any suggestion that isn't on a setlist (SONG-9);
-  // authors delete theirs while nothing blocks it (SONG-1).
-  const removable = canManageSongs(viewer?.role)
-    ? removeBlock !== "onSetlist"
-    : own && canVote(viewer?.role) && removeBlock === null;
+  // Admins remove any suggestion that wasn't played, taking it off its
+  // upcoming setlists; managers any that isn't on a setlist (SONG-9); authors
+  // their own while nothing blocks it (SONG-1). Cancelled sessions have no
+  // setlist, so they never block.
+  const isAdmin = canRemoveAnySong(viewer?.role);
+  let removable: boolean;
+  if (isAdmin) {
+    removable = removeBlock !== "played";
+  } else if (canManageSongs(viewer?.role)) {
+    removable = removeBlock === null || removeBlock === "voted";
+  } else {
+    removable = own && canVote(viewer?.role) && removeBlock === null;
+  }
 
   return {
     ...toBase(song),
@@ -105,6 +132,8 @@ const toSuggestion = (
     removable,
     removeBlock,
     onSetlist,
+    removalImpact:
+      isAdmin && removeBlock === "onSetlist" ? toRemovalImpact(ahead) : null,
   };
 };
 
@@ -122,20 +151,17 @@ export const toAgenda = (
   const played: PlayedSong[] = [];
 
   for (const song of songs) {
-    const { upcoming, played: playedAt } = findSongSessions(
-      song.id,
-      setlistSongs
-    );
-    const lastPlayed = playedAt.at(-1);
-    if (upcoming === undefined && lastPlayed !== undefined) {
+    const sessions = findSongSessions(song.id, setlistSongs);
+    const lastPlayed = sessions.played.at(-1);
+    if (sessions.upcoming === undefined && lastPlayed !== undefined) {
       played.push({
         ...toBase(song),
         lastPlayed: toRef(lastPlayed),
-        timesPlayed: playedAt.length,
+        timesPlayed: sessions.played.length,
         finalVotes: song.voterIds.length,
       });
     } else {
-      suggestions.push(toSuggestion(song, upcoming, viewer));
+      suggestions.push(toSuggestion(song, sessions, viewer));
     }
   }
 

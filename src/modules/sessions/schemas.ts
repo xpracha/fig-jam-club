@@ -50,6 +50,17 @@ export const sessionFormSchema = z.object({
 export type SessionFormInput = z.infer<typeof sessionFormSchema>;
 export type SetlistItemInput = z.infer<typeof setlistItemSchema>;
 
+export const sessionStateActionSchema = z.object({
+  id: z.string().min(1),
+  action: z.enum([
+    "publish",
+    "closeSignups",
+    "reopenSignups",
+    "finish",
+    "cancel",
+  ]),
+});
+
 export const SESSION_STATES = [
   "DRAFT",
   "SIGNUPS_OPEN",
