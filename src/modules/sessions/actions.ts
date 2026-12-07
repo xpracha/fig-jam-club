@@ -48,6 +48,7 @@ const revalidateSession = (id?: string) => {
   revalidatePath("/sessions");
   revalidatePath("/admin/sessions");
   revalidatePath("/my-jams");
+  revalidatePath("/my-sessions");
   revalidatePath("/songs");
   if (id) {
     revalidatePath(`/sessions/${id}`);

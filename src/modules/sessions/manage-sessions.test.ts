@@ -6,7 +6,7 @@ import { db } from "@/server/db";
 import { resetTestDb, TEST_NOW } from "@/server/db/test-db";
 
 import { parseManagedSessionsFilters } from "./schemas";
-import { listSessionsForManagement } from "./server";
+import { listMySessions, listSessionsForManagement } from "./server";
 
 vi.mock("server-only", () => ({}));
 vi.mock("@/server/db", async () => {
@@ -145,5 +145,37 @@ describe("listSessionsForManagement", () => {
   it("shows only the viewer's sessions with Mine", async () => {
     const page = await list({ manager: "mine" });
     expect(page.total).toBe(0);
+  });
+});
+
+describe("listMySessions", () => {
+  it("shows a manager only the upcoming sessions they manage", async () => {
+    const sessions = await listMySessions(
+      { id: "user-hana", name: "Hana", role: "manager" },
+      TEST_NOW
+    );
+
+    // Hana's Welcome Jam is already over.
+    expect(sessions.map((session) => session.id)).toEqual(["acoustic-warm-up"]);
+  });
+
+  it("shows an admin every upcoming session, soonest first, without cancelled ones", async () => {
+    const [sessions, upcoming] = await Promise.all([
+      listMySessions(VIEWER, TEST_NOW),
+      list({ time: "upcoming" }),
+    ]);
+
+    expect(sessions.map((session) => session.id)).toEqual(
+      upcoming.sessions
+        .filter((session) => session.status !== "CANCELLED")
+        .map((session) => session.id)
+    );
+    expect(sessions.length).toBeGreaterThan(1);
+  });
+
+  it("refuses members", async () => {
+    await expect(
+      listMySessions({ ...VIEWER, role: "member" }, TEST_NOW)
+    ).rejects.toThrow("Only managers and admins");
   });
 });

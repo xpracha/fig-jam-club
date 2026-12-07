@@ -14,7 +14,7 @@ import {
   notInArray,
   sql,
 } from "drizzle-orm";
-import type { SQLWrapper } from "drizzle-orm";
+import type { SQL, SQLWrapper } from "drizzle-orm";
 import { cacheLife, cacheTag } from "next/cache";
 import { cache } from "react";
 
@@ -22,7 +22,11 @@ import type { SlotPerson } from "@/components/slot/slot-state";
 import type { YearMonth } from "@/lib/calendar";
 import { findDuplicate } from "@/modules/songs/lib/agenda";
 import { toVotedSong } from "@/modules/songs/lib/rows";
-import { canManageSessions, canSeeDrafts } from "@/modules/users/permissions";
+import {
+  canManageSessions,
+  canSeeAllSessions,
+  canSeeDrafts,
+} from "@/modules/users/permissions";
 import { getCurrentUser } from "@/modules/users/server";
 import type { CurrentUser } from "@/modules/users/types";
 import { db } from "@/server/db";
@@ -767,6 +771,41 @@ const managedSessionsOrder = (
   ];
 };
 
+// managedSessions — sessions with their manager and the counts the
+// management views show; page or limit it before awaiting
+const managedSessions = (where: SQL | undefined, orderBy: SQL[]) =>
+  db
+    .select({
+      session: jamSession,
+      managerName: userTable.name,
+      managerSurname: userTable.surname,
+      songCount: songCountSql,
+      totalPlaces: totalPlacesSql,
+      filledPlaces: filledPlacesSql,
+      listenerCount: listenerCountSql,
+    })
+    .from(jamSession)
+    .leftJoin(userTable, eq(userTable.id, jamSession.managerId))
+    .where(where)
+    .orderBy(...orderBy)
+    .$dynamic();
+
+type ManagedSessionRow = Awaited<ReturnType<typeof managedSessions>>[number];
+
+const toManagedSessions = (rows: ManagedSessionRow[]): ManagedSession[] =>
+  rows.map((row) => ({
+    ...toSessionSummary(row.session),
+    manager:
+      row.managerName === null
+        ? null
+        : `${row.managerName} ${row.managerSurname ?? ""}`.trim(),
+    songCount: Number(row.songCount),
+    totalPlaces: Number(row.totalPlaces),
+    filledPlaces: Number(row.filledPlaces),
+    listenerCount: Number(row.listenerCount),
+    listenerCapacity: row.session.listenerCapacity,
+  }));
+
 // listSessionsForManagement — every session matching the filters, in the
 // chosen order (see managedSessionsOrder); filtered, sorted and paged in SQL
 export const listSessionsForManagement = async (
@@ -799,34 +838,35 @@ export const listSessionsForManagement = async (
   const pageCount = Math.max(1, Math.ceil(total / MANAGED_SESSIONS_PAGE_SIZE));
   const page = Math.min(filters.page, pageCount);
 
-  const rows = await db
-    .select({
-      session: jamSession,
-      managerName: userTable.name,
-      managerSurname: userTable.surname,
-      songCount: songCountSql,
-      totalPlaces: totalPlacesSql,
-      filledPlaces: filledPlacesSql,
-      listenerCount: listenerCountSql,
-    })
-    .from(jamSession)
-    .leftJoin(userTable, eq(userTable.id, jamSession.managerId))
-    .where(where)
-    .orderBy(...managedSessionsOrder(filters, now))
+  const sessions = await managedSessions(
+    where,
+    managedSessionsOrder(filters, now)
+  )
     .limit(MANAGED_SESSIONS_PAGE_SIZE)
-    .offset((page - 1) * MANAGED_SESSIONS_PAGE_SIZE);
-
-  const sessions = rows.map((row): ManagedSession => ({
-    ...toSessionSummary(row.session),
-    manager:
-      row.managerName === null
-        ? null
-        : `${row.managerName} ${row.managerSurname ?? ""}`.trim(),
-    songCount: Number(row.songCount),
-    totalPlaces: Number(row.totalPlaces),
-    filledPlaces: Number(row.filledPlaces),
-    listenerCount: Number(row.listenerCount),
-    listenerCapacity: row.session.listenerCapacity,
-  }));
+    .offset((page - 1) * MANAGED_SESSIONS_PAGE_SIZE)
+    .then(toManagedSessions);
   return { sessions, total, page, pageCount };
+};
+
+// listMySessions — upcoming sessions for the My sessions page, soonest first:
+// a manager sees the ones they manage, an admin every session (cancelled
+// ones drop out, as on My jams)
+export const listMySessions = async (
+  viewer: CurrentUser,
+  now: Date
+): Promise<ManagedSession[]> => {
+  if (!canManageSessions(viewer.role)) {
+    throw new Error("Only managers and admins have sessions of their own");
+  }
+  const rows = await managedSessions(
+    and(
+      gte(jamSession.startsAt, now),
+      ne(jamSession.status, "CANCELLED"),
+      canSeeAllSessions(viewer.role)
+        ? undefined
+        : eq(jamSession.managerId, viewer.id)
+    ),
+    [asc(jamSession.startsAt)]
+  );
+  return toManagedSessions(rows);
 };

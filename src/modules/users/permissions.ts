@@ -14,6 +14,9 @@ export const canSignUp = (role: Role | undefined) =>
 export const canManageSessions = (role: Role | undefined) =>
   role === "manager" || role === "admin";
 
+/** Admins see every session on My sessions; managers see the ones they manage. */
+export const canSeeAllSessions = (role: Role | undefined) => role === "admin";
+
 /** Session managers (and admins) see DRAFT sessions, which they are still building. */
 export const canSeeDrafts = (role: Role | undefined) =>
   role === "manager" || role === "admin";
