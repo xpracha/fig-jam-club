@@ -1,25 +1,40 @@
+// @vitest-environment node
+// Node, not jsdom: the database client needs Node's build of @libsql/client.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { MOCK_USERS } from "@/modules/users/mock";
-import { getCurrentUser } from "@/modules/users/server";
+import { updateProfileAction } from "@/modules/users/actions";
+import {
+  countPlayersByInstrument,
+  getCurrentUser,
+  getUserProfile,
+} from "@/modules/users/server";
 import type * as UsersServer from "@/modules/users/server";
 import type { CurrentUser } from "@/modules/users/types";
+import { db } from "@/server/db";
+import { memberInstrument } from "@/server/db/schema";
+import { SEED_VIEWER_ID } from "@/server/db/seed";
+import { resetTestDb } from "@/server/db/test-db";
 
 import {
   addInstrumentAction,
   renameInstrumentAction,
   setInstrumentActiveAction,
 } from "./actions";
-import { MOCK_INSTRUMENTS } from "./mock";
+import { listInstruments } from "./server";
 
 vi.mock("server-only", () => ({}));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+vi.mock("@/server/auth", () => ({ auth: { api: { getSession: vi.fn() } } }));
+vi.mock("@/server/db", async () => {
+  const { createTestDb } = await import("@/server/db/test-db");
+  return { db: await createTestDb() };
+});
 vi.mock("@/modules/users/server", async (importOriginal) => ({
   ...(await importOriginal<typeof UsersServer>()),
   getCurrentUser: vi.fn(),
 }));
 
-const ADMIN: CurrentUser = { id: "mock", name: "Demo", role: "admin" };
+const ADMIN: CurrentUser = { id: SEED_VIEWER_ID, name: "Demo", role: "admin" };
 const MANAGER: CurrentUser = {
   id: "user-tomas",
   name: "Tomáš",
@@ -29,33 +44,25 @@ const MANAGER: CurrentUser = {
 const loggedInAs = (user: CurrentUser | undefined) =>
   vi.mocked(getCurrentUser).mockResolvedValue(user);
 
-const original = MOCK_INSTRUMENTS.map((i) => ({ ...i }));
-const originalUsers = MOCK_USERS.map((u) => ({ ...u }));
-beforeEach(() => {
+beforeEach(async () => {
+  await resetTestDb(db);
   loggedInAs(ADMIN);
 });
 afterEach(() => {
-  MOCK_INSTRUMENTS.splice(
-    0,
-    MOCK_INSTRUMENTS.length,
-    ...original.map((i) => ({ ...i }))
-  );
-  MOCK_USERS.splice(
-    0,
-    MOCK_USERS.length,
-    ...originalUsers.map((u) => ({ ...u }))
-  );
   vi.clearAllMocks();
 });
 
-const named = (name: string) => MOCK_INSTRUMENTS.filter((i) => i.name === name);
+const named = async (name: string) => {
+  const instruments = await listInstruments();
+  return instruments.filter((i) => i.name === name);
+};
 
 describe("addInstrumentAction", () => {
   it("adds an active instrument", async () => {
     expect(
       await addInstrumentAction({ name: "Trumpet", quantityAvailable: 2 })
     ).toEqual({ ok: true });
-    expect(named("Trumpet")).toEqual([
+    expect(await named("Trumpet")).toEqual([
       expect.objectContaining({ active: true, quantityAvailable: 2 }),
     ]);
   });
@@ -80,7 +87,26 @@ describe("addInstrumentAction", () => {
     expect(
       await addInstrumentAction({ name: "Trumpet", quantityAvailable: 1 })
     ).toEqual({ ok: false, error: "Unauthorized" });
-    expect(named("Trumpet")).toEqual([]);
+    expect(await named("Trumpet")).toEqual([]);
+  });
+});
+
+describe("an added instrument", () => {
+  it("can be picked on a profile", async () => {
+    await addInstrumentAction({ name: "Trumpet", quantityAvailable: 1 });
+    const [trumpet] = await named("Trumpet");
+
+    expect(
+      await updateProfileAction({
+        name: "Demo",
+        surname: "Demovič",
+        email: "demo@example.com",
+        instrumentIds: [trumpet?.id],
+      })
+    ).toEqual({ ok: true });
+    await expect(getUserProfile(SEED_VIEWER_ID)).resolves.toMatchObject({
+      instrumentIds: [trumpet?.id],
+    });
   });
 });
 
@@ -95,6 +121,7 @@ describe("renameInstrumentAction", () => {
     expect(await renameInstrumentAction({ id: "bass", name: "BASS" })).toEqual({
       ok: true,
     });
+    expect(await named("BASS")).toHaveLength(1);
   });
 });
 
@@ -104,26 +131,26 @@ describe("setInstrumentActiveAction", () => {
     expect(
       await setInstrumentActiveAction({ id: "keys", active: false })
     ).toEqual({ ok: false, error: "Unauthorized" });
-    expect(named("Keys")[0]?.active).toBe(true);
+    const [keys] = await named("Keys");
+    expect(keys?.active).toBe(true);
   });
 
   it("takes a removed instrument off every profile, pending ones too", async () => {
-    const petra = MOCK_USERS.find((u) => u.id === "user-petra");
-    if (petra) {
-      petra.instrumentIds = ["bass"];
-    }
+    await db
+      .insert(memberInstrument)
+      .values({ userId: "user-petra", instrumentId: "bass" });
 
     expect(
       await setInstrumentActiveAction({ id: "bass", active: false })
     ).toEqual({ ok: true });
 
-    expect(named("Bass")[0]?.active).toBe(false);
-    expect(MOCK_USERS.filter((u) => u.instrumentIds.includes("bass"))).toEqual(
-      []
-    );
-    expect(MOCK_USERS.find((u) => u.id === "mock")?.instrumentIds).toEqual([
-      "guitar",
-    ]);
+    const [bass] = await named("Bass");
+    expect(bass?.active).toBe(false);
+    const players = await countPlayersByInstrument();
+    expect(players.has("bass")).toBe(false);
+    await expect(getUserProfile(SEED_VIEWER_ID)).resolves.toMatchObject({
+      instrumentIds: ["guitar"],
+    });
   });
 
   it("does not put a restored instrument back on profiles", async () => {
@@ -132,9 +159,9 @@ describe("setInstrumentActiveAction", () => {
       await setInstrumentActiveAction({ id: "bass", active: true })
     ).toEqual({ ok: true });
 
-    expect(named("Bass")[0]?.active).toBe(true);
-    expect(MOCK_USERS.filter((u) => u.instrumentIds.includes("bass"))).toEqual(
-      []
-    );
+    const [bass] = await named("Bass");
+    expect(bass?.active).toBe(true);
+    const players = await countPlayersByInstrument();
+    expect(players.has("bass")).toBe(false);
   });
 });

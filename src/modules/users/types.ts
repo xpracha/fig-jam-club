@@ -12,14 +12,21 @@ export const ROLE_LABELS: Record<Role, string> = {
 export const ASSIGNABLE_ROLES = ["member", "manager", "admin"] as const;
 export type AssignableRole = (typeof ASSIGNABLE_ROLES)[number];
 
-export type AccountStatus = "PENDING" | "APPROVED" | "REJECTED" | "BLOCKED";
+export const ACCOUNT_STATUSES = [
+  "PENDING",
+  "APPROVED",
+  "REJECTED",
+  "BLOCKED",
+] as const;
+export type AccountStatus = (typeof ACCOUNT_STATUSES)[number];
 
 /** A user as stored (ERD USER + their MEMBER_INSTRUMENT ids). */
 export interface UserRecord {
   id: string;
   name: string;
+  surname: string;
   email: string;
-  role: Role;
+  role: AssignableRole;
   status: AccountStatus;
   createdAt: Date;
   instrumentIds: string[];

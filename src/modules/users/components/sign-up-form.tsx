@@ -25,7 +25,7 @@ export const SignUpForm = () => {
   const router = useRouter();
   const form = useForm<SignUpInput>({
     resolver: zodResolver(signUpSchema),
-    defaultValues: { name: "", email: "", password: "" },
+    defaultValues: { name: "", surname: "", email: "", password: "" },
   });
 
   const onSubmit = async (values: SignUpInput) => {
@@ -51,7 +51,25 @@ export const SignUpForm = () => {
                 {...field}
                 id="signup-name"
                 aria-invalid={fieldState.invalid}
-                autoComplete="name"
+                autoComplete="given-name"
+                required
+              />
+              {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+            </Field>
+          )}
+        />
+
+        <Controller
+          name="surname"
+          control={form.control}
+          render={({ field, fieldState }) => (
+            <Field data-invalid={fieldState.invalid}>
+              <FieldLabel htmlFor="signup-surname">Surname</FieldLabel>
+              <Input
+                {...field}
+                id="signup-surname"
+                aria-invalid={fieldState.invalid}
+                autoComplete="family-name"
                 required
               />
               {fieldState.invalid && <FieldError errors={[fieldState.error]} />}

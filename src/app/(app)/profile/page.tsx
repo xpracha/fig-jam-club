@@ -6,7 +6,8 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { listActiveInstruments } from "@/modules/instruments/server";
 import { ProfileForm } from "@/modules/users/components/profile-form";
-import { formatMonthYear } from "@/modules/users/format";
+import { UserStatusBadge } from "@/modules/users/components/user-status-badge";
+import { formatFullName, formatMonthYear } from "@/modules/users/format";
 import { getCurrentUser, getUserProfile } from "@/modules/users/server";
 import { ROLE_LABELS } from "@/modules/users/types";
 
@@ -29,7 +30,11 @@ export default async function ProfilePage() {
     <main className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-10 sm:px-6">
       <div className="flex items-center gap-3">
         <h1 className="type-heading-xl">Profile</h1>
-        <Badge variant="success">{ROLE_LABELS[profile.role]}</Badge>
+        {profile.status === "APPROVED" ? (
+          <Badge variant="success">{ROLE_LABELS[profile.role]}</Badge>
+        ) : (
+          <UserStatusBadge status={profile.status} />
+        )}
       </div>
 
       <Card className="max-w-lg">
@@ -42,7 +47,7 @@ export default async function ProfilePage() {
                 </AvatarFallback>
               </Avatar>
               <div>
-                <p className="type-heading-md">{profile.name}</p>
+                <p className="type-heading-md">{formatFullName(profile)}</p>
                 <p className="text-muted-foreground text-sm">
                   Member since {formatMonthYear(profile.createdAt)}
                 </p>
@@ -52,6 +57,7 @@ export default async function ProfilePage() {
             <ProfileForm
               defaultValues={{
                 name: profile.name,
+                surname: profile.surname,
                 email: profile.email,
                 instrumentIds: profile.instrumentIds,
               }}
