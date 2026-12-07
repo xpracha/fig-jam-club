@@ -2,7 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useState, useTransition } from "react";
 import type { FieldPath } from "react-hook-form";
 import {
   FormProvider,
@@ -107,7 +107,8 @@ export const SessionEditor = ({
 }: SessionEditorProps) => {
   const router = useRouter();
   const [state, setState] = useState<SessionState>(session.state);
-  const [busy, setBusy] = useState(false);
+  // useTransition resets the pending state even when the action throws.
+  const [busy, startChange] = useTransition();
   const editable = isEditable(state);
   const isNew = session.id === null;
   // Business rule 7: a removed instrument can't be newly offered, but one the
@@ -182,24 +183,29 @@ export const SessionEditor = ({
   });
 
   // transition — runs the state change on the server, then shows it
-  const transition = async (action: SessionAction, done: string) => {
-    if (!(session.id && nextState(state, action))) {
+  const transition = (action: SessionAction, done: string) => {
+    const { id } = session;
+    if (!(id && nextState(state, action))) {
       return;
     }
-    setBusy(true);
-    const result = await changeSessionStateAction({ id: session.id, action });
-    setBusy(false);
-    if (!result.ok) {
-      toast.error(result.error);
-      return;
-    }
-    toast.success(done);
-    if (result.state === null) {
-      // A deleted draft has no page left to stay on.
-      router.push(MANAGE_SESSIONS_HREF);
-      return;
-    }
-    setState(result.state);
+    startChange(async () => {
+      try {
+        const result = await changeSessionStateAction({ id, action });
+        if (!result.ok) {
+          toast.error(result.error);
+          return;
+        }
+        toast.success(done);
+        if (result.state === null) {
+          // A deleted draft has no page left to stay on.
+          router.push(MANAGE_SESSIONS_HREF);
+          return;
+        }
+        setState(result.state);
+      } catch {
+        toast.error("The change couldn't be saved. Try again.");
+      }
+    });
   };
 
   const runAction = (action: SessionAction) => {
@@ -208,7 +214,7 @@ export const SessionEditor = ({
         // Publishing saves first, so an invalid session can't go public.
         void form.handleSubmit(async (values) => {
           if (await persist(values)) {
-            await transition("publish", ACTION_BUTTONS.publish.done);
+            transition("publish", ACTION_BUTTONS.publish.done);
           }
         })();
         return;
@@ -222,18 +228,18 @@ export const SessionEditor = ({
           toast.error("A session can be finished only after it starts");
           return;
         }
-        void transition("finish", ACTION_BUTTONS.finish.done);
+        transition("finish", ACTION_BUTTONS.finish.done);
         return;
       }
       case "cancel": {
-        void transition(
+        transition(
           "cancel",
           state === "DRAFT" ? "Draft deleted" : "Session cancelled"
         );
         return;
       }
       default: {
-        void transition(action, ACTION_BUTTONS[action].done);
+        transition(action, ACTION_BUTTONS[action].done);
       }
     }
   };

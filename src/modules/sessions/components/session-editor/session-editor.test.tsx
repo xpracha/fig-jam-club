@@ -260,9 +260,12 @@ describe("SessionEditor", () => {
     await user.click(screen.getByRole("button", { name: "Publish session" }));
 
     expect(await screen.findByText("Published · sign-ups open")).toBeVisible();
-    expect(
-      screen.getByRole("button", { name: "Close sign-ups" })
-    ).toBeEnabled();
+    // The buttons come back once the transition ends.
+    await waitFor(() => {
+      expect(
+        screen.getByRole("button", { name: "Close sign-ups" })
+      ).toBeEnabled();
+    });
     expect(
       screen.getByRole("button", { name: "Cancel session" })
     ).toBeEnabled();
@@ -272,9 +275,11 @@ describe("SessionEditor", () => {
     const user = renderEditor(PUBLISHED);
 
     await user.click(screen.getByRole("button", { name: "Close sign-ups" }));
-    expect(
-      screen.getByRole("button", { name: "Reopen sign-ups" })
-    ).toBeEnabled();
+    await waitFor(() => {
+      expect(
+        screen.getByRole("button", { name: "Reopen sign-ups" })
+      ).toBeEnabled();
+    });
 
     // The mocked session started in October, so it can be finished.
     await user.click(screen.getByRole("button", { name: "Finish session" }));
@@ -355,6 +360,22 @@ describe("SessionEditor", () => {
 
     expect(createSessionAction).toHaveBeenCalled();
     expect(router.replace).toHaveBeenCalledWith("/sessions/s-new/edit");
+  });
+
+  it("enables the buttons again when the change fails", async () => {
+    vi.mocked(changeSessionStateAction).mockRejectedValue(
+      new Error("network down")
+    );
+    const user = renderEditor(PUBLISHED);
+
+    await user.click(screen.getByRole("button", { name: "Close sign-ups" }));
+
+    await waitFor(() => {
+      expect(
+        screen.getByRole("button", { name: "Close sign-ups" })
+      ).toBeEnabled();
+    });
+    expect(screen.getByText("Published · sign-ups open")).toBeVisible();
   });
 
   it("deletes a draft only after confirming", async () => {
