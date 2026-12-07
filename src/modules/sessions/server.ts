@@ -669,6 +669,10 @@ export const listSessionsForManagement = async (
   viewer: CurrentUser,
   now: Date
 ): Promise<ManagedSessionsPage> => {
+  // Second check next to the data: the page checks too, to show notFound().
+  if (!canManageSessions(viewer.role)) {
+    throw new Error("Only managers and admins can list all sessions");
+  }
   const where = and(
     filters.status === "all"
       ? undefined

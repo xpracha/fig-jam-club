@@ -51,6 +51,20 @@ describe("parseManagedSessionsFilters", () => {
 });
 
 describe("listSessionsForManagement", () => {
+  it("refuses members and guests", async () => {
+    await Promise.all(
+      (["member", "guest"] as const).map((role) =>
+        expect(
+          listSessionsForManagement(
+            parseManagedSessionsFilters({}),
+            { ...VIEWER, role },
+            TEST_NOW
+          )
+        ).rejects.toThrow("Only managers and admins")
+      )
+    );
+  });
+
   it("lists every session, upcoming soonest first, then past latest first", async () => {
     const page = await list();
 
