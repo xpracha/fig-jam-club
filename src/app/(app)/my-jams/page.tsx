@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { connection } from "next/server";
 import { Suspense } from "react";
 
 import { Skeleton } from "@/components/ui/skeleton";
@@ -15,8 +14,7 @@ const MyJamsContent = async () => {
   if (!user) {
     notFound();
   }
-  // "Upcoming" depends on the time of the request (cacheComponents).
-  await connection();
+  // getCurrentUser reads the request headers, so "now" is the request time.
   const jams = await listMyJams(user.id, new Date());
 
   return <MyJamsList initialJams={jams} />;
