@@ -8,6 +8,8 @@ interface SiteHeaderProps {
   nav?: ReactNode;
   /** Right-hand side, e.g. <UserMenu />, <AuthButtons /> or a Dashboard button. */
   actions?: ReactNode;
+  /** Hamburger menu shown instead of `nav` below `sm`, e.g. <MobileMenu />. */
+  menu?: ReactNode;
   /** "inverted" = light text on the brand colour (landing hero). */
   tone?: "default" | "inverted";
   className?: string;
@@ -21,12 +23,13 @@ interface SiteHeaderProps {
 export const SiteHeader = ({
   nav,
   actions,
+  menu,
   tone = "default",
   className,
 }: SiteHeaderProps) => (
   <header
     className={cn(
-      "border-border bg-background text-foreground flex flex-wrap items-center gap-x-8 gap-y-3 border-b-(length:--border-w) px-4 py-4 sm:flex-nowrap sm:px-6",
+      "border-border bg-background text-foreground flex items-center gap-x-3 border-b-(length:--border-w) px-4 py-4 sm:gap-x-8 sm:px-6",
       // Re-maps the colour tokens, so nav links and buttons adapt on their own.
       tone === "inverted" && "surface-inverted",
       className
@@ -34,15 +37,14 @@ export const SiteHeader = ({
   >
     <Logo />
 
-    {nav && (
-      // On phones the nav wraps to its own full-width, scrollable row.
-      <div className="order-last -mx-1 w-full overflow-x-auto sm:order-none sm:mx-0 sm:w-auto sm:flex-1">
-        {nav}
-      </div>
-    )}
+    {/* On phones the links move into the hamburger `menu`. */}
+    {nav && <div className="hidden sm:block sm:flex-1">{nav}</div>}
 
-    {actions && (
-      <div className="ml-auto flex shrink-0 items-center gap-2">{actions}</div>
+    {(actions || menu) && (
+      <div className="ml-auto flex shrink-0 items-center gap-2">
+        {actions}
+        {menu && <div className="flex sm:hidden">{menu}</div>}
+      </div>
     )}
   </header>
 );
