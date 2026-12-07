@@ -1,46 +1,60 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useTransition } from "react";
 import { toast } from "sonner";
 
 import { ButtonLink } from "@/components/ui/button-link";
+import { changeSlotAction } from "@/modules/sessions/actions";
 
-import type { MyJam } from "../types";
+import type { MyJam, MySignup } from "../types";
 import { MyJamCard } from "./my-jam-card";
 
 interface MyJamsListProps {
   initialJams: MyJam[];
 }
 
+// withoutSignup — the jams without the sign-up, dropping a jam left empty
+const withoutSignup = (jams: MyJam[], jamId: string, signupId: string) =>
+  jams
+    .map((j) =>
+      j.id === jamId
+        ? { ...j, signups: j.signups.filter((s) => s.id !== signupId) }
+        : j
+    )
+    .filter((j) => j.signups.length > 0);
+
+const leftMessage = (signup: MySignup) =>
+  signup.status === "playing"
+    ? `Signed out of ${signup.songTitle} (${signup.instrument})`
+    : `Left the ${signup.instrument} queue for ${signup.songTitle}`;
+
 /**
- * The member's upcoming sessions. Leaving only updates local state for now
- * (mocked data); later it calls a server action.
+ * The member's upcoming sessions. Signing out or leaving a queue runs the
+ * same server action as the session page (SIGN-3: the first substitute takes
+ * a freed place); the row goes away once the server agrees.
  */
 export const MyJamsList = ({ initialJams }: MyJamsListProps) => {
   const [jams, setJams] = useState(initialJams);
+  const [pendingId, setPendingId] = useState<string | null>(null);
+  const [, startTransition] = useTransition();
 
-  const leave = (jamId: string, signupId: string) => {
-    const signup = jams
-      .find((j) => j.id === jamId)
-      ?.signups.find((s) => s.id === signupId);
-    if (!signup) {
-      return;
-    }
-
-    setJams((current) =>
-      current
-        .map((j) =>
-          j.id === jamId
-            ? { ...j, signups: j.signups.filter((s) => s.id !== signupId) }
-            : j
-        )
-        .filter((j) => j.signups.length > 0)
-    );
-    toast.success(
-      signup.status === "playing"
-        ? `Signed out of ${signup.songTitle} (${signup.instrument})`
-        : `Left the ${signup.instrument} queue for ${signup.songTitle}`
-    );
+  const leave = (jamId: string, signup: MySignup) => {
+    setPendingId(signup.id);
+    startTransition(async () => {
+      const result = await changeSlotAction({
+        kind: signup.status === "playing" ? "signOut" : "leaveQueue",
+        sessionId: jamId,
+        itemId: signup.itemId,
+        instrument: signup.instrument,
+      });
+      setPendingId(null);
+      if (!result.ok) {
+        toast.error(result.error);
+        return;
+      }
+      setJams((current) => withoutSignup(current, jamId, signup.id));
+      toast.success(leftMessage(signup));
+    });
   };
 
   if (jams.length === 0) {
@@ -62,7 +76,8 @@ export const MyJamsList = ({ initialJams }: MyJamsListProps) => {
         <li key={jam.id}>
           <MyJamCard
             jam={jam}
-            onLeave={(signupId) => leave(jam.id, signupId)}
+            pendingId={pendingId}
+            onLeave={(signup) => leave(jam.id, signup)}
           />
         </li>
       ))}

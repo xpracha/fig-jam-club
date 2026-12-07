@@ -4,19 +4,23 @@ import { Card, CardContent } from "@/components/ui/card";
 import { formatSessionDateTime } from "@/modules/sessions/format";
 import { sessionHref } from "@/modules/sessions/routes";
 
-import type { MyJam } from "../types";
+import type { MyJam, MySignup } from "../types";
 import { MySignupRow } from "./my-signup-row";
 
 interface MyJamCardProps {
   jam: MyJam;
-  onLeave: (signupId: string) => void;
+  /** The sign-up whose sign-out is being saved, if any. */
+  pendingId: string | null;
+  onLeave: (signup: MySignup) => void;
 }
 
 /** One upcoming session with the songs the member plays or waits for. */
-export const MyJamCard = ({ jam, onLeave }: MyJamCardProps) => {
+export const MyJamCard = ({ jam, pendingId, onLeave }: MyJamCardProps) => {
   // Queued sign-ups are not slots yet, so they are not counted.
   const slotCount = jam.signups.filter((s) => s.status === "playing").length;
   const headingId = `jam-${jam.id}`;
+  // Sign-ups can change only while they are open (same rule as the session page).
+  const canLeave = jam.status === "SIGNUPS_OPEN";
 
   return (
     <section aria-labelledby={headingId}>
@@ -56,7 +60,8 @@ export const MyJamCard = ({ jam, onLeave }: MyJamCardProps) => {
                 <MySignupRow
                   key={signup.id}
                   signup={signup}
-                  onLeave={() => onLeave(signup.id)}
+                  disabled={!canLeave || pendingId === signup.id}
+                  onLeave={() => onLeave(signup)}
                 />
               ))}
             </ul>
