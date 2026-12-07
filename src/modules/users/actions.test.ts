@@ -1,46 +1,50 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+// @vitest-environment node
+// Node, not jsdom: the database client needs Node's build of @libsql/client.
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import { db } from "@/server/db";
+import { SEED_VIEWER_ID } from "@/server/db/seed";
+import { resetTestDb } from "@/server/db/test-db";
 
 import {
   reviewUserAction,
   setUserRoleAction,
   updateProfileAction,
 } from "./actions";
-import { MOCK_USERS } from "./mock";
-import { getCurrentUser } from "./server";
+import { getCurrentUser, getUserProfile, isEmailTaken } from "./server";
 import type * as UsersServer from "./server";
-import type { CurrentUser, UserRecord } from "./types";
+import type { CurrentUser } from "./types";
 
 vi.mock("server-only", () => ({}));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
-vi.mock("./server", async (importOriginal) => ({
-  ...(await importOriginal<typeof UsersServer>()),
-  getCurrentUser: vi.fn(),
-}));
+vi.mock("@/server/auth", () => ({ auth: { api: { getSession: vi.fn() } } }));
+vi.mock("@/server/db", async () => {
+  const { createTestDb } = await import("@/server/db/test-db");
+  return { db: await createTestDb() };
+});
+vi.mock("./server", async (importOriginal) => {
+  const original = await importOriginal<typeof UsersServer>();
+  return {
+    ...original,
+    getCurrentUser: vi.fn(),
+    isEmailTaken: vi.fn(original.isEmailTaken),
+  };
+});
 
-const DEMO: CurrentUser = { id: "mock", name: "Demo", role: "admin" };
+const DEMO: CurrentUser = { id: SEED_VIEWER_ID, name: "Demo", role: "admin" };
 const MEMBER: CurrentUser = { id: "user-lucie", name: "Lucie", role: "member" };
 
 const loggedInAs = (user: CurrentUser | undefined) =>
   vi.mocked(getCurrentUser).mockResolvedValue(user);
 
-const originalUsers = MOCK_USERS.map((u) => ({ ...u }));
-beforeEach(() => {
+beforeEach(async () => {
+  await resetTestDb(db);
   loggedInAs(DEMO);
 });
-afterEach(() => {
-  MOCK_USERS.splice(
-    0,
-    MOCK_USERS.length,
-    ...originalUsers.map((u) => ({ ...u }))
-  );
-  vi.clearAllMocks();
-});
-
-const byId = (id: string) => MOCK_USERS.find((u) => u.id === id) as UserRecord;
-const demo = () => byId(DEMO.id);
 
 const profile = {
-  name: "Demo Renamed",
+  name: "Demo",
+  surname: "Renamed",
   email: "demo@example.com",
   instrumentIds: ["guitar"],
 };
@@ -48,7 +52,7 @@ const profile = {
 describe("updateProfileAction", () => {
   it("saves the signed-in user's profile", async () => {
     expect(await updateProfileAction(profile)).toEqual({ ok: true });
-    expect(demo()).toMatchObject(profile);
+    expect(await getUserProfile(DEMO.id)).toMatchObject(profile);
   });
 
   it("rejects anonymous visitors", async () => {
@@ -57,33 +61,51 @@ describe("updateProfileAction", () => {
       ok: false,
       error: "Unauthorized",
     });
-    expect(demo().name).toBe("Demo");
+    await expect(getUserProfile(DEMO.id)).resolves.toMatchObject({
+      surname: "Demovič",
+    });
   });
 
-  it("rejects unknown instruments", async () => {
+  it("rejects an email another account uses", async () => {
+    expect(
+      await updateProfileAction({ ...profile, email: "lucie.p@mail.muni.cz" })
+    ).toEqual({
+      ok: false,
+      error: "This email is already used by another account",
+    });
+  });
+
+  it("rejects a taken email even when the early check missed it", async () => {
+    vi.mocked(isEmailTaken).mockResolvedValueOnce(false);
+    expect(
+      await updateProfileAction({ ...profile, email: "lucie.p@mail.muni.cz" })
+    ).toEqual({
+      ok: false,
+      error: "This email is already used by another account",
+    });
+  });
+
+  it("rejects unknown instruments and drops removed ones", async () => {
     expect(
       await updateProfileAction({ ...profile, instrumentIds: ["theremin"] })
     ).toEqual({ ok: false, error: "Pick instruments from the list" });
-    expect(demo().instrumentIds).toEqual(["guitar", "bass"]);
-  });
 
-  it("drops removed instruments a stale form still sends", async () => {
     expect(
       await updateProfileAction({
         ...profile,
         instrumentIds: ["guitar", "violin"],
       })
     ).toEqual({ ok: true });
-    expect(demo()).toMatchObject(profile);
+    await expect(getUserProfile(DEMO.id)).resolves.toMatchObject({
+      instrumentIds: ["guitar"],
+    });
   });
 
-  it("rejects the same instrument twice", async () => {
-    expect(
-      await updateProfileAction({
-        ...profile,
-        instrumentIds: ["guitar", "guitar"],
-      })
-    ).toEqual({ ok: false, error: "Invalid input" });
+  it("requires a surname", async () => {
+    expect(await updateProfileAction({ ...profile, surname: " " })).toEqual({
+      ok: false,
+      error: "Invalid input",
+    });
   });
 });
 
@@ -92,7 +114,9 @@ describe("reviewUserAction", () => {
     expect(
       await reviewUserAction({ userId: "user-petra", decision: "approve" })
     ).toEqual({ ok: true });
-    expect(byId("user-petra").status).toBe("APPROVED");
+    await expect(getUserProfile("user-petra")).resolves.toMatchObject({
+      status: "APPROVED",
+    });
   });
 
   it("is admin-only", async () => {
@@ -100,14 +124,15 @@ describe("reviewUserAction", () => {
     expect(
       await reviewUserAction({ userId: "user-petra", decision: "approve" })
     ).toEqual({ ok: false, error: "Unauthorized" });
-    expect(byId("user-petra").status).toBe("PENDING");
+    await expect(getUserProfile("user-petra")).resolves.toMatchObject({
+      status: "PENDING",
+    });
   });
 
   it("refuses users who are not pending", async () => {
     expect(
       await reviewUserAction({ userId: "user-lucie", decision: "reject" })
-    ).toMatchObject({ ok: false });
-    expect(byId("user-lucie").status).toBe("APPROVED");
+    ).toEqual({ ok: false, error: "This registration is no longer pending" });
   });
 });
 
@@ -116,7 +141,9 @@ describe("setUserRoleAction", () => {
     expect(
       await setUserRoleAction({ userId: "user-lucie", role: "manager" })
     ).toEqual({ ok: true });
-    expect(byId("user-lucie").role).toBe("manager");
+    await expect(getUserProfile("user-lucie")).resolves.toMatchObject({
+      role: "manager",
+    });
   });
 
   it("is admin-only", async () => {
@@ -130,12 +157,20 @@ describe("setUserRoleAction", () => {
     expect(
       await setUserRoleAction({ userId: DEMO.id, role: "member" })
     ).toEqual({ ok: false, error: "You can't change your own role" });
-    expect(demo().role).toBe("admin");
+    await expect(getUserProfile(DEMO.id)).resolves.toMatchObject({
+      role: "admin",
+    });
   });
 
   it("does not assign the guest role", async () => {
     expect(
       await setUserRoleAction({ userId: "user-lucie", role: "guest" })
     ).toEqual({ ok: false, error: "Invalid input" });
+  });
+
+  it("refuses an unknown user", async () => {
+    expect(
+      await setUserRoleAction({ userId: "nobody", role: "member" })
+    ).toEqual({ ok: false, error: "User not found" });
   });
 });

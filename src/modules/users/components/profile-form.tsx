@@ -60,7 +60,25 @@ export const ProfileForm = ({
                 {...field}
                 id="profile-name"
                 aria-invalid={fieldState.invalid}
-                autoComplete="name"
+                autoComplete="given-name"
+                required
+              />
+              {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+            </Field>
+          )}
+        />
+
+        <Controller
+          name="surname"
+          control={form.control}
+          render={({ field, fieldState }) => (
+            <Field data-invalid={fieldState.invalid}>
+              <FieldLabel htmlFor="profile-surname">Surname</FieldLabel>
+              <Input
+                {...field}
+                id="profile-surname"
+                aria-invalid={fieldState.invalid}
+                autoComplete="family-name"
                 required
               />
               {fieldState.invalid && <FieldError errors={[fieldState.error]} />}

@@ -9,17 +9,19 @@ import {
 } from "@/components/ui/native-select";
 
 import { setUserRoleAction } from "../actions";
+import { formatFullName } from "../format";
 import { assignableRoleSchema } from "../schemas";
 import { ASSIGNABLE_ROLES, ROLE_LABELS } from "../types";
 import type { UserRecord } from "../types";
 
 interface RoleSelectProps {
-  user: Pick<UserRecord, "id" | "name" | "role">;
+  user: Pick<UserRecord, "id" | "name" | "surname" | "role">;
   disabled?: boolean;
 }
 
 export const RoleSelect = ({ user, disabled = false }: RoleSelectProps) => {
   const [role, setOptimisticRole] = useOptimistic(user.role);
+  const fullName = formatFullName(user);
   const [isPending, startTransition] = useTransition();
 
   const change = (value: string) => {
@@ -28,7 +30,7 @@ export const RoleSelect = ({ user, disabled = false }: RoleSelectProps) => {
       setOptimisticRole(next);
       const result = await setUserRoleAction({ userId: user.id, role: next });
       if (result.ok) {
-        toast.success(`${user.name} is now ${ROLE_LABELS[next]}`);
+        toast.success(`${fullName} is now ${ROLE_LABELS[next]}`);
       } else {
         toast.error(result.error);
       }
@@ -37,7 +39,7 @@ export const RoleSelect = ({ user, disabled = false }: RoleSelectProps) => {
 
   return (
     <NativeSelect
-      aria-label={`Role of ${user.name}`}
+      aria-label={`Role of ${fullName}`}
       value={role}
       disabled={disabled || isPending}
       onChange={(e) => change(e.currentTarget.value)}

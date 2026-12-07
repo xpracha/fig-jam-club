@@ -7,6 +7,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 
+import { formatFullName } from "../format";
 import type { UserRecord } from "../types";
 import { RoleSelect } from "./role-select";
 import { UserStatusBadge } from "./user-status-badge";
@@ -34,7 +35,7 @@ export const AllUsersTable = ({
     <TableBody>
       {users.map((user) => (
         <TableRow key={user.id}>
-          <TableHead scope="row">{user.name}</TableHead>
+          <TableHead scope="row">{formatFullName(user)}</TableHead>
           <TableCell>{user.email}</TableCell>
           <TableCell>
             <RoleSelect user={user} disabled={user.id === currentUserId} />

@@ -7,7 +7,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 
-import { formatDate } from "../format";
+import { formatDate, formatFullName } from "../format";
 import type { UserRecord } from "../types";
 import { ReviewButtons } from "./review-buttons";
 
@@ -34,11 +34,11 @@ export const PendingUsersTable = ({
     <TableBody>
       {users.map((user) => (
         <TableRow key={user.id}>
-          <TableHead scope="row">{user.name}</TableHead>
+          <TableHead scope="row">{formatFullName(user)}</TableHead>
           <TableCell>{user.email}</TableCell>
           <TableCell>{formatDate(user.createdAt)}</TableCell>
           <TableCell>
-            <ReviewButtons userId={user.id} name={user.name} />
+            <ReviewButtons userId={user.id} name={formatFullName(user)} />
           </TableCell>
         </TableRow>
       ))}
