@@ -26,7 +26,8 @@ const song = (id: string, overrides: Partial<AgendaSong> = {}): AgendaSong => ({
   album: null,
   genre: "Rock",
   coverUrl: null,
-  deezerId: Number(id),
+  externalSource: "deezer",
+  externalId: id,
   link: null,
   suggestedBy: { id: "someone", name: "Some", surname: "One" },
   suggestedAt: "2026-10-01T10:00:00+02:00",
@@ -287,14 +288,20 @@ describe("listValues", () => {
 
 describe("findDuplicate", () => {
   const songs = [
-    song("1", { title: "Kolíbka", artist: "Tomáš Klus", deezerId: null }),
-    song("2", { title: "Zombie", artist: "The Cranberries", deezerId: 42 }),
+    song("1", {
+      title: "Kolíbka",
+      artist: "Tomáš Klus",
+      externalSource: null,
+      externalId: null,
+    }),
+    song("2", { title: "Zombie", artist: "The Cranberries", externalId: "42" }),
   ];
 
-  it("finds the same Deezer track", () => {
+  it("finds the same track of the same music catalog", () => {
     expect(
       findDuplicate(songs, {
-        deezerId: 42,
+        externalSource: "deezer",
+        externalId: "42",
         title: "Zombie (Live)",
         artist: "X",
       })
@@ -304,7 +311,8 @@ describe("findDuplicate", () => {
   it("finds the same title and artist, ignoring case, accents and spaces", () => {
     expect(
       findDuplicate(songs, {
-        deezerId: null,
+        externalSource: null,
+        externalId: null,
         title: " kolibka ",
         artist: "TOMAS KLUS",
       })
@@ -314,9 +322,21 @@ describe("findDuplicate", () => {
   it("lets a different song or a cover by another artist through", () => {
     expect(
       findDuplicate(songs, {
-        deezerId: 7,
+        externalSource: "deezer",
+        externalId: "7",
         title: "Zombie",
         artist: "Bad Wolves",
+      })
+    ).toBeUndefined();
+  });
+
+  it("keeps the same id from another music catalog apart", () => {
+    expect(
+      findDuplicate(songs, {
+        externalSource: "spotify",
+        externalId: "42",
+        title: "Zombie (Live)",
+        artist: "X",
       })
     ).toBeUndefined();
   });

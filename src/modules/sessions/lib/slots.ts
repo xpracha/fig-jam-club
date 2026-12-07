@@ -25,6 +25,12 @@ export const hasFreePlace = (slot: SetlistSlot): boolean =>
 export const isViewerSlot = (slot: SetlistSlot): boolean =>
   getSetlistSlotState(slot) === "mine";
 
+// isViewerSpot — whether the viewer plays or waits in a slot
+export const isViewerSpot = (slot: SetlistSlot): boolean => {
+  const state = getSetlistSlotState(slot);
+  return state === "mine" || state === "queued";
+};
+
 // filterSlots — setlist items narrowed to matching slots, sorted by position
 export const filterSlots = (
   setlist: SetlistItem[],

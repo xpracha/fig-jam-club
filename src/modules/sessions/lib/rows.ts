@@ -74,12 +74,21 @@ const toSetlistSlot = (row: SlotRow): SetlistSlot => ({
   queue: peopleWith(row.signups, "SUBSTITUTE"),
 });
 
+// isVocals — whether the slot is for vocals
+const isVocals = ({ instrument }: SlotRow) =>
+  instrument.name.toLowerCase() === "vocals";
+
+// bySlotOrder — vocals first, then the other instruments by name
+const bySlotOrder = (a: SlotRow, b: SlotRow) =>
+  Number(isVocals(b)) - Number(isVocals(a)) ||
+  a.instrument.name.localeCompare(b.instrument.name, "cs");
+
 // toSetlistItem — setlist row to a setlist item
 const toSetlistItem = (row: SetlistRow): SetlistItem => ({
   id: row.id,
   position: row.position,
   song: toSong(row.song),
-  slots: row.slots.map(toSetlistSlot),
+  slots: row.slots.toSorted(bySlotOrder).map(toSetlistSlot),
 });
 
 // toSessionDetail — session row to everything the session page shows

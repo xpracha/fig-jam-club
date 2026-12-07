@@ -7,13 +7,14 @@ interface SetlistSong {
 }
 
 const identity = ({ title, artist }: SetlistSong) => ({
-  deezerId: null,
+  externalSource: null,
+  externalId: null,
   title,
   artist,
 });
 
 // isOnSetlist — whether a song is already on the setlist: the same id, or the
-// same title and artist (a Deezer track and its agenda entry have different ids)
+// same title and artist (a catalog track and its agenda entry have different ids)
 export const isOnSetlist = (setlist: SetlistSong[], song: SetlistSong) =>
   setlist.some((item) => item.id === song.id) ||
   findDuplicate(setlist.map(identity), identity(song)) !== undefined;

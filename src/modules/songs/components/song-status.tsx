@@ -4,13 +4,14 @@ import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { sessionHref } from "@/modules/sessions/routes";
 
+import { catalogProvider } from "../catalog/provider";
 import type { SongSuggestion } from "../types";
 
-// SongStatus — "On setlist · <session> →" (SONG-6), "Not on Deezer" or a dash
+// SongStatus — "On setlist · <session> →" (SONG-6), "Not on <catalog>" or a dash
 export const SongStatus = ({
   song,
 }: {
-  song: Pick<SongSuggestion, "onSetlist" | "fromDeezer">;
+  song: Pick<SongSuggestion, "onSetlist" | "fromCatalog">;
 }) => {
   if (song.onSetlist) {
     return (
@@ -24,10 +25,10 @@ export const SongStatus = ({
       </Badge>
     );
   }
-  if (!song.fromDeezer) {
+  if (!song.fromCatalog) {
     return (
       <Badge variant="neutral" raised>
-        Not on Deezer
+        Not on {catalogProvider.name}
       </Badge>
     );
   }

@@ -13,6 +13,8 @@ import { resetTestDb, TEST_NOW } from "@/server/db/test-db";
 import { sendEmails } from "@/server/email";
 
 import { removeSuggestionAction, suggestSongAction } from "./actions";
+import { fakeCatalog } from "./catalog/fake";
+import { CatalogUnavailableError } from "./catalog/types";
 import { getSuggestion } from "./server";
 
 vi.mock("server-only", () => ({}));
@@ -37,8 +39,20 @@ beforeEach(async () => {
   await resetTestDb(db);
 });
 afterEach(() => {
+  vi.restoreAllMocks();
   vi.clearAllMocks();
 });
+
+// catalogDown — the music catalog fails once, as when Deezer is down; the
+// error log it causes is silenced
+const catalogDown = (method: "search" | "getTrack") => {
+  vi.spyOn(console, "error").mockImplementation(() => {
+    // silenced
+  });
+  vi.spyOn(fakeCatalog, method).mockRejectedValueOnce(
+    new CatalogUnavailableError("Deezer can't be reached")
+  );
+};
 
 const songsTitled = (title: string) =>
   db.select().from(song).where(eq(song.title, title));
@@ -83,11 +97,25 @@ describe("suggestSongAction", () => {
     expect(revalidatePath).not.toHaveBeenCalled();
   });
 
-  it("refuses a Deezer track that isn't there", async () => {
-    expect(await suggestSongAction({ source: "deezer", deezerId: 1 })).toEqual({
+  it("refuses a catalog track that isn't there", async () => {
+    expect(
+      await suggestSongAction({ source: "catalog", externalId: "1" })
+    ).toEqual({
       ok: false,
       error: "This song wasn't found on Deezer",
     });
+  });
+
+  it("asks to try again or add the song manually when the catalog is down", async () => {
+    catalogDown("getTrack");
+    expect(
+      await suggestSongAction({ source: "catalog", externalId: "92734438" })
+    ).toEqual({
+      ok: false,
+      error:
+        "Deezer isn't answering. Try again later, or add the song manually.",
+    });
+    expect(revalidatePath).not.toHaveBeenCalled();
   });
 
   it("links to the existing song on the right tab (SONG-3)", async () => {
