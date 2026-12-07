@@ -17,12 +17,21 @@ import { cache } from "react";
 
 import type { SlotPerson } from "@/components/slot/slot-state";
 import type { YearMonth } from "@/lib/calendar";
+import { findDuplicate } from "@/modules/songs/lib/agenda";
 import { toVotedSong } from "@/modules/songs/lib/rows";
 import { canManageSessions, canSeeDrafts } from "@/modules/users/permissions";
 import { getCurrentUser } from "@/modules/users/server";
 import type { CurrentUser } from "@/modules/users/types";
 import { db } from "@/server/db";
-import { jamSession, performerSignup, setlistItem } from "@/server/db/schema";
+import {
+  jamSession,
+  performerSignup,
+  sessionInstrument,
+  setlistItem,
+  slot,
+  song,
+  user as userTable,
+} from "@/server/db/schema";
 
 import { selectInMonth, toPastSession, toUpcomingSession } from "./lib/list";
 import {
@@ -34,7 +43,9 @@ import type { SlotRow } from "./lib/rows";
 import { joinQueue, leaveQueue, signOut, signUp } from "./lib/sign-ups";
 import type { SignUpResult } from "./lib/sign-ups";
 import { markViewer } from "./lib/slots";
-import type { SlotChange, SlotChangeInput } from "./schemas";
+import { toVenueShort } from "./lib/venue";
+import type { SessionFormInput, SlotChange, SlotChangeInput } from "./schemas";
+import { fromClubLocal, isEditable } from "./state";
 import type {
   AgendaSong,
   EditableSession,
@@ -207,6 +218,221 @@ export const getUpcomingSessions = async ({
   return rows.map(toSessionSummary);
 };
 
+// ─── Creating, saving and state changes (JAM-1 … JAM-9) ───
+
+// Tx — a transaction, or the db itself for reads outside one
+type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+/** A rule broken by a save or a state change, shown to the manager as is. */
+export class SessionChangeError extends Error {
+  override name = "SessionChangeError";
+}
+
+/** Song ids the editor gives songs added manually until they are saved. */
+const isNewSongId = (songId: string) => songId.startsWith("new-");
+
+// toSessionValues — the form's session details as a jam_session row
+const toSessionValues = (input: SessionFormInput) => ({
+  title: input.title,
+  theme: input.theme || null,
+  description: input.description || null,
+  startsAt: fromClubLocal(input.startsAt),
+  venue: input.venue,
+  venueShort: toVenueShort(input.venue),
+  listenerCapacity: input.listenerCapacity,
+});
+
+// catalogueSongIds — the catalogue id of every setlist song, in order. Songs
+// added manually are added to the catalogue, unless they're already there
+// (SONG-2, SONG-3); agenda songs must still exist.
+const catalogueSongIds = async (
+  tx: Tx,
+  setlist: SessionFormInput["setlist"]
+): Promise<string[]> => {
+  const catalogue = await tx
+    .select({
+      id: song.id,
+      title: song.title,
+      artist: song.artist,
+      externalSource: song.externalSource,
+      externalId: song.externalId,
+    })
+    .from(song);
+  const missing = setlist.find(
+    (item) =>
+      !isNewSongId(item.songId) &&
+      !catalogue.some((row) => row.id === item.songId)
+  );
+  if (missing) {
+    throw new SessionChangeError(
+      `“${missing.title}” is no longer in the song agenda`
+    );
+  }
+
+  const known = (item: SessionFormInput["setlist"][number]) =>
+    isNewSongId(item.songId)
+      ? findDuplicate(catalogue, {
+          externalSource: null,
+          externalId: null,
+          ...item,
+        })?.id
+      : item.songId;
+  const toAdd = setlist.filter((item) => known(item) === undefined);
+  // SQLite returns inserted rows in insertion order.
+  const added =
+    toAdd.length === 0
+      ? []
+      : await tx
+          .insert(song)
+          .values(
+            toAdd.map((item) => ({
+              title: item.title,
+              artist: item.artist,
+              genre: item.genre || null,
+              link: item.link || null,
+              // Put straight on a setlist, not suggested by anyone.
+              suggestedBy: null,
+            }))
+          )
+          .returning({ id: song.id });
+  return setlist.map(
+    (item) => known(item) ?? (added[toAdd.indexOf(item)] as { id: string }).id
+  );
+};
+
+// saveSetlist — makes the session's setlist match the form. Items still on it
+// keep their slots and sign-ups; new ones get a slot per offered instrument
+// (JAM-3); removed ones go with their slots and sign-ups.
+const saveSetlist = async (
+  tx: Tx,
+  sessionId: string,
+  input: SessionFormInput
+): Promise<void> => {
+  const songIds = await catalogueSongIds(tx, input.setlist);
+  if (new Set(songIds).size !== songIds.length) {
+    throw new SessionChangeError("A song can be on the setlist only once");
+  }
+
+  const existing = await tx
+    .select({ id: setlistItem.id, songId: setlistItem.songId })
+    .from(setlistItem)
+    .where(eq(setlistItem.sessionId, sessionId));
+  const removedIds = existing
+    .filter((item) => !songIds.includes(item.songId))
+    .map((item) => item.id);
+  if (removedIds.length > 0) {
+    await tx.delete(setlistItem).where(inArray(setlistItem.id, removedIds));
+  }
+
+  const rows = input.setlist.map((item, index) => ({
+    sessionId,
+    songId: songIds[index] as string,
+    position: index + 1,
+    songKey: item.songKey || null,
+    tempo: item.bpm ?? null,
+  }));
+  const keptId = (songId: string) =>
+    existing.find((item) => item.songId === songId)?.id;
+  await Promise.all(
+    rows.flatMap((row) => {
+      const id = keptId(row.songId);
+      return id
+        ? [tx.update(setlistItem).set(row).where(eq(setlistItem.id, id))]
+        : [];
+    })
+  );
+
+  const newRows = rows.filter((row) => keptId(row.songId) === undefined);
+  if (newRows.length === 0) {
+    return;
+  }
+  const added = await tx
+    .insert(setlistItem)
+    .values(newRows)
+    .returning({ id: setlistItem.id });
+  const slots = added.flatMap(({ id }) =>
+    input.instrumentIds.map((instrumentId) => ({
+      setlistItemId: id,
+      instrumentId,
+    }))
+  );
+  if (slots.length > 0) {
+    await tx.insert(slot).values(slots);
+  }
+};
+
+// knownUserId — the user's id if they have an account row, else null
+const knownUserId = async (tx: Tx, userId: string | undefined) => {
+  if (!userId) {
+    return null;
+  }
+  const [found] = await tx
+    .select({ id: userTable.id })
+    .from(userTable)
+    .where(eq(userTable.id, userId));
+  return found?.id ?? null;
+};
+
+// createSession — a new draft with its instruments and setlist (JAM-1)
+export const createSession = (
+  input: SessionFormInput,
+  managerId: string | undefined
+): Promise<string> =>
+  db.transaction(async (tx) => {
+    const [row] = await tx
+      .insert(jamSession)
+      .values({
+        ...toSessionValues(input),
+        status: "DRAFT",
+        managerId: await knownUserId(tx, managerId),
+      })
+      .returning({ id: jamSession.id });
+    const { id } = row as { id: string };
+    await tx.insert(sessionInstrument).values(
+      input.instrumentIds.map((instrumentId) => ({
+        sessionId: id,
+        instrumentId,
+      }))
+    );
+    await saveSetlist(tx, id, input);
+    return id;
+  });
+
+// updateSession — saves the editor: details, offered instruments and setlist
+export const updateSession = async (
+  id: string,
+  input: SessionFormInput
+): Promise<void> => {
+  await db.transaction(async (tx) => {
+    const [current] = await tx
+      .select({ status: jamSession.status })
+      .from(jamSession)
+      .where(eq(jamSession.id, id));
+    if (!current) {
+      throw new SessionChangeError("Session not found");
+    }
+    if (!isEditable(current.status)) {
+      throw new SessionChangeError(
+        "Finished and cancelled sessions can't be edited"
+      );
+    }
+    await tx
+      .update(jamSession)
+      .set(toSessionValues(input))
+      .where(eq(jamSession.id, id));
+    await tx
+      .delete(sessionInstrument)
+      .where(eq(sessionInstrument.sessionId, id));
+    await tx.insert(sessionInstrument).values(
+      input.instrumentIds.map((instrumentId) => ({
+        sessionId: id,
+        instrumentId,
+      }))
+    );
+    await saveSetlist(tx, id, input);
+  });
+};
+
 // Transaction — a database transaction
 type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
@@ -282,12 +508,12 @@ export const changeSlotSignUp = async (
 
     const slotRow = row.setlist
       .find((item) => item.id === ref.itemId)
-      ?.slots.find((slot) => slot.instrument.name === ref.instrument);
-    const slot = session.setlist
+      ?.slots.find((stored) => stored.instrument.name === ref.instrument);
+    const changed = session.setlist
       .find((item) => item.id === ref.itemId)
       ?.slots.find((candidate) => candidate.instrument === ref.instrument);
-    if (result.ok && slotRow && slot) {
-      await saveSlot(tx, slotRow, slot);
+    if (result.ok && slotRow && changed) {
+      await saveSlot(tx, slotRow, changed);
     }
     return result;
   });

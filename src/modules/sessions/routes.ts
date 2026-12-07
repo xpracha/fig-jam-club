@@ -14,3 +14,12 @@ export const sessionHref = (id: string): Route<SessionRoute> =>
 export const sessionsMonthHref = (
   month: YearMonth
 ): Route<SessionsMonthRoute> => `/sessions?month=${formatYearMonth(month)}`;
+
+type SessionEditRoute = `/sessions/${string}/edit`;
+
+/** Link to the session editor. */
+export const sessionEditHref = (id: string): Route<SessionEditRoute> =>
+  `/sessions/${id}/edit`;
+
+/** The page that creates a session (JAM-1). */
+export const NEW_SESSION_HREF: Route<"/sessions/new"> = "/sessions/new";

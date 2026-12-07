@@ -1,4 +1,7 @@
 // Session state machine (README → Jam sessions → Session states). Browser-safe.
+import { fromZonedDateTime, toZonedDateTime } from "@/lib/calendar";
+
+import { CLUB_TIME_ZONE } from "./format";
 import type { SessionState } from "./types";
 
 export type SessionAction =
@@ -41,19 +44,19 @@ export const availableActions = (state: SessionState): SessionAction[] =>
 export const isEditable = (state: SessionState) =>
   state !== "FINISHED" && state !== "CANCELLED";
 
-const pragueLocal = new Intl.DateTimeFormat("sv-SE", {
-  year: "numeric",
-  month: "2-digit",
-  day: "2-digit",
-  hour: "2-digit",
-  minute: "2-digit",
-  timeZone: "Europe/Prague",
-});
-
-/** `now` as a datetime-local value in Europe/Prague time, e.g. "2026-11-25T19:00". */
-export const toPragueLocal = (now: Date) =>
-  pragueLocal.format(now).replace(" ", "T");
+/**
+ * An instant as a datetime-local value in the club's time zone
+ * (CLUB_TIME_ZONE), e.g. "2026-11-25T19:00".
+ */
+export const toClubLocal = (now: Date) => toZonedDateTime(now, CLUB_TIME_ZONE);
 
 /** Business rule 9: a session can be finished only after its start time. */
 export const hasStarted = (startsAt: string, now: Date) =>
-  toPragueLocal(now) >= startsAt;
+  toClubLocal(now) >= startsAt;
+
+/**
+ * A datetime-local value in the club's time zone as a UTC instant (NFR-7),
+ * e.g. "2026-07-01T19:00" → 17:00 UTC in Prague. The inverse of `toClubLocal`.
+ */
+export const fromClubLocal = (local: string): Date =>
+  fromZonedDateTime(local, CLUB_TIME_ZONE);

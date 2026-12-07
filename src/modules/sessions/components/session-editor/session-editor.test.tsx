@@ -8,9 +8,26 @@ import {
   stubCatalogSearch,
 } from "@/modules/songs/catalog/testing";
 
+import { createSessionAction, updateSessionAction } from "../../actions";
 import { MOCK_AGENDA, MOCK_EDITABLE_SESSIONS } from "../../editor-mock";
 import type { EditableSession } from "../../types";
 import { SessionEditor } from "./session-editor";
+
+const router = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn() }));
+vi.mock("next/navigation", () => ({ useRouter: () => router }));
+
+vi.mock("../../actions", () => ({
+  createSessionAction: vi.fn(),
+  updateSessionAction: vi.fn(),
+}));
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  vi.mocked(createSessionAction).mockResolvedValue({ ok: true, id: "s-new" });
+  vi.mocked(updateSessionAction).mockImplementation((id) =>
+    Promise.resolve({ ok: true, id: id as string })
+  );
+});
 
 const [DRAFT, PUBLISHED] = MOCK_EDITABLE_SESSIONS as [
   EditableSession,
@@ -284,5 +301,49 @@ describe("SessionEditor", () => {
 
     expect(screen.getByText("Published · sign-ups open")).toBeVisible();
     expect(screen.queryByText("Finished")).not.toBeInTheDocument();
+  });
+
+  it("saves the session on the server", async () => {
+    const user = renderEditor();
+
+    await user.clear(screen.getByLabelText("Title"));
+    await user.type(screen.getByLabelText("Title"), "Funk Night");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(updateSessionAction).toHaveBeenCalledWith(
+      DRAFT.id,
+      expect.objectContaining({ title: "Funk Night" })
+    );
+  });
+
+  it("shows field errors the server sends back", async () => {
+    vi.mocked(updateSessionAction).mockResolvedValue({
+      ok: false,
+      error: "Check the highlighted fields",
+      fieldErrors: { venue: "Venue is required" },
+    });
+    const user = renderEditor();
+
+    await user.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(await screen.findByText("Venue is required")).toBeVisible();
+  });
+
+  it("creates a new session and opens it in the editor", async () => {
+    const user = renderEditor({ ...DRAFT, id: null });
+
+    expect(screen.getByRole("heading", { name: "New session" })).toBeVisible();
+    // Nothing to publish or delete until it's saved.
+    expect(
+      screen.queryByRole("button", { name: "Publish session" })
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Delete draft" })
+    ).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(createSessionAction).toHaveBeenCalled();
+    expect(router.replace).toHaveBeenCalledWith("/sessions/s-new/edit");
   });
 });

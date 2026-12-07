@@ -10,7 +10,7 @@ import type {
   user,
 } from "@/server/db/schema";
 
-import { toPragueLocal } from "../state";
+import { toClubLocal } from "../state";
 import type {
   EditableSession,
   SessionDetail,
@@ -130,7 +130,7 @@ export const toEditableSession = (
   title: row.title,
   theme: row.theme ?? "",
   description: row.description ?? "",
-  startsAt: toPragueLocal(row.startsAt),
+  startsAt: toClubLocal(row.startsAt),
   venue: row.venue,
   listenerCapacity: row.listenerCapacity,
   instrumentIds: row.instruments.map((i) => i.instrumentId),

@@ -62,7 +62,8 @@ export interface SetlistEntry extends Song {
 
 /** Everything the session editor loads. */
 export interface EditableSession {
-  id: string;
+  /** Null for a new session that isn't saved yet. */
+  id: string | null;
   state: SessionState;
   title: string;
   theme: string;
