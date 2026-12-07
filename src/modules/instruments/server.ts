@@ -1,10 +1,14 @@
+// Queries and business logic for the instruments module. Server-only: never import this from a client component.
 import "server-only";
+import { asc, count, eq } from "drizzle-orm";
+
 import {
   countPlayersByInstrument,
   removeInstrumentFromProfiles,
 } from "@/modules/users/server";
+import { db } from "@/server/db";
+import { instrument, slot } from "@/server/db/schema";
 
-import { MOCK_INSTRUMENTS } from "./mock";
 import type {
   AddInstrumentInput,
   RenameInstrumentInput,
@@ -12,10 +16,23 @@ import type {
 } from "./schemas";
 import type { Instrument, InventoryInstrument } from "./types";
 
-export const listInstruments = async (): Promise<Instrument[]> => {
-  await Promise.resolve();
-  return MOCK_INSTRUMENTS;
-};
+// Instruments with how many setlist slots use them, past sessions included.
+const selectInstruments = () =>
+  db
+    .select({
+      id: instrument.id,
+      name: instrument.name,
+      quantityAvailable: instrument.quantityAvailable,
+      active: instrument.active,
+      slotCount: count(slot.id),
+    })
+    .from(instrument)
+    .leftJoin(slot, eq(slot.instrumentId, instrument.id))
+    .groupBy(instrument.id)
+    .$dynamic();
+
+export const listInstruments = async (): Promise<Instrument[]> =>
+  await selectInstruments().orderBy(asc(instrument.name));
 
 /** The admin inventory: every instrument with how many profiles list it. */
 export const listInventory = async (): Promise<InventoryInstrument[]> => {
@@ -29,26 +46,31 @@ export const listInventory = async (): Promise<InventoryInstrument[]> => {
   }));
 };
 
-/** Instruments that can be offered in a session or picked on a profile (business rule 7). */
-export const listActiveInstruments = async (): Promise<Instrument[]> => {
-  const instruments = await listInstruments();
-  return instruments.filter((i) => i.active);
-};
+/** Instruments that can be offered in a session or picked on a profile (INST-2). */
+export const listActiveInstruments = async (): Promise<Instrument[]> =>
+  await selectInstruments()
+    .where(eq(instrument.active, true))
+    .orderBy(asc(instrument.name));
 
 export const getInstrument = async (
   id: string
 ): Promise<Instrument | undefined> => {
-  const instruments = await listInstruments();
-  return instruments.find((i) => i.id === id);
+  const [row] = await selectInstruments().where(eq(instrument.id, id));
+  return row;
 };
 
-/** Names are unique (ERD), compared case-insensitively. */
+/**
+ * Names are unique, ignoring case. Compared here rather than in SQL because
+ * SQLite's lower() only folds ASCII ("CAJÓN" vs "cajón"); the inventory is small.
+ */
 export const isInstrumentNameTaken = async (
   name: string,
   exceptId?: string
 ) => {
-  const instruments = await listInstruments();
-  return instruments.some(
+  const rows = await db
+    .select({ id: instrument.id, name: instrument.name })
+    .from(instrument);
+  return rows.some(
     (i) => i.id !== exceptId && i.name.toLowerCase() === name.toLowerCase()
   );
 };
@@ -56,35 +78,23 @@ export const isInstrumentNameTaken = async (
 export const addInstrument = async (
   input: AddInstrumentInput
 ): Promise<void> => {
-  await Promise.resolve();
-  MOCK_INSTRUMENTS.push({
-    id: crypto.randomUUID(),
-    active: true,
-    slotCount: 0,
-    ...input,
-  });
+  await db.insert(instrument).values(input);
 };
 
 export const renameInstrument = async ({
   id,
   name,
 }: RenameInstrumentInput): Promise<void> => {
-  const instrument = await getInstrument(id);
-  if (instrument) {
-    instrument.name = name;
-  }
+  await db.update(instrument).set({ name }).where(eq(instrument.id, id));
 };
 
+/** Hiding an instrument also takes it off every profile; restoring does not put it back. */
 export const setInstrumentActive = async ({
   id,
   active,
 }: SetInstrumentActiveInput): Promise<void> => {
-  const instrument = await getInstrument(id);
-  if (!instrument) {
-    return;
-  }
-  instrument.active = active;
+  await db.update(instrument).set({ active }).where(eq(instrument.id, id));
   if (!active) {
-    removeInstrumentFromProfiles(id);
+    await removeInstrumentFromProfiles(id);
   }
 };
