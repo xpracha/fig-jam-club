@@ -194,5 +194,6 @@ export const changeSlotAction = async (
     return { ok: false, error: SIGN_UP_ERRORS[result.reason] };
   }
   revalidatePath(sessionHref(parsed.data.sessionId));
+  revalidatePath("/my-jams");
   return { ok: true };
 };

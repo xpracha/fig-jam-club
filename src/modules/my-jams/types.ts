@@ -2,6 +2,8 @@ import type { SessionSummary } from "@/modules/sessions/types";
 
 interface SignupBase {
   id: string;
+  /** Setlist item of the song; with `instrument` it names the slot. */
+  itemId: string;
   songTitle: string;
   artist: string;
   coverUrl?: string;

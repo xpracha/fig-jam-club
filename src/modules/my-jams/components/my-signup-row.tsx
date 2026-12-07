@@ -15,11 +15,17 @@ import type { MySignup } from "../types";
 
 interface MySignupRowProps {
   signup: MySignup;
+  /** Sign-ups are closed, or the sign-out is being saved. */
+  disabled?: boolean;
   /** Sign out of the slot, or leave the substitute queue. */
   onLeave: () => void;
 }
 
-export const MySignupRow = ({ signup, onLeave }: MySignupRowProps) => {
+export const MySignupRow = ({
+  signup,
+  disabled = false,
+  onLeave,
+}: MySignupRowProps) => {
   const queued = signup.status === "substitute";
   const action = queued ? "Leave queue" : "Sign out";
 
@@ -48,6 +54,7 @@ export const MySignupRow = ({ signup, onLeave }: MySignupRowProps) => {
               <Button
                 variant={queued ? "outline" : "destructive"}
                 size="sm"
+                disabled={disabled}
                 aria-label={`${action}: ${signup.songTitle} (${signup.instrument})`}
               />
             }
