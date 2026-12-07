@@ -44,6 +44,14 @@ const signedInAs = (fields: {
 
 const sorted = (ids: string[]) => ids.toSorted();
 
+const viewerEmailVerified = async () => {
+  const row = await db.query.user.findFirst({
+    columns: { emailVerified: true },
+    where: eq(user.id, SEED_VIEWER_ID),
+  });
+  return row?.emailVerified;
+};
+
 beforeEach(async () => {
   await resetTestDb(db);
   vi.mocked(auth.api.getSession).mockReset();
@@ -123,6 +131,30 @@ describe("updateUserProfile", () => {
       email: "dana.nova@example.com",
       instrumentIds: ["drums"],
     });
+  });
+
+  it("unverifies a changed email and keeps an unchanged one verified", async () => {
+    await db
+      .update(user)
+      .set({ emailVerified: true })
+      .where(eq(user.id, SEED_VIEWER_ID));
+    const profile = {
+      name: "Demo",
+      surname: "Demovič",
+      instrumentIds: [],
+    };
+
+    await updateUserProfile(SEED_VIEWER_ID, {
+      ...profile,
+      email: "Demo@Example.com",
+    });
+    expect(await viewerEmailVerified()).toBe(true);
+
+    await updateUserProfile(SEED_VIEWER_ID, {
+      ...profile,
+      email: "someone.else@example.com",
+    });
+    expect(await viewerEmailVerified()).toBe(false);
   });
 
   it("can clear all instruments", async () => {
