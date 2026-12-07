@@ -74,7 +74,7 @@ const toFailure = (error: unknown) => {
 
 // createSessionAction — save a new session as a draft (JAM-1)
 export const createSessionAction = async (
-  input: unknown,
+  input: unknown
 ): Promise<SaveSessionResult> => {
   const form = parseForm(input);
   if (form.error) {
@@ -96,7 +96,7 @@ export const createSessionAction = async (
 // updateSessionAction — save the session editor (JAM-2 … JAM-5, JAM-8)
 export const updateSessionAction = async (
   id: unknown,
-  input: unknown,
+  input: unknown
 ): Promise<SaveSessionResult> => {
   if (typeof id !== "string" || id === "") {
     return { ok: false, error: "Invalid input" };
@@ -133,7 +133,7 @@ const SIGN_UP_ERRORS: Record<
 
 // changeSlotAction — sign up or out of a slot, or join or leave its queue (SIGN-1…3)
 export const changeSlotAction = async (
-  input: unknown,
+  input: unknown
 ): Promise<ActionResult> => {
   const parsed = slotChangeSchema.safeParse(input);
   if (!parsed.success) {

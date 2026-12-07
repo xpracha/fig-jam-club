@@ -76,7 +76,7 @@ const withSetlist = {
 } as const satisfies JamSessionRelations;
 
 export const getEditableSession = async (
-  id: string,
+  id: string
 ): Promise<EditableSession | undefined> => {
   const currentUser = await getCurrentUser();
   if (!canManageSessions(currentUser?.role)) {
@@ -132,17 +132,17 @@ export const getSessionDetail = cache(
       with: withSetlist,
     });
     return row ? markViewer(toSessionDetail(row), viewer?.id) : null;
-  },
+  }
 );
 
 // getNextSession — the next published session, with its sign-up counts
 export const getNextSession = async (
-  now: Date,
+  now: Date
 ): Promise<UpcomingSession | null> => {
   const row = await db.query.jamSession.findFirst({
     where: and(
       gte(jamSession.startsAt, now),
-      notInArray(jamSession.status, ["DRAFT", "CANCELLED"]),
+      notInArray(jamSession.status, ["DRAFT", "CANCELLED"])
     ),
     orderBy: asc(jamSession.startsAt),
     with: withSetlist,
@@ -155,7 +155,7 @@ export const PAST_SESSIONS_TAG = "past-sessions";
 
 // getPastSessions — the latest finished sessions with their setlists
 export const getPastSessions = async (
-  limit: number,
+  limit: number
 ): Promise<PastSession[]> => {
   "use cache";
   cacheLife("days");
@@ -176,7 +176,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 // getSessionsInMonth — sessions the viewer may see that start in the month
 export const getSessionsInMonth = async (
   month: YearMonth,
-  viewer?: CurrentUser,
+  viewer?: CurrentUser
 ): Promise<SessionSummary[]> => {
   const from = new Date(Date.UTC(month.year, month.month - 1, 1) - DAY_MS);
   const to = new Date(Date.UTC(month.year, month.month, 1) + DAY_MS);
@@ -187,8 +187,8 @@ export const getSessionsInMonth = async (
       and(
         gte(jamSession.startsAt, from),
         lt(jamSession.startsAt, to),
-        hiddenDrafts(viewer),
-      ),
+        hiddenDrafts(viewer)
+      )
     );
   return selectInMonth(rows.map(toSessionSummary), month);
 };
@@ -210,8 +210,8 @@ export const getUpcomingSessions = async ({
       and(
         gte(jamSession.startsAt, now),
         ne(jamSession.status, "CANCELLED"),
-        hiddenDrafts(viewer),
-      ),
+        hiddenDrafts(viewer)
+      )
     )
     .orderBy(asc(jamSession.startsAt))
     .limit(limit);
@@ -247,7 +247,7 @@ const toSessionValues = (input: SessionFormInput) => ({
 // (SONG-2, SONG-3); agenda songs must still exist.
 const catalogueSongIds = async (
   tx: Tx,
-  setlist: SessionFormInput["setlist"],
+  setlist: SessionFormInput["setlist"]
 ): Promise<string[]> => {
   const catalogue = await tx
     .select({
@@ -261,11 +261,11 @@ const catalogueSongIds = async (
   const missing = setlist.find(
     (item) =>
       !isNewSongId(item.songId) &&
-      !catalogue.some((row) => row.id === item.songId),
+      !catalogue.some((row) => row.id === item.songId)
   );
   if (missing) {
     throw new SessionChangeError(
-      `“${missing.title}” is no longer in the song agenda`,
+      `“${missing.title}” is no longer in the song agenda`
     );
   }
 
@@ -292,11 +292,11 @@ const catalogueSongIds = async (
               link: item.link || null,
               // Put straight on a setlist, not suggested by anyone.
               suggestedBy: null,
-            })),
+            }))
           )
           .returning({ id: song.id });
   return setlist.map(
-    (item) => known(item) ?? (added[toAdd.indexOf(item)] as { id: string }).id,
+    (item) => known(item) ?? (added[toAdd.indexOf(item)] as { id: string }).id
   );
 };
 
@@ -306,7 +306,7 @@ const catalogueSongIds = async (
 const saveSetlist = async (
   tx: Tx,
   sessionId: string,
-  input: SessionFormInput,
+  input: SessionFormInput
 ): Promise<void> => {
   const songIds = await catalogueSongIds(tx, input.setlist);
   if (new Set(songIds).size !== songIds.length) {
@@ -339,7 +339,7 @@ const saveSetlist = async (
       return id
         ? [tx.update(setlistItem).set(row).where(eq(setlistItem.id, id))]
         : [];
-    }),
+    })
   );
 
   const newRows = rows.filter((row) => keptId(row.songId) === undefined);
@@ -354,7 +354,7 @@ const saveSetlist = async (
     input.instrumentIds.map((instrumentId) => ({
       setlistItemId: id,
       instrumentId,
-    })),
+    }))
   );
   if (slots.length > 0) {
     await tx.insert(slot).values(slots);
@@ -376,7 +376,7 @@ const knownUserId = async (tx: Tx, userId: string | undefined) => {
 // createSession — a new draft with its instruments and setlist (JAM-1)
 export const createSession = (
   input: SessionFormInput,
-  managerId: string | undefined,
+  managerId: string | undefined
 ): Promise<string> =>
   db.transaction(async (tx) => {
     const [row] = await tx
@@ -392,7 +392,7 @@ export const createSession = (
       input.instrumentIds.map((instrumentId) => ({
         sessionId: id,
         instrumentId,
-      })),
+      }))
     );
     await saveSetlist(tx, id, input);
     return id;
@@ -401,7 +401,7 @@ export const createSession = (
 // updateSession — saves the editor: details, offered instruments and setlist
 export const updateSession = async (
   id: string,
-  input: SessionFormInput,
+  input: SessionFormInput
 ): Promise<void> => {
   await db.transaction(async (tx) => {
     const [current] = await tx
@@ -413,7 +413,7 @@ export const updateSession = async (
     }
     if (!isEditable(current.status)) {
       throw new SessionChangeError(
-        "Finished and cancelled sessions can't be edited",
+        "Finished and cancelled sessions can't be edited"
       );
     }
     await tx
@@ -427,7 +427,7 @@ export const updateSession = async (
       input.instrumentIds.map((instrumentId) => ({
         sessionId: id,
         instrumentId,
-      })),
+      }))
     );
     await saveSetlist(tx, id, input);
   });
@@ -446,7 +446,7 @@ const toSlotPerson = (user: CurrentUser): SlotPerson => {
 const saveSlot = async (
   tx: Transaction,
   row: SlotRow,
-  { players, queue }: SetlistSlot,
+  { players, queue }: SetlistSlot
 ) => {
   const signups = [
     ...players.map(({ id }, position) => ({
@@ -486,7 +486,7 @@ const saveSlot = async (
 // changeSlotSignUp — signs the user up or out of a slot, or in or out of its queue (SIGN-1…3)
 export const changeSlotSignUp = async (
   { kind, sessionId, ...ref }: SlotChangeInput,
-  user: CurrentUser,
+  user: CurrentUser
 ): Promise<SignUpResult> =>
   await db.transaction(async (tx): Promise<SignUpResult> => {
     const row = await tx.query.jamSession.findFirst({
