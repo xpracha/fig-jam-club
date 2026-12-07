@@ -14,13 +14,17 @@ import {
   notInArray,
   sql,
 } from "drizzle-orm";
-import type { SQLWrapper } from "drizzle-orm";
+import type { SQL, SQLWrapper } from "drizzle-orm";
 import { cache } from "react";
 
 import type { YearMonth } from "@/lib/calendar";
 import { findDuplicate } from "@/modules/songs/lib/agenda";
 import { toVotedSong } from "@/modules/songs/lib/rows";
-import { canManageSessions, canSeeDrafts } from "@/modules/users/permissions";
+import {
+  canManageSessions,
+  canSeeAllSessions,
+  canSeeDrafts,
+} from "@/modules/users/permissions";
 import { getCurrentUser } from "@/modules/users/server";
 import type { CurrentUser } from "@/modules/users/types";
 import { db } from "@/server/db";
@@ -93,7 +97,7 @@ const withSetlist = {
 } as const satisfies JamSessionRelations;
 
 export const getEditableSession = async (
-  id: string
+  id: string,
 ): Promise<EditableSession | undefined> => {
   const currentUser = await getCurrentUser();
   if (!canManageSessions(currentUser?.role)) {
@@ -162,19 +166,19 @@ export const getSessionDetail = cache(
     const detail = toSessionDetail(row);
     return markViewer(
       row.status === "CANCELLED" ? { ...detail, setlist: [] } : detail,
-      viewer?.id
+      viewer?.id,
     );
-  }
+  },
 );
 
 // getNextSession — the next published session, with its sign-up counts
 export const getNextSession = async (
-  now: Date
+  now: Date,
 ): Promise<UpcomingSession | null> => {
   const row = await db.query.jamSession.findFirst({
     where: and(
       gte(jamSession.startsAt, now),
-      notInArray(jamSession.status, ["DRAFT", "CANCELLED"])
+      notInArray(jamSession.status, ["DRAFT", "CANCELLED"]),
     ),
     orderBy: asc(jamSession.startsAt),
     with: withSetlist,
@@ -184,7 +188,7 @@ export const getNextSession = async (
 
 // getPastSessions — the latest finished sessions with their setlists
 export const getPastSessions = async (
-  limit: number
+  limit: number,
 ): Promise<PastSession[]> => {
   const rows = await db.query.jamSession.findMany({
     where: eq(jamSession.status, "FINISHED"),
@@ -200,7 +204,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 // getSessionsInMonth — sessions the viewer may see that start in the month
 export const getSessionsInMonth = async (
   month: YearMonth,
-  viewer?: CurrentUser
+  viewer?: CurrentUser,
 ): Promise<SessionSummary[]> => {
   const from = new Date(Date.UTC(month.year, month.month - 1, 1) - DAY_MS);
   const to = new Date(Date.UTC(month.year, month.month, 1) + DAY_MS);
@@ -211,8 +215,8 @@ export const getSessionsInMonth = async (
       and(
         gte(jamSession.startsAt, from),
         lt(jamSession.startsAt, to),
-        hiddenDrafts(viewer)
-      )
+        hiddenDrafts(viewer),
+      ),
     );
   return selectInMonth(rows.map(toSessionSummary), month);
 };
@@ -234,8 +238,8 @@ export const getUpcomingSessions = async ({
       and(
         gte(jamSession.startsAt, now),
         ne(jamSession.status, "CANCELLED"),
-        hiddenDrafts(viewer)
-      )
+        hiddenDrafts(viewer),
+      ),
     )
     .orderBy(asc(jamSession.startsAt))
     .limit(limit);
@@ -269,7 +273,7 @@ const toSessionValues = (input: SessionFormInput) => ({
 // lostSignups — the performers signed up on setlist items, with their song
 const lostSignups = async (
   tx: Tx,
-  itemIds: string[]
+  itemIds: string[],
 ): Promise<LostSignup[]> => {
   if (itemIds.length === 0) {
     return [];
@@ -298,7 +302,7 @@ const lostSignups = async (
 // (SONG-2, SONG-3); agenda songs must still exist.
 const catalogueSongIds = async (
   tx: Tx,
-  setlist: SessionFormInput["setlist"]
+  setlist: SessionFormInput["setlist"],
 ): Promise<string[]> => {
   const catalogue = await tx
     .select({
@@ -311,11 +315,11 @@ const catalogueSongIds = async (
   const missing = setlist.find(
     (item) =>
       !isNewSongId(item.songId) &&
-      !catalogue.some((row) => row.id === item.songId)
+      !catalogue.some((row) => row.id === item.songId),
   );
   if (missing) {
     throw new SessionChangeError(
-      `“${missing.title}” is no longer in the song agenda`
+      `“${missing.title}” is no longer in the song agenda`,
     );
   }
 
@@ -338,11 +342,11 @@ const catalogueSongIds = async (
               link: item.link || null,
               // Put straight on a setlist, not suggested by anyone.
               suggestedBy: null,
-            }))
+            })),
           )
           .returning({ id: song.id });
   return setlist.map(
-    (item) => known(item) ?? (added[toAdd.indexOf(item)] as { id: string }).id
+    (item) => known(item) ?? (added[toAdd.indexOf(item)] as { id: string }).id,
   );
 };
 
@@ -352,7 +356,7 @@ const catalogueSongIds = async (
 const saveSetlist = async (
   tx: Tx,
   sessionId: string,
-  input: SessionFormInput
+  input: SessionFormInput,
 ): Promise<LostSignup[]> => {
   const songIds = await catalogueSongIds(tx, input.setlist);
   if (new Set(songIds).size !== songIds.length) {
@@ -386,7 +390,7 @@ const saveSetlist = async (
       return id
         ? [tx.update(setlistItem).set(row).where(eq(setlistItem.id, id))]
         : [];
-    })
+    }),
   );
 
   const newRows = rows.filter((row) => keptId(row.songId) === undefined);
@@ -401,7 +405,7 @@ const saveSetlist = async (
     input.instrumentIds.map((instrumentId) => ({
       setlistItemId: id,
       instrumentId,
-    }))
+    })),
   );
   if (slots.length > 0) {
     await tx.insert(slot).values(slots);
@@ -416,7 +420,7 @@ const saveSetlist = async (
 // keeps its history.
 export const removeSongFromSetlists = async (
   tx: Tx,
-  songId: string
+  songId: string,
 ): Promise<LostSignup[]> => {
   const items = await tx
     .select({ id: setlistItem.id, status: jamSession.status })
@@ -425,13 +429,13 @@ export const removeSongFromSetlists = async (
     .where(eq(setlistItem.songId, songId));
   if (items.some((item) => item.status === "FINISHED")) {
     throw new SessionChangeError(
-      "This song was played at a finished session, so it can't be deleted"
+      "This song was played at a finished session, so it can't be deleted",
     );
   }
   const ahead = items.filter((item) => isEditable(item.status));
   const lost = await lostSignups(
     tx,
-    ahead.map((item) => item.id)
+    ahead.map((item) => item.id),
   );
   // Slots and sign-ups go with the items (ON DELETE CASCADE).
   await tx.delete(setlistItem).where(eq(setlistItem.songId, songId));
@@ -453,7 +457,7 @@ const knownUserId = async (tx: Tx, userId: string | undefined) => {
 // createSession — a new draft with its instruments and setlist (JAM-1)
 export const createSession = (
   input: SessionFormInput,
-  managerId: string | undefined
+  managerId: string | undefined,
 ): Promise<string> =>
   db.transaction(async (tx) => {
     const [row] = await tx
@@ -469,7 +473,7 @@ export const createSession = (
       input.instrumentIds.map((instrumentId) => ({
         sessionId: id,
         instrumentId,
-      }))
+      })),
     );
     await saveSetlist(tx, id, input);
     return id;
@@ -479,7 +483,7 @@ export const createSession = (
 // unless the session is still a draft (JAM-8)
 export const updateSession = async (
   id: string,
-  input: SessionFormInput
+  input: SessionFormInput,
 ): Promise<void> => {
   const lost = await db.transaction(async (tx) => {
     const [current] = await tx
@@ -491,7 +495,7 @@ export const updateSession = async (
     }
     if (!isEditable(current.status)) {
       throw new SessionChangeError(
-        "Finished and cancelled sessions can't be edited"
+        "Finished and cancelled sessions can't be edited",
       );
     }
     await tx
@@ -505,7 +509,7 @@ export const updateSession = async (
       input.instrumentIds.map((instrumentId) => ({
         sessionId: id,
         instrumentId,
-      }))
+      })),
     );
     const removed = await saveSetlist(tx, id, input);
     return current.status === "DRAFT" ? [] : removed;
@@ -516,7 +520,7 @@ export const updateSession = async (
 // sessionPeople — everyone with a place in the session: performers, substitutes and listeners
 const sessionPeople = async (
   tx: Tx,
-  sessionId: string
+  sessionId: string,
 ): Promise<Recipient[]> => {
   const performers = await tx
     .select({
@@ -545,7 +549,7 @@ const sessionPeople = async (
 // CANCELLED without a setlist, everyone is signed out of it and emailed (JAM-9)
 const cancelSession = async (
   tx: Tx,
-  session: { id: string; title: string; startsAt: Date; status: string }
+  session: { id: string; title: string; startsAt: Date; status: string },
 ) => {
   if (session.status === "DRAFT") {
     // Its instruments, setlist and slots go with it (ON DELETE CASCADE).
@@ -573,7 +577,7 @@ const cancelSession = async (
 export const changeSessionState = async (
   id: string,
   action: SessionAction,
-  now: Date
+  now: Date,
 ): Promise<SessionState | null> => {
   const { next, emails } = await db.transaction(async (tx) => {
     const [session] = await tx
@@ -586,7 +590,7 @@ export const changeSessionState = async (
     const state = nextState(session.status, action);
     if (!state) {
       throw new SessionChangeError(
-        "This change isn't possible in the session's state"
+        "This change isn't possible in the session's state",
       );
     }
     if (
@@ -594,7 +598,7 @@ export const changeSessionState = async (
       !hasStarted(toClubLocal(session.startsAt), now)
     ) {
       throw new SessionChangeError(
-        "A session can be finished only after it starts"
+        "A session can be finished only after it starts",
       );
     }
     if (action === "cancel") {
@@ -645,7 +649,7 @@ const SORT_COLUMNS: Record<ManagedSessionSort, SQLWrapper[]> = {
 // upcoming first (soonest on top), then past ones (latest on top)
 const managedSessionsOrder = (
   { sort, dir }: ManagedSessionsFilters,
-  now: Date
+  now: Date,
 ) => {
   if (sort) {
     const by = dir === "asc" ? asc : desc;
@@ -662,12 +666,47 @@ const managedSessionsOrder = (
   ];
 };
 
+// managedSessions — sessions with their manager and the counts the
+// management views show; page or limit it before awaiting
+const managedSessions = (where: SQL | undefined, orderBy: SQL[]) =>
+  db
+    .select({
+      session: jamSession,
+      managerName: userTable.name,
+      managerSurname: userTable.surname,
+      songCount: songCountSql,
+      totalPlaces: totalPlacesSql,
+      filledPlaces: filledPlacesSql,
+      listenerCount: listenerCountSql,
+    })
+    .from(jamSession)
+    .leftJoin(userTable, eq(userTable.id, jamSession.managerId))
+    .where(where)
+    .orderBy(...orderBy)
+    .$dynamic();
+
+type ManagedSessionRow = Awaited<ReturnType<typeof managedSessions>>[number];
+
+const toManagedSessions = (rows: ManagedSessionRow[]): ManagedSession[] =>
+  rows.map((row) => ({
+    ...toSessionSummary(row.session),
+    manager:
+      row.managerName === null
+        ? null
+        : `${row.managerName} ${row.managerSurname ?? ""}`.trim(),
+    songCount: Number(row.songCount),
+    totalPlaces: Number(row.totalPlaces),
+    filledPlaces: Number(row.filledPlaces),
+    listenerCount: Number(row.listenerCount),
+    listenerCapacity: row.session.listenerCapacity,
+  }));
+
 // listSessionsForManagement — every session matching the filters, in the
 // chosen order (see managedSessionsOrder); filtered, sorted and paged in SQL
 export const listSessionsForManagement = async (
   filters: ManagedSessionsFilters,
   viewer: CurrentUser,
-  now: Date
+  now: Date,
 ): Promise<ManagedSessionsPage> => {
   // Second check next to the data: the page checks too, to show notFound().
   if (!canManageSessions(viewer.role)) {
@@ -684,7 +723,7 @@ export const listSessionsForManagement = async (
       : undefined,
     filters.q
       ? like(jamSession.title, sql`${`%${escapeLike(filters.q)}%`} escape '\\'`)
-      : undefined
+      : undefined,
   );
 
   const [{ total } = { total: 0 }] = await db
@@ -694,34 +733,35 @@ export const listSessionsForManagement = async (
   const pageCount = Math.max(1, Math.ceil(total / MANAGED_SESSIONS_PAGE_SIZE));
   const page = Math.min(filters.page, pageCount);
 
-  const rows = await db
-    .select({
-      session: jamSession,
-      managerName: userTable.name,
-      managerSurname: userTable.surname,
-      songCount: songCountSql,
-      totalPlaces: totalPlacesSql,
-      filledPlaces: filledPlacesSql,
-      listenerCount: listenerCountSql,
-    })
-    .from(jamSession)
-    .leftJoin(userTable, eq(userTable.id, jamSession.managerId))
-    .where(where)
-    .orderBy(...managedSessionsOrder(filters, now))
+  const sessions = await managedSessions(
+    where,
+    managedSessionsOrder(filters, now),
+  )
     .limit(MANAGED_SESSIONS_PAGE_SIZE)
-    .offset((page - 1) * MANAGED_SESSIONS_PAGE_SIZE);
-
-  const sessions = rows.map((row): ManagedSession => ({
-    ...toSessionSummary(row.session),
-    manager:
-      row.managerName === null
-        ? null
-        : `${row.managerName} ${row.managerSurname ?? ""}`.trim(),
-    songCount: Number(row.songCount),
-    totalPlaces: Number(row.totalPlaces),
-    filledPlaces: Number(row.filledPlaces),
-    listenerCount: Number(row.listenerCount),
-    listenerCapacity: row.session.listenerCapacity,
-  }));
+    .offset((page - 1) * MANAGED_SESSIONS_PAGE_SIZE)
+    .then(toManagedSessions);
   return { sessions, total, page, pageCount };
+};
+
+// listMySessions — upcoming sessions for the My sessions page, soonest first:
+// a manager sees the ones they manage, an admin every session (cancelled
+// ones drop out, as on My jams)
+export const listMySessions = async (
+  viewer: CurrentUser,
+  now: Date,
+): Promise<ManagedSession[]> => {
+  if (!canManageSessions(viewer.role)) {
+    throw new Error("Only managers and admins have sessions of their own");
+  }
+  const rows = await managedSessions(
+    and(
+      gte(jamSession.startsAt, now),
+      ne(jamSession.status, "CANCELLED"),
+      canSeeAllSessions(viewer.role)
+        ? undefined
+        : eq(jamSession.managerId, viewer.id),
+    ),
+    [asc(jamSession.startsAt)],
+  );
+  return toManagedSessions(rows);
 };

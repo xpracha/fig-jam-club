@@ -5,6 +5,7 @@ import type { Role } from "./types";
 
 const SONGS: NavItem = { href: "/songs", label: "Songs" };
 const MY_JAMS: NavItem = { href: "/my-jams", label: "My jams" };
+const MY_SESSIONS: NavItem = { href: "/my-sessions", label: "My sessions" };
 const ADMIN: NavItem = { href: "/admin", label: "Admin" };
 
 /**
@@ -14,8 +15,8 @@ const ADMIN: NavItem = { href: "/admin", label: "Admin" };
 const APP_NAV: Record<Role, NavItem[]> = {
   guest: [SESSIONS_NAV_ITEM, SONGS],
   member: [SESSIONS_NAV_ITEM, SONGS, MY_JAMS],
-  manager: [SESSIONS_NAV_ITEM, SONGS, MY_JAMS, ADMIN],
-  admin: [SESSIONS_NAV_ITEM, SONGS, MY_JAMS, ADMIN],
+  manager: [SESSIONS_NAV_ITEM, SONGS, MY_JAMS, MY_SESSIONS, ADMIN],
+  admin: [SESSIONS_NAV_ITEM, SONGS, MY_JAMS, MY_SESSIONS, ADMIN],
 };
 
 export const getAppNav = (role: Role): NavItem[] => APP_NAV[role];
