@@ -1,19 +1,26 @@
 "use client";
 
-// Building blocks for picking a song: a result row, the Deezer search and the
+// Building blocks for picking a song: a result row, the music catalog search and the
 // manual entry form. The setlist builder (JAM-2) and the "Suggest a song"
 // dialog (SONG-1, SONG-2) put them into their own tabs.
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useQuery } from "@tanstack/react-query";
 import { Check, Plus } from "lucide-react";
 import { useId, useState } from "react";
 import type { KeyboardEvent } from "react";
 import { Controller, useForm } from "react-hook-form";
+import { useDebounce } from "use-debounce";
 
 import { SongCover } from "@/components/song-cover";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Field, FieldError, FieldLabel } from "@/components/ui/field";
+import {
+  Field,
+  FieldDescription,
+  FieldError,
+  FieldLabel,
+} from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -23,8 +30,9 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
-import { searchDeezer } from "../deezer";
-import type { DeezerTrack } from "../deezer";
+import { catalogProvider } from "../catalog/provider";
+import { catalogSearchQuery } from "../catalog/search-query";
+import type { CatalogTrack } from "../catalog/types";
 import { manualSongSchema } from "../schemas";
 import type { ManualSongInput } from "../schemas";
 
@@ -86,30 +94,41 @@ export const SongPickRow = ({
   </li>
 );
 
-interface DeezerSearchProps {
-  isPicked: (track: DeezerTrack) => boolean;
-  onPick: (track: DeezerTrack) => void;
+interface CatalogSearchProps {
+  isPicked: (track: CatalogTrack) => boolean;
+  onPick: (track: CatalogTrack) => void;
   actionLabel: string;
   pickedLabel: string;
   disabled?: boolean;
 }
 
-/** Search field + Deezer results as pick rows (SONG-1, JAM-2). */
-export const DeezerSearch = ({
+/** How long typing must pause before the catalog is searched. */
+const SEARCH_DELAY_MS = 300;
+
+/** Search field + music catalog results as pick rows (SONG-1, JAM-2). */
+export const CatalogSearch = ({
   isPicked,
   onPick,
   actionLabel,
   pickedLabel,
   disabled = false,
-}: DeezerSearchProps) => {
+}: CatalogSearchProps) => {
   const id = useId();
   const [query, setQuery] = useState("");
-  const results = searchDeezer(query);
+  const typed = query.trim();
+  const [searched] = useDebounce(typed, SEARCH_DELAY_MS);
+  const {
+    data: results = [],
+    isError,
+    isFetching,
+  } = useQuery(catalogSearchQuery(searched));
+  // Still typing, or the results for the last text aren't here yet.
+  const searching = typed !== "" && (typed !== searched || isFetching);
 
   return (
     <>
       <Field>
-        <FieldLabel htmlFor={id}>Search Deezer</FieldLabel>
+        <FieldLabel htmlFor={id}>Search {catalogProvider.name}</FieldLabel>
         <Input
           id={id}
           type="search"
@@ -123,16 +142,22 @@ export const DeezerSearch = ({
             }
           }}
         />
+        {/* Credits the source of the song data. */}
+        <FieldDescription>
+          Search powered by {catalogProvider.name}
+        </FieldDescription>
       </Field>
-      {query.trim() && results.length === 0 ? (
-        <p className="text-muted-foreground text-xs">
-          Nothing found for “{query.trim()}”.
-        </p>
-      ) : (
+      <p
+        aria-live="polite"
+        className="text-muted-foreground text-xs empty:hidden"
+      >
+        {searchStatus({ typed, searched, searching, isError, results })}
+      </p>
+      {typed === "" ? null : (
         <ul className="flex flex-col" aria-label="Search results">
           {results.map((track, index) => (
             <SongPickRow
-              key={track.deezerId}
+              key={track.externalId}
               title={track.title}
               artist={track.artist}
               detail={[track.artist, track.album]
@@ -151,6 +176,35 @@ export const DeezerSearch = ({
       )}
     </>
   );
+};
+
+// searchStatus — the line under the search field: searching, failed or nothing found
+const searchStatus = ({
+  typed,
+  searched,
+  searching,
+  isError,
+  results,
+}: {
+  typed: string;
+  searched: string;
+  searching: boolean;
+  isError: boolean;
+  results: CatalogTrack[];
+}) => {
+  if (typed === "") {
+    return null;
+  }
+  if (searching) {
+    return "Searching…";
+  }
+  if (isError) {
+    return `${catalogProvider.name} can’t be searched right now. Add the song manually instead.`;
+  }
+  if (results.length === 0) {
+    return `Nothing found for “${searched}”.`;
+  }
+  return null;
 };
 
 const NO_GENRES: string[] = [];

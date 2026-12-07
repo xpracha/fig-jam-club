@@ -4,6 +4,7 @@ import {
   canManageSessions,
   canManageSongs,
   canSeeDrafts,
+  canSignUp,
   canVote,
 } from "./permissions";
 
@@ -16,6 +17,7 @@ describe("permissions", () => {
     ["admin", true, true],
   ] as const)("%s → vote %s, manage %s", (role, vote, manage) => {
     expect(canVote(role)).toBe(vote);
+    expect(canSignUp(role)).toBe(vote);
     expect(canManageSessions(role)).toBe(manage);
     expect(canSeeDrafts(role)).toBe(manage);
     expect(canManageSongs(role)).toBe(manage);

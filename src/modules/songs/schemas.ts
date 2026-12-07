@@ -89,13 +89,21 @@ export const manualSongSchema = z.object({
 
 export type ManualSongInput = z.infer<typeof manualSongSchema>;
 
-/** A new suggestion: a Deezer track by id (the server looks it up) or a manual song. */
+/**
+ * A new suggestion: a music catalog track by its id there (the server looks it
+ * up, NFR-2) or a manual song.
+ */
 export const suggestSongSchema = z.discriminatedUnion("source", [
   z.object({
-    source: z.literal("deezer"),
-    deezerId: z.number().int().positive(),
+    source: z.literal("catalog"),
+    externalId: z.string().trim().min(1).max(100),
   }),
   manualSongSchema.extend({ source: z.literal("manual") }),
 ]);
 
 export type SuggestSongInput = z.infer<typeof suggestSongSchema>;
+
+/** GET /api/songs/search?q=…: the text to search the music catalog for. */
+export const catalogSearchSchema = z.object({
+  q: z.string().trim().max(MAX_QUERY_LENGTH),
+});

@@ -3,15 +3,15 @@ import { SuggestSongDialog } from "./suggest-song-dialog";
 interface AgendaHeaderProps {
   /** The viewer may suggest songs (members and up). */
   canSuggest: boolean;
-  /** Deezer ids already in the catalogue (SONG-3). */
-  deezerIds: number[];
+  /** Ids of the music catalog tracks already in the catalogue (SONG-3). */
+  catalogTrackIds: string[];
   genres: string[];
 }
 
 // AgendaHeader — page title, intro and the "Suggest a song" action
 export const AgendaHeader = ({
   canSuggest,
-  deezerIds,
+  catalogTrackIds,
   genres,
 }: AgendaHeaderProps) => (
   <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
@@ -23,7 +23,7 @@ export const AgendaHeader = ({
       </p>
     </div>
     {canSuggest ? (
-      <SuggestSongDialog deezerIds={deezerIds} genres={genres} />
+      <SuggestSongDialog catalogTrackIds={catalogTrackIds} genres={genres} />
     ) : null}
   </div>
 );

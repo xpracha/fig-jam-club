@@ -12,7 +12,8 @@ import {
   user as userTable,
 } from "@/server/db/schema";
 
-import { getDeezerTrack } from "./deezer";
+import { catalogProvider } from "./catalog/provider";
+import { musicCatalog } from "./catalog/server";
 import {
   filterSongs,
   findDuplicate,
@@ -111,11 +112,16 @@ export const removeSong = async (songId: string): Promise<void> => {
   await db.delete(song).where(eq(song.id, songId));
 };
 
-// getCatalogueDeezerIds — Deezer tracks already in the catalogue, marked in
-// the "Suggest a song" search instead of offered (SONG-3)
-export const getCatalogueDeezerIds = async (): Promise<number[]> => {
-  const rows = await db.select({ deezerId: song.deezerId }).from(song);
-  return rows.flatMap(({ deezerId }) => (deezerId === null ? [] : [deezerId]));
+// getCatalogueTrackIds — ids of the music catalog tracks already in the
+// club's catalogue, marked in the "Suggest a song" search instead of offered (SONG-3)
+export const getCatalogueTrackIds = async (): Promise<string[]> => {
+  const rows = await db
+    .select({ externalId: song.externalId })
+    .from(song)
+    .where(eq(song.externalSource, catalogProvider.source));
+  return rows.flatMap(({ externalId }) =>
+    externalId === null ? [] : [externalId]
+  );
 };
 
 // getSongGenres — every genre in the catalogue, for picking one (SONG-2, JAM-2)
@@ -133,8 +139,8 @@ type NewSong = Omit<
   "id" | "suggestedBy" | "suggestedAt" | "voterIds"
 >;
 
-// toNewSong — a Deezer track looked up by id (NFR-2) or a manual song (SONG-2)
-const toNewSong = (input: SuggestSongInput): NewSong | null => {
+// toNewSong — a music catalog track looked up by id (NFR-2) or a manual song (SONG-2)
+const toNewSong = async (input: SuggestSongInput): Promise<NewSong | null> => {
   if (input.source === "manual") {
     return {
       title: input.title,
@@ -142,17 +148,22 @@ const toNewSong = (input: SuggestSongInput): NewSong | null => {
       album: null,
       genre: input.genre || null,
       coverUrl: null,
-      deezerId: null,
+      externalSource: null,
+      externalId: null,
       link: input.link || null,
     };
   }
-  const track = getDeezerTrack(input.deezerId);
-  return track ? { ...track, link: null } : null;
+  const track = await musicCatalog.getTrack(input.externalId);
+  return track
+    ? { ...track, externalSource: catalogProvider.source, link: null }
+    : null;
 };
 
 export type AddSuggestionResult =
   | { ok: true; song: AgendaSong }
   | { ok: false; reason: "notFound" }
+  /** The music catalog couldn't be asked about the track; try again later. */
+  | { ok: false; reason: "unavailable" }
   | { ok: false; reason: "duplicate"; existing: AgendaSong; tab: AgendaTab };
 
 // addSuggestion — adds the user's suggestion with their own upvote, unless the
@@ -161,13 +172,19 @@ export const addSuggestion = async (
   input: SuggestSongInput,
   user: CurrentUser
 ): Promise<AddSuggestionResult> => {
-  const newSong = toNewSong(input);
+  const newSong = await toNewSong(input).catch((error: unknown) => {
+    console.error("Music catalog lookup failed", error);
+    return "unavailable" as const;
+  });
+  if (newSong === "unavailable") {
+    return { ok: false, reason: "unavailable" };
+  }
   if (!newSong) {
     return { ok: false, reason: "notFound" };
   }
 
   // Matching ignores case and accents, which SQLite can't do, so it runs on the
-  // loaded catalogue; the unique deezer_id still guards against a race.
+  // loaded catalogue; the unique external source and id still guard against a race.
   const catalogue = await getCatalogue();
   const existing = findDuplicate(catalogue, newSong);
   if (existing) {

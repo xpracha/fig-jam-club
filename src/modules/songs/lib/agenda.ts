@@ -95,7 +95,7 @@ const toSuggestion = (
 
   return {
     ...toBase(song),
-    fromDeezer: song.deezerId !== null,
+    fromCatalog: song.externalId !== null,
     link: song.link,
     suggestedBy: song.suggestedBy,
     suggestedAt: song.suggestedAt,
@@ -168,7 +168,8 @@ export const filterSongs = <T extends SongBase>(
 
 /** What tells two songs apart when looking for a duplicate. */
 export interface SongIdentity {
-  deezerId: number | null;
+  externalSource: string | null;
+  externalId: string | null;
   title: string;
   artist: string;
 }
@@ -178,14 +179,17 @@ const identityKey = ({ title, artist }: SongIdentity) =>
 ${normalize(artist.trim())}`;
 
 // findDuplicate — the catalogue song a new suggestion would repeat (SONG-3):
-// the same Deezer track, or the same title and artist ignoring case and accents
+// the same track of the same music catalog, or the same title and artist
+// ignoring case and accents
 export const findDuplicate = <T extends SongIdentity>(
   songs: T[],
   candidate: SongIdentity
 ): T | undefined =>
   songs.find(
     (song) =>
-      (candidate.deezerId !== null && song.deezerId === candidate.deezerId) ||
+      (candidate.externalId !== null &&
+        song.externalSource === candidate.externalSource &&
+        song.externalId === candidate.externalId) ||
       identityKey(song) === identityKey(candidate)
   );
 

@@ -18,5 +18,7 @@ export default defineConfig({
     command: "npm run dev",
     url: baseURL,
     reuseExistingServer: !process.env.CI,
+    // End-to-end tests don't depend on Deezer: search the fake music catalog.
+    env: { MUSIC_CATALOG: "fake" },
   },
 });
