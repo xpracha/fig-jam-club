@@ -21,6 +21,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
+import { SLOT_CAPACITY_MAX } from "../../schemas";
 import type { SetlistSlotInput } from "../../schemas";
 import type { InstrumentCategory } from "../../types";
 
@@ -107,7 +108,7 @@ export const AddSlotDialog = ({
               label="Capacity"
               defaultValue={1}
               min={1}
-              max={50}
+              max={SLOT_CAPACITY_MAX}
               onValueChange={setCapacity}
             />
           </div>

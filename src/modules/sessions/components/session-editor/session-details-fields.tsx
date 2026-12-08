@@ -100,36 +100,6 @@ export const SessionDetailsFields = () => {
           />
 
           <Controller
-            name="listenerCapacity"
-            control={control}
-            render={({ field, fieldState }) => (
-              <Field data-invalid={fieldState.invalid}>
-                <FieldLabel htmlFor="listenerCapacity">
-                  Listener capacity
-                </FieldLabel>
-                <Input
-                  {...field}
-                  id="listenerCapacity"
-                  type="number"
-                  inputMode="numeric"
-                  min={0}
-                  aria-invalid={fieldState.invalid}
-                  value={Number.isNaN(field.value) ? "" : field.value}
-                  onChange={(e) =>
-                    field.onChange(e.currentTarget.valueAsNumber)
-                  }
-                />
-                <FieldDescription>
-                  People who come just to listen. Room A217 holds max. 40.
-                </FieldDescription>
-                {fieldState.invalid && (
-                  <FieldError errors={[fieldState.error]} />
-                )}
-              </Field>
-            )}
-          />
-
-          <Controller
             name="description"
             control={control}
             render={({ field, fieldState }) => (

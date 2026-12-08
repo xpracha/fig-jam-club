@@ -59,6 +59,8 @@ export interface AgendaSong extends Song {
 export interface SetlistEntrySlot {
   categoryId: string;
   capacity: number;
+  /** Players signed up as saved, the waitlist included; none when missing. */
+  signedUp?: number;
 }
 
 /** One song on the setlist being edited. */
@@ -80,6 +82,8 @@ export interface EditableSession {
   startsAt: string;
   venue: string;
   listenerCapacity: number;
+  /** People registered to listen, the waitlist included (LIST-2, LIST-4). */
+  listenerCount: number;
   setlist: SetlistEntry[];
 }
 

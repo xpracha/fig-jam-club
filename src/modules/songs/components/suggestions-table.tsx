@@ -1,16 +1,9 @@
-import { cn } from "cn";
+import { TableEmpty } from "@/components/data-table/table-states";
+import { TableCell, TableRow } from "@/components/ui/table";
 
 import { formatPersonName, formatSuggestedAt } from "../format";
 import type { SongSuggestion, SuggestionParams } from "../types";
-import {
-  cellClass,
-  songCellClass,
-  RowNumber,
-  SongInfo,
-  SongTable,
-  SongTableEmpty,
-  sortLink,
-} from "./song-table";
+import { RowNumber, SongInfo, SongTable, sortLink } from "./song-table";
 import type { SongTableColumn } from "./song-table";
 import { SongVoteButton } from "./song-vote-button";
 import { DeleteSuggestionButton, SuggestionMenu } from "./suggestion-actions";
@@ -26,13 +19,13 @@ const columns = (params: SuggestionParams): SongTableColumn[] => [
   },
   {
     label: "Genre",
-    className: "hidden lg:table-cell",
+    hide: "lg",
     sorts: [sortLink(params, "genre", "Genre")],
   },
   {
     // Sorts by when, not by whom: the cell reads "Lucie P. · Oct 20".
     label: "Suggested",
-    className: "hidden lg:table-cell",
+    hide: "lg",
     sorts: [sortLink(params, "suggested", "Suggested")],
   },
   { label: "Votes", sorts: [sortLink(params, "votes", "Votes")] },
@@ -104,29 +97,31 @@ export const SuggestionsTable = ({
 }: SuggestionsTableProps) => {
   const tableColumns = columns(params);
   return (
-    <SongTable caption="Song suggestions" columns={tableColumns}>
+    <SongTable
+      caption="Song suggestions"
+      columns={tableColumns}
+      params={params}
+    >
       {rows.length === 0 ? (
-        <SongTableEmpty colSpan={tableColumns.length}>
+        <TableEmpty colSpan={tableColumns.length}>
           {filtered
             ? "No suggestions match your search."
             : "No suggestions yet. Suggest the first song!"}
-        </SongTableEmpty>
+        </TableEmpty>
       ) : null}
       {rows.map((song) => (
-        <tr key={song.id}>
+        <TableRow key={song.id}>
           <RowNumber value={song.rank} />
-          <td className={songCellClass}>
+          <TableCell className="whitespace-normal max-md:w-full max-md:max-w-0">
             <SongInfo song={song} details={<SuggestionDetails song={song} />} />
-          </td>
-          <td className={cn(cellClass, "hidden lg:table-cell")}>
+          </TableCell>
+          <TableCell className="hidden lg:table-cell">
             {song.genre ?? "—"}
-          </td>
-          <td
-            className={cn(cellClass, "hidden whitespace-nowrap lg:table-cell")}
-          >
+          </TableCell>
+          <TableCell className="hidden whitespace-nowrap lg:table-cell">
             <SuggestedBy song={song} now={now} />
-          </td>
-          <td className={cellClass}>
+          </TableCell>
+          <TableCell>
             <SongVoteButton
               songId={song.id}
               title={song.title}
@@ -134,8 +129,8 @@ export const SuggestionsTable = ({
               voted={song.voted}
               disabled={!canVote}
             />
-          </td>
-          <td className={cn(cellClass, "w-px")}>
+          </TableCell>
+          <TableCell className="w-px">
             <div className="flex flex-col items-end gap-1 md:flex-row md:items-center md:justify-end">
               {song.own && canVote ? (
                 <DeleteSuggestionButton
@@ -152,8 +147,8 @@ export const SuggestionsTable = ({
                 />
               ) : null}
             </div>
-          </td>
-        </tr>
+          </TableCell>
+        </TableRow>
       ))}
     </SongTable>
   );

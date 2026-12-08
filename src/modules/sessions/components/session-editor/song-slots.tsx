@@ -6,6 +6,7 @@ import { useFormContext, useFormState, useWatch } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import { NumberStepper } from "@/components/ui/number-stepper";
 
+import { SLOT_CAPACITY_MAX } from "../../schemas";
 import type { SessionFormInput, SetlistSlotInput } from "../../schemas";
 import type { InstrumentCategory } from "../../types";
 import { AddSlotDialog } from "./add-slot-dialog";
@@ -75,9 +76,9 @@ export const SongSlots = ({
                 ) : (
                   <NumberStepper
                     label={`${label} capacity in ${songTitle}`}
-                    defaultValue={slot.capacity}
+                    value={slot.capacity}
                     min={1}
-                    max={50}
+                    max={SLOT_CAPACITY_MAX}
                     onValueChange={(capacity) =>
                       change(
                         slots.map((s) =>

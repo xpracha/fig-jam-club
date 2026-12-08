@@ -24,10 +24,8 @@ export const useUrlParams = () => {
     latest.current = searchParams;
   });
 
-  /** Returns false when the URL would not change, so nothing is navigated. */
-  const setParams = (updates: UrlParamUpdates) => {
-    const current = latest.current.toString();
-    const next = new URLSearchParams(current);
+  const withUpdates = (params: URLSearchParams, updates: UrlParamUpdates) => {
+    const next = new URLSearchParams(params.toString());
     for (const [key, value] of Object.entries(updates)) {
       if (value) {
         next.set(key, value);
@@ -36,13 +34,22 @@ export const useUrlParams = () => {
       }
     }
     const query = next.toString();
-    if (query === current) {
+    return (query === "" ? pathname : `${pathname}?${query}`) as Route;
+  };
+
+  /** Link to the current page with these params changed, e.g. a sort header. */
+  const hrefFor = (updates: UrlParamUpdates) =>
+    withUpdates(searchParams, updates);
+
+  /** Returns false when the URL would not change, so nothing is navigated. */
+  const setParams = (updates: UrlParamUpdates) => {
+    const href = withUpdates(latest.current, updates);
+    if (href === withUpdates(latest.current, {})) {
       return false;
     }
-    const href = (query === "" ? pathname : `${pathname}?${query}`) as Route;
     startTransition(() => router.replace(href, { scroll: false }));
     return true;
   };
 
-  return { searchParams, setParams };
+  return { searchParams, hrefFor, setParams };
 };

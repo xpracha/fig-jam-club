@@ -1,22 +1,16 @@
-import { cn } from "cn";
 import { ArrowRightIcon } from "lucide-react";
 import Link from "next/link";
 
+import { TableEmpty } from "@/components/data-table/table-states";
 import { Badge } from "@/components/ui/badge";
+import { TableCell, TableRow } from "@/components/ui/table";
 import { sessionHref } from "@/modules/sessions/routes";
 
 import { formatPlayedDate } from "../format";
 import { songsHref } from "../routes";
 import { parseAgendaParams } from "../schemas";
 import type { PlayedParams, PlayedSong } from "../types";
-import {
-  cellClass,
-  songCellClass,
-  SongInfo,
-  SongTable,
-  SongTableEmpty,
-  sortLink,
-} from "./song-table";
+import { SongInfo, SongTable, sortLink } from "./song-table";
 import type { SongTableColumn } from "./song-table";
 import { SuggestAgainButton } from "./suggest-again-button";
 
@@ -30,16 +24,16 @@ const columns = (params: PlayedParams): SongTableColumn[] => [
   },
   {
     label: "Genre",
-    className: "hidden lg:table-cell",
+    hide: "lg",
     sorts: [sortLink(params, "genre", "Genre")],
   },
-  { label: "Played at", className: "hidden md:table-cell" },
+  { label: "Played at", hide: "md" },
   {
     label: "Date",
-    className: "hidden md:table-cell",
+    hide: "md",
     sorts: [sortLink(params, "date", "Date")],
   },
-  { label: "Times played", srOnly: true, className: "hidden md:table-cell" },
+  { label: "Times played", srOnly: true, hide: "md" },
   { label: "Actions", srOnly: true },
 ];
 
@@ -109,19 +103,19 @@ export const PlayedTable = ({
 }: PlayedTableProps) => {
   const tableColumns = columns(params);
   return (
-    <SongTable caption="Played songs" columns={tableColumns}>
+    <SongTable caption="Played songs" columns={tableColumns} params={params}>
       {rows.length === 0 ? (
-        <SongTableEmpty colSpan={tableColumns.length}>
+        <TableEmpty colSpan={tableColumns.length}>
           {filtered
             ? "No played songs match your search."
             : "Nothing played yet. Songs move here once their session has taken place."}
-        </SongTableEmpty>
+        </TableEmpty>
       ) : null}
       {rows.map((song) => (
-        <tr key={song.id}>
+        <TableRow key={song.id}>
           {/* A table cell, not a control; its text sits deeper inside SongInfo. */}
           {/* oxlint-disable-next-line jsx-a11y/control-has-associated-label */}
-          <td className={songCellClass}>
+          <TableCell className="whitespace-normal max-md:w-full max-md:max-w-0">
             <SongInfo song={song}>
               <span className="mt-1 flex flex-wrap gap-x-2 text-sm md:hidden">
                 <SessionLink song={song} />
@@ -131,32 +125,25 @@ export const PlayedTable = ({
                 <TimesPlayed count={song.timesPlayed} />
               </span>
             </SongInfo>
-          </td>
-          <td className={cn(cellClass, "hidden lg:table-cell")}>
+          </TableCell>
+          <TableCell className="hidden lg:table-cell">
             {song.genre ?? "—"}
-          </td>
-          <td className={cn(cellClass, "hidden md:table-cell")}>
+          </TableCell>
+          <TableCell className="hidden whitespace-normal md:table-cell">
             <SessionLink song={song} />
-          </td>
-          <td
-            className={cn(cellClass, "hidden whitespace-nowrap md:table-cell")}
-          >
+          </TableCell>
+          <TableCell className="hidden whitespace-nowrap md:table-cell">
             <time dateTime={song.lastPlayed.startsAt}>
               {formatPlayedDate(song.lastPlayed.startsAt)}
             </time>
-          </td>
-          <td
-            className={cn(
-              cellClass,
-              "hidden text-right whitespace-nowrap md:table-cell"
-            )}
-          >
+          </TableCell>
+          <TableCell className="hidden text-right whitespace-nowrap md:table-cell">
             <TimesPlayed count={song.timesPlayed} />
-          </td>
-          <td className={cn(cellClass, "w-px text-right")}>
+          </TableCell>
+          <TableCell className="w-px text-right">
             <PlayedAction song={song} canSuggest={canSuggest} />
-          </td>
-        </tr>
+          </TableCell>
+        </TableRow>
       ))}
     </SongTable>
   );

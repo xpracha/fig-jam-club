@@ -106,7 +106,12 @@ const ROW: EditableSessionRow = {
       {
         songKey: "C#m",
         tempo: 100,
-        slots: [slotRow("s1", "vocals"), slotRow("s2", "bass")],
+        slots: [
+          slotRow("s1", "vocals"),
+          slotRow("s2", "bass", "bass", {
+            signups: [signupRow("ana", 1), signupRow("ben", 2)],
+          }),
+        ],
       }
     ),
     setlistRow(2, {
@@ -120,7 +125,7 @@ const ROW: EditableSessionRow = {
 
 describe("toEditableSession", () => {
   it("maps a session row to the editor's model", () => {
-    expect(toEditableSession(ROW)).toEqual({
+    expect(toEditableSession(ROW, 12)).toEqual({
       id: "funk-soul-jam",
       state: "DRAFT",
       title: "Funk & Soul Jam",
@@ -129,6 +134,7 @@ describe("toEditableSession", () => {
       startsAt: "2026-12-09T19:00",
       venue: "FI MUNI, Room A217",
       listenerCapacity: 40,
+      listenerCount: 12,
       setlist: [
         {
           id: "song-superstition",
@@ -138,8 +144,8 @@ describe("toEditableSession", () => {
           songKey: "C#m",
           bpm: 100,
           slots: [
-            { categoryId: "vocals", capacity: 1 },
-            { categoryId: "bass", capacity: 1 },
+            { categoryId: "vocals", capacity: 1, signedUp: 0 },
+            { categoryId: "bass", capacity: 1, signedUp: 2 },
           ],
         },
         {
@@ -155,7 +161,7 @@ describe("toEditableSession", () => {
 
   it("shows the start in Prague summer time", () => {
     const row = { ...ROW, startsAt: new Date("2026-06-10T17:30:00Z") };
-    expect(toEditableSession(row).startsAt).toBe("2026-06-10T19:30");
+    expect(toEditableSession(row, 0).startsAt).toBe("2026-06-10T19:30");
   });
 });
 

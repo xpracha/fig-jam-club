@@ -6,6 +6,13 @@ import { deleteUserAction } from "../actions";
 import type { UserRecord } from "../types";
 import { AllUsersTable } from "./all-users-table";
 
+// The sortable headers build their links from the current URL.
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ replace: vi.fn(), push: vi.fn(), refresh: vi.fn() }),
+  usePathname: () => "/admin/users",
+  useSearchParams: () => new URLSearchParams(),
+}));
+
 vi.mock("../actions", () => ({
   deleteUserAction: vi.fn().mockResolvedValue({ ok: true }),
   setUserRoleAction: vi.fn(),
@@ -26,7 +33,15 @@ const USERS = [person("me", "Admin"), person("user-eva", "Eva")];
 
 describe("AllUsersTable (ADM-2)", () => {
   it("offers Delete for others, not for the admin's own row", () => {
-    render(<AllUsersTable users={USERS} currentUserId="me" labelledBy="x" />);
+    render(
+      <AllUsersTable
+        users={USERS}
+        currentUserId="me"
+        labelledBy="x"
+        sort={null}
+        dir="asc"
+      />
+    );
 
     expect(
       screen.getByRole("button", { name: "Delete Eva Nováková" })
@@ -38,7 +53,15 @@ describe("AllUsersTable (ADM-2)", () => {
 
   it("deletes only after the admin confirms", async () => {
     const user = userEvent.setup();
-    render(<AllUsersTable users={USERS} currentUserId="me" labelledBy="x" />);
+    render(
+      <AllUsersTable
+        users={USERS}
+        currentUserId="me"
+        labelledBy="x"
+        sort={null}
+        dir="asc"
+      />
+    );
 
     await user.click(
       screen.getByRole("button", { name: "Delete Eva Nováková" })

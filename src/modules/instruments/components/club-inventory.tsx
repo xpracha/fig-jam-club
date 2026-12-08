@@ -1,3 +1,4 @@
+import { TableEmpty } from "@/components/data-table/table-states";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Table,
@@ -29,28 +30,27 @@ export const ClubInventory = ({ items, categories }: ClubInventoryProps) => {
         </CardTitle>
       </CardHeader>
       <AddClubInstrumentForm categories={addable} />
-      {items.length === 0 ? (
-        <p className="text-muted-foreground px-5 text-sm">
-          The club owns no instruments yet.
-        </p>
-      ) : (
-        <Table aria-labelledby="club-inventory-title">
-          <TableHeader>
-            <TableRow>
-              <TableHead scope="col">Instrument</TableHead>
-              <TableHead scope="col">Quantity</TableHead>
-              <TableHead scope="col">
-                <span className="sr-only">Actions</span>
-              </TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {items.map((item) => (
-              <ClubInstrumentRow key={item.id} item={item} />
-            ))}
-          </TableBody>
-        </Table>
-      )}
+      <Table aria-labelledby="club-inventory-title">
+        <TableHeader>
+          <TableRow>
+            <TableHead scope="col">Instrument</TableHead>
+            <TableHead scope="col">Quantity</TableHead>
+            <TableHead scope="col">
+              <span className="sr-only">Actions</span>
+            </TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {items.length === 0 ? (
+            <TableEmpty colSpan={3}>
+              The club owns no instruments yet.
+            </TableEmpty>
+          ) : null}
+          {items.map((item) => (
+            <ClubInstrumentRow key={item.id} item={item} />
+          ))}
+        </TableBody>
+      </Table>
     </Card>
   );
 };

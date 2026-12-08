@@ -3,6 +3,10 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
 import { MonthCalendar } from "@/components/calendar/month-calendar";
+import {
+  TableEmpty,
+  TableSkeleton,
+} from "@/components/data-table/table-states";
 import { FilterBar } from "@/components/filters/filter-bar";
 import { FilterMenu } from "@/components/filters/filter-menu";
 import { FilterToggle } from "@/components/filters/filter-toggle";
@@ -77,16 +81,22 @@ import {
   RowNumber,
   SongInfo,
   SongTable,
-  SongTableEmpty,
   SongTableSkeleton,
 } from "@/modules/songs/components/song-table";
+import type { SongTableColumn } from "@/modules/songs/components/song-table";
+import { parseAgendaParams } from "@/modules/songs/schemas";
 import { getAppNav } from "@/modules/users/app-nav";
 import { UserMenu } from "@/modules/users/components/user-menu";
 import { UserStatusBadge } from "@/modules/users/components/user-status-badge";
 import { ACCOUNT_STATUSES } from "@/modules/users/types";
 
+import { PaginationDemo, SortableTableDemo } from "./data-table-demo";
 import { Group, Labeled, Row, Section, TypeSample } from "./layout-helpers";
-import { OverlayDemos, SelectDemo } from "./overlay-demos";
+import {
+  OverlayDemos,
+  SelectDemo,
+  SongPickerDialogDemo,
+} from "./overlay-demos";
 import { ToastDemo } from "./toast-demo";
 
 export const metadata: Metadata = { title: "Kitchen sink · FI-g Jam Club" };
@@ -142,10 +152,12 @@ const SONG = {
   coverUrl: null,
 };
 
-const SONG_COLUMNS = [
+const SONG_PARAMS = parseAgendaParams({});
+
+const SONG_COLUMNS: SongTableColumn[] = [
   { label: "#" },
   { label: "Song" },
-  { label: "Votes", className: "hidden sm:table-cell" },
+  { label: "Votes", hide: "sm" },
 ];
 
 const jakub = { id: "u1", name: "Jakub", surname: "Veselý" };
@@ -399,6 +411,13 @@ export default function KitchenSinkPage() {
               <Row label="Stepper">
                 <NumberStepper label="Capacity" defaultValue={1} min={1} />
               </Row>
+              <Row label="Stepper, typed (0–500)">
+                <NumberStepper
+                  label="Listener capacity"
+                  defaultValue={40}
+                  max={500}
+                />
+              </Row>
             </div>
           </Section>
           <Section title="Select">
@@ -426,6 +445,9 @@ export default function KitchenSinkPage() {
           </Section>
           <Section title="Overlays">
             <OverlayDemos />
+            <Row label="Song picker">
+              <SongPickerDialogDemo />
+            </Row>
           </Section>
           <Section title="Loading">
             <Row label="Skeleton">
@@ -441,16 +463,26 @@ export default function KitchenSinkPage() {
                 <SkeletonText className="w-56" />
               </p>
             </Row>
+            <Labeled label="Table skeleton">
+              <TableSkeleton
+                columns={["Title", "Date", "Status", ""]}
+                rows={3}
+              />
+            </Labeled>
             <Labeled label="Song table skeleton">
               <SongTableSkeleton />
             </Labeled>
           </Section>
           <Section title="Empty states">
             <Labeled label="Empty table">
-              <SongTable caption="Suggestions" columns={SONG_COLUMNS}>
-                <SongTableEmpty colSpan={SONG_COLUMNS.length}>
+              <SongTable
+                caption="Suggestions"
+                columns={SONG_COLUMNS}
+                params={SONG_PARAMS}
+              >
+                <TableEmpty colSpan={SONG_COLUMNS.length}>
                   No songs match your search.
-                </SongTableEmpty>
+                </TableEmpty>
               </SongTable>
             </Labeled>
             <Labeled label="Empty list">
@@ -599,20 +631,42 @@ export default function KitchenSinkPage() {
               </Table>
             </Card>
           </Section>
+          <Section title="Sortable table">
+            <p className="text-muted-foreground text-sm">
+              Click a header to sort, again to reverse. The sort is in{" "}
+              <code>?sort=&amp;dir=</code>, so it works here too.
+            </p>
+            <Suspense fallback={<TableSkeleton columns={["", "", "", ""]} />}>
+              <SortableTableDemo />
+            </Suspense>
+          </Section>
+          <Section title="Pagination">
+            <p className="text-muted-foreground text-sm">
+              Local state for lists in a dialog; list pages use{" "}
+              <code>UrlPagination</code>, which keeps the page in{" "}
+              <code>?page=</code>. <code>paginate()</code> cuts a list in memory
+              into pages.
+            </p>
+            <PaginationDemo />
+          </Section>
           <Section title="Song table">
-            <SongTable caption="Suggestions" columns={SONG_COLUMNS}>
-              <tr>
+            <SongTable
+              caption="Suggestions"
+              columns={SONG_COLUMNS}
+              params={SONG_PARAMS}
+            >
+              <TableRow>
                 <RowNumber value={1} />
-                <td className="px-2 py-3.5 md:px-3">
+                <TableCell className="whitespace-normal max-md:w-full max-md:max-w-0">
                   <SongInfo song={SONG} />
-                </td>
-                <td className="hidden px-3 sm:table-cell">
+                </TableCell>
+                <TableCell className="hidden sm:table-cell">
                   <VoteButton count={14} voted={false} />
-                </td>
-              </tr>
-              <tr>
+                </TableCell>
+              </TableRow>
+              <TableRow>
                 <RowNumber value={2} />
-                <td className="px-2 py-3.5 md:px-3">
+                <TableCell className="whitespace-normal max-md:w-full max-md:max-w-0">
                   <SongInfo
                     song={{
                       ...SONG,
@@ -622,11 +676,11 @@ export default function KitchenSinkPage() {
                       album: null,
                     }}
                   />
-                </td>
-                <td className="hidden px-3 sm:table-cell">
+                </TableCell>
+                <TableCell className="hidden sm:table-cell">
                   <VoteButton count={9} voted />
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             </SongTable>
           </Section>
         </Group>

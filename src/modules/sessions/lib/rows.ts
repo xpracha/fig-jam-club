@@ -120,15 +120,19 @@ const toSetlistEntry = ({
   ...toSong(song),
   songKey: songKey ?? undefined,
   bpm: tempo ?? undefined,
-  slots: slots.toSorted(bySlotOrder).map(({ categoryId, capacity }) => ({
-    categoryId,
-    capacity,
-  })),
+  slots: slots
+    .toSorted(bySlotOrder)
+    .map(({ categoryId, capacity, signups }) => ({
+      categoryId,
+      capacity,
+      signedUp: signups.length,
+    })),
 });
 
 // toEditableSession — jam session row to the editor's model
 export const toEditableSession = (
-  row: EditableSessionRow
+  row: EditableSessionRow,
+  listenerCount: number
 ): EditableSession => ({
   id: row.id,
   state: row.status,
@@ -138,5 +142,6 @@ export const toEditableSession = (
   startsAt: toClubLocal(row.startsAt),
   venue: row.venue,
   listenerCapacity: row.listenerCapacity,
+  listenerCount,
   setlist: row.setlist.map(toSetlistEntry),
 });
