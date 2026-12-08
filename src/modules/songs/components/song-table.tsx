@@ -4,6 +4,7 @@ import { ariaSort } from "@/components/data-table/sort";
 import { SortLink } from "@/components/data-table/sortable-head";
 import { TableSkeleton } from "@/components/data-table/table-states";
 import { SongCover } from "@/components/song-cover";
+import { Card } from "@/components/ui/card";
 import {
   Table,
   TableBody,
@@ -111,10 +112,6 @@ const HeaderCell = ({
   }
 };
 
-// The frame of the song tables; its own border replaces the header's top one.
-const FRAME =
-  "rounded-card edge border-border bg-card shadow-elevation-md overflow-hidden [&_thead_th]:border-t-0";
-
 interface SongTableProps {
   caption: string;
   columns: SongTableColumn[];
@@ -130,7 +127,7 @@ export const SongTable = ({
   params,
   children,
 }: SongTableProps) => (
-  <div className={FRAME}>
+  <Card>
     <Table>
       <TableCaption className="sr-only">{caption}</TableCaption>
       <TableHeader>
@@ -142,7 +139,7 @@ export const SongTable = ({
       </TableHeader>
       <TableBody>{children}</TableBody>
     </Table>
-  </div>
+  </Card>
 );
 
 // RowNumber — the "#" cell
@@ -181,7 +178,7 @@ export const SongInfo = ({ song, details, children }: SongInfoProps) => (
 
 // SongTableSkeleton — placeholder rows while the agenda loads
 export const SongTableSkeleton = () => (
-  <div className={FRAME}>
+  <Card>
     <TableSkeleton columns={["#", "Song", "Votes", ""]} />
-  </div>
+  </Card>
 );

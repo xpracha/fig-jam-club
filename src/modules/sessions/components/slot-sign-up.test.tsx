@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { toast } from "sonner";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -83,12 +83,17 @@ describe("SetlistSlotChip", () => {
       screen.getByRole("button", { name: "Sign up: Drums" })
     );
 
-    expect(toast.error).toHaveBeenCalledWith(
-      "The change couldn't be saved. Try again."
-    );
-    expect(
-      screen.getByRole("button", { name: "Sign up: Drums" })
-    ).toBeEnabled();
+    // The action settles inside a transition, after the click resolves.
+    await waitFor(() => {
+      expect(toast.error).toHaveBeenCalledWith(
+        "The change couldn't be saved. Try again."
+      );
+    });
+    await waitFor(() => {
+      expect(
+        screen.getByRole("button", { name: "Sign up: Drums" })
+      ).toBeEnabled();
+    });
   });
 
   it("asks before signing out, then signs out", async () => {

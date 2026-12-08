@@ -7,6 +7,13 @@ import {
 } from "@/components/data-table/table-states";
 import { UrlPagination } from "@/components/pagination/url-pagination";
 import { ButtonLink } from "@/components/ui/button-link";
+import {
+  Card,
+  CardContent,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   Table,
@@ -29,13 +36,17 @@ interface ManagedSessionsTableProps {
   labelledBy: string;
 }
 
-/** Every session for managers and admins, with links to the editor (#55). */
+/**
+ * Every session for managers and admins, with links to the editor (#55).
+ * Goes last in a Card: the table runs edge to edge, the pagination is the
+ * card's footer.
+ */
 export const ManagedSessionsTable = ({
   result,
   filters,
   labelledBy,
 }: ManagedSessionsTableProps) => (
-  <div className="flex flex-col gap-4">
+  <>
     <Table aria-labelledby={labelledBy}>
       <TableHeader>
         <TableRow>
@@ -128,17 +139,34 @@ export const ManagedSessionsTable = ({
       </TableBody>
     </Table>
 
-    <UrlPagination page={result.page} pageCount={result.pageCount} />
-  </div>
+    {result.pageCount > 1 ? (
+      <CardFooter className="justify-center">
+        <UrlPagination page={result.page} pageCount={result.pageCount} />
+      </CardFooter>
+    ) : null}
+  </>
 );
 
-/** Placeholder heading, filter bar and rows while the managed sessions load. */
+/** Placeholder heading, card, filter bar and rows while the managed sessions load. */
 export const ManagedSessionsSkeleton = () => (
   <>
-    <Skeleton className="h-10 w-48" />
-    <Skeleton className="h-9 w-full" />
-    <TableSkeleton
-      columns={["Title", "Date", "Status", "Slots", "Listeners", ""]}
-    />
+    <div className="flex flex-wrap items-center justify-between gap-4">
+      <h1 className="type-heading-xl">Sessions</h1>
+      <Skeleton className="h-10 w-36" />
+    </div>
+    <Card>
+      <CardHeader>
+        <CardTitle>
+          <h2>All sessions</h2>
+        </CardTitle>
+        <Skeleton className="h-5 w-24" />
+      </CardHeader>
+      <CardContent>
+        <Skeleton className="h-11 w-full" />
+      </CardContent>
+      <TableSkeleton
+        columns={["Title", "Date", "Status", "Slots", "Listeners", ""]}
+      />
+    </Card>
   </>
 );
