@@ -163,6 +163,8 @@ Each role includes all permissions of the role above it (Guest ⊂ Member ⊂ Se
 
 MVP screens are in [Figma – FI-g Jam Club IS – MVP Screens](https://www.figma.com/design/TmOVlAxKDyQcgFO7PTsjar/FI-g-Jam-Club-IS-%E2%80%93-MVP-Screens?node-id=0-1&p=f).
 
+Every shared component, in all its variants and states, is on [`/kitchen-sink`](http://localhost:3000/kitchen-sink) (dev server only). Check it before building a new component, so you reuse what exists.
+
 ## Entity relationship diagram
 
 ![Fig Jam Club ERD](docs/erd/erd-diagram.svg)
@@ -213,3 +215,4 @@ Decisions on points the assignment does not state explicitly.
 - A new commit pushed after approval **dismisses the approval** – the PR has to be approved again, and the last push must be approved by someone other than its author.
 - PRs into `main` are merged with **squash merge** – one PR = one commit on `main`. The PR title becomes the commit message, so write it as a clear summary, e.g. `Add song upvoting`.
 - Keep PRs small and focused; describe what changed and how it was tested (see the PR template).
+- A PR that adds a shared component (in `src/components/`, or used on 2+ pages) also adds it to `/kitchen-sink`.
