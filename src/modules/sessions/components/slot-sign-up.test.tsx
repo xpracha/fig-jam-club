@@ -208,4 +208,22 @@ describe("SongCard", () => {
       screen.getByRole("button", { name: "Join queue: Guitar" })
     ).toBeEnabled();
   });
+
+  it("shows the song's cover when it has one", () => {
+    const cover = "https://cdn.example.com/wonderwall.jpg";
+    const { container } = renderWith(
+      "allowed",
+      <SongCard
+        item={{ ...wonderwall, song: { ...wonderwall.song, coverUrl: cover } }}
+      />
+    );
+
+    expect(container.querySelector("img")).toHaveAttribute("src", cover);
+  });
+
+  it("shows the placeholder when the song has no cover", () => {
+    const { container } = renderWith("allowed", <SongCard item={wonderwall} />);
+
+    expect(container.querySelector("img")).toBeNull();
+  });
 });

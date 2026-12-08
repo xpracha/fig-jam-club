@@ -31,7 +31,11 @@ export const SongCard = ({ item }: SongCardProps) => {
               {String(item.position).padStart(2, "0")}
             </span>
 
-            <SongCover songId={item.song.id} className="size-10 rounded-md" />
+            <SongCover
+              songId={item.song.id}
+              coverUrl={item.song.coverUrl}
+              className="size-10 rounded-md"
+            />
 
             <div>
               <CardTitle>{item.song.title}</CardTitle>
