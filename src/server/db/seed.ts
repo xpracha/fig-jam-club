@@ -1144,7 +1144,7 @@ export const SEED_SESSIONS: SeedSession[] = [
       { song: "song-bitter-sweet-symphony" },
     ],
   },
-  // Drafts: visible to managers only.
+  // Drafts: visible only to their manager (Tomáš) and admins (JAM-11).
   {
     id: "movie-soundtracks",
     title: "Movie Soundtracks",
