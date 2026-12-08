@@ -16,6 +16,7 @@ import {
 } from "./schemas";
 import {
   getCurrentUser,
+  getSignedInUser,
   getUserProfile,
   isEmailTaken,
   isEmailUniqueViolation,
@@ -34,7 +35,8 @@ export const updateProfileAction = async (
   if (!parsed.success) {
     return { ok: false, error: "Invalid input" };
   }
-  const user = await getCurrentUser();
+  // A pending account edits its profile too (AUTH-3).
+  const user = await getSignedInUser();
   if (!user) {
     return { ok: false, error: "Unauthorized" };
   }

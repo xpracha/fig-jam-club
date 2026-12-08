@@ -409,11 +409,11 @@ export default function KitchenSinkPage() {
           />
         </Labeled>
         <Labeled
-          label="signed in · guest"
+          label="signed in · pending"
           className="[&>span]:mx-auto [&>span]:w-full [&>span]:max-w-6xl [&>span]:px-4 sm:[&>span]:px-6"
         >
           <SiteHeader
-            nav={<MainNavigation items={getAppNav("guest")} />}
+            nav={<MainNavigation items={getAppNav(undefined)} />}
             actions={<UserMenu user={{ name: "Ninka" }} />}
           />
         </Labeled>

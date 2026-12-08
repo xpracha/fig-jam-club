@@ -108,7 +108,7 @@ describe("SetlistSlotChip", () => {
     expect(changeSlotAction).not.toHaveBeenCalled();
   });
 
-  it.each(["signedOut", "guest", "closed"] as const)(
+  it.each(["signedOut", "closed"] as const)(
     "shows no button when access is %s",
     (access) => {
       chip(drums, access);
@@ -159,12 +159,6 @@ describe("Setlist", () => {
     expect(
       screen.getByRole("link", { name: "Sign in to sign up" })
     ).toHaveAttribute("href", "/login");
-  });
-
-  it("tells guests why they can't sign up yet", () => {
-    renderWith("guest", <Setlist setlist={setlist} />);
-
-    expect(screen.getByText(/isn't approved yet/u)).toBeInTheDocument();
   });
 
   it.each(["allowed", "closed"] as const)(

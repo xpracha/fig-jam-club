@@ -13,7 +13,6 @@ vi.mock("server-only", () => ({}));
 vi.mock("@/modules/users/server", () => ({ getCurrentUser: vi.fn() }));
 
 const MEMBER: CurrentUser = { id: "user-lucie", name: "Lucie", role: "member" };
-const GUEST: CurrentUser = { id: "user-guest", name: "Guest", role: "guest" };
 
 const loggedInAs = (user: CurrentUser | undefined) =>
   vi.mocked(getCurrentUser).mockResolvedValue(user);
@@ -74,12 +73,9 @@ describe("GET /api/songs/search", () => {
   });
 
   it("lets only members search, checked on the server (NFR-4)", async () => {
+    // Signed out, or pending: getCurrentUser gives neither a role (AUTH-3).
     loggedInAs(undefined);
     const anonymous = await search("?q=lucky");
     expect(anonymous.status).toBe(401);
-
-    loggedInAs(GUEST);
-    const guest = await search("?q=lucky");
-    expect(guest.status).toBe(403);
   });
 });
