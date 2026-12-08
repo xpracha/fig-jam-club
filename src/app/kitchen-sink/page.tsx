@@ -689,9 +689,11 @@ export default function KitchenSinkPage() {
               Click a header to sort, again to reverse. The sort is in{" "}
               <code>?sort=&amp;dir=</code>, so it works here too.
             </p>
-            <Suspense fallback={<TableSkeleton columns={["", "", "", ""]} />}>
-              <SortableTableDemo />
-            </Suspense>
+            <Card className="max-w-2xl">
+              <Suspense fallback={<TableSkeleton columns={["", "", "", ""]} />}>
+                <SortableTableDemo />
+              </Suspense>
+            </Card>
           </Section>
           <Section title="Pagination">
             <p className="text-muted-foreground text-sm">

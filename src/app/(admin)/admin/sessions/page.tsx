@@ -4,6 +4,13 @@ import { Suspense } from "react";
 
 import { PageContainer } from "@/components/page-container";
 import { ButtonLink } from "@/components/ui/button-link";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { UrlPendingProvider, UrlPendingRegion } from "@/lib/url-pending";
 import { ManagedSessionsFilterBar } from "@/modules/sessions/components/manage/managed-sessions-filters";
 import {
@@ -35,27 +42,32 @@ const AdminSessionsContent = async ({
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex flex-col gap-2">
-          <h1 id="sessions-heading" className="type-heading-xl">
-            Sessions
-          </h1>
-          <p className="text-muted-foreground text-sm">
-            {result.total} {result.total === 1 ? "session" : "sessions"}
-          </p>
-        </div>
+        <h1 className="type-heading-xl">Sessions</h1>
         <ButtonLink href={NEW_SESSION_HREF} variant="cta">
           New session
         </ButtonLink>
       </div>
       <UrlPendingProvider>
-        <ManagedSessionsFilterBar />
-        <UrlPendingRegion>
-          <ManagedSessionsTable
-            result={result}
-            filters={filters}
-            labelledBy="sessions-heading"
-          />
-        </UrlPendingRegion>
+        <Card>
+          <CardHeader>
+            <CardTitle>
+              <h2 id="all-sessions-title">All sessions</h2>
+            </CardTitle>
+            <CardDescription>
+              {result.total} {result.total === 1 ? "session" : "sessions"}
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <ManagedSessionsFilterBar />
+          </CardContent>
+          <UrlPendingRegion>
+            <ManagedSessionsTable
+              result={result}
+              filters={filters}
+              labelledBy="all-sessions-title"
+            />
+          </UrlPendingRegion>
+        </Card>
       </UrlPendingProvider>
     </>
   );

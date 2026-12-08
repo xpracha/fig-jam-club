@@ -36,6 +36,7 @@ export const UrlPendingRegion = ({
   const isPending = use(UrlPendingContext)?.isPending ?? false;
   return (
     <div
+      data-slot="url-pending-region"
       aria-busy={isPending}
       data-pending={isPending ? "" : undefined}
       className={cn(
