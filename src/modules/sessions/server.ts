@@ -23,6 +23,7 @@ import type { YearMonth } from "@/lib/calendar";
 import { catalogProvider } from "@/modules/songs/catalog/provider";
 import { findOrCreateSong, lookUpSong } from "@/modules/songs/club-songs";
 import type { NewSong } from "@/modules/songs/club-songs";
+import { isUpcoming } from "@/modules/songs/lib/agenda";
 import { toVotedSong } from "@/modules/songs/lib/rows";
 import type { SuggestSongInput } from "@/modules/songs/schemas";
 import {
@@ -543,10 +544,8 @@ export const updateSession = async (
         "Finished and cancelled sessions can't be edited"
       );
     }
-    await tx
-      .update(jamSession)
-      .set(toSessionValues(input))
-      .where(eq(jamSession.id, id));
+    const values = toSessionValues(input);
+    await tx.update(jamSession).set(values).where(eq(jamSession.id, id));
     await signOutListenersOver(
       tx,
       id,
@@ -557,7 +556,16 @@ export const updateSession = async (
     if (current.status === "DRAFT") {
       return [];
     }
-    await removeSetlistSuggestions(tx, id);
+    // A session that already started has played its songs: they may be
+    // suggested again, so saving it keeps those suggestions (SONG-7).
+    if (
+      isUpcoming(
+        { status: current.status, startsAt: values.startsAt.toISOString() },
+        new Date()
+      )
+    ) {
+      await removeSetlistSuggestions(tx, id);
+    }
     return removed;
   });
   await sendEmails(removedSongEmails(lost));
