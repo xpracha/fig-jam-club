@@ -20,6 +20,7 @@ import {
   updateSessionAction,
 } from "../../actions";
 import { MOCK_AGENDA, MOCK_EDITABLE_SESSIONS } from "../../editor-mock";
+import type { SessionFormInput } from "../../schemas";
 import type { EditableSession } from "../../types";
 import { SessionEditor } from "./session-editor";
 
@@ -221,6 +222,52 @@ describe("SessionEditor", () => {
     );
     const options = await screen.findAllByRole("option");
     expect(options.map((option) => option.textContent)).not.toContain("Violin");
+  });
+
+  it("adds slots to all songs, keeping the slots a song already has", async () => {
+    const user = renderEditor();
+
+    await user.click(
+      screen.getByRole("button", { name: "Add slots to all songs" })
+    );
+    const dialog = await screen.findByRole("dialog");
+    expect(
+      within(dialog).queryByRole("checkbox", { name: "Violin" })
+    ).not.toBeInTheDocument();
+    await user.click(within(dialog).getByRole("checkbox", { name: "Keys" }));
+    await user.click(
+      within(
+        within(dialog).getByRole("group", { name: "Keys capacity" })
+      ).getByRole("button", { name: "Increase" })
+    );
+    await user.click(
+      within(dialog).getByRole("checkbox", { name: "Saxophone" })
+    );
+    await user.click(
+      within(dialog).getByRole("button", { name: "Add to all songs" })
+    );
+    await user.click(screen.getByRole("button", { name: "Save" }));
+
+    const values = vi.mocked(updateSessionAction).mock.lastCall?.[1] as
+      | SessionFormInput
+      | undefined;
+    const slotsOf = (title: string) =>
+      values?.setlist.find((item) => item.title === title)?.slots;
+    expect(slotsOf("Superstition")).toEqual([
+      { categoryId: "vocals", capacity: 1 },
+      { categoryId: "guitar", capacity: 1 },
+      { categoryId: "bass", capacity: 1 },
+      { categoryId: "drums", capacity: 1 },
+      { categoryId: "keys", capacity: 1 },
+      { categoryId: "sax", capacity: 1 },
+    ]);
+    expect(slotsOf("Ain't No Sunshine")).toEqual([
+      { categoryId: "vocals", capacity: 1 },
+      { categoryId: "guitar", capacity: 1 },
+      { categoryId: "bass", capacity: 1 },
+      { categoryId: "keys", capacity: 2 },
+      { categoryId: "sax", capacity: 1 },
+    ]);
   });
 
   it("adds, reorders and removes setlist songs", async () => {

@@ -20,10 +20,14 @@ import {
   createSessionAction,
   updateSessionAction,
 } from "../../actions";
-import { isOnSetlist as isSongOnSetlist } from "../../lib/setlist";
+import { isOnSetlist as isSongOnSetlist, withSlots } from "../../lib/setlist";
 import { MY_SESSIONS_HREF, sessionEditHref, sessionHref } from "../../routes";
 import { sessionFormSchema, toSetlistSong } from "../../schemas";
-import type { SessionFormInput, SetlistSongPick } from "../../schemas";
+import type {
+  SessionFormInput,
+  SetlistSlotInput,
+  SetlistSongPick,
+} from "../../schemas";
 import {
   availableActions,
   hasStarted,
@@ -134,6 +138,20 @@ export const SessionEditor = ({
     const title = form.getValues(`setlist.${index}.title`);
     setlist.remove(index);
     toast.info(`${title} removed from the setlist`);
+  };
+
+  // addSlotsToAll — gives every setlist song the slots it lacks (JAM-10)
+  const addSlotsToAll = (added: SetlistSlotInput[]) => {
+    const songs = form.getValues("setlist");
+    for (const [index, item] of songs.entries()) {
+      form.setValue(`setlist.${index}.slots`, withSlots(item.slots, added), {
+        shouldDirty: true,
+        shouldValidate: true,
+      });
+    }
+    toast.success(
+      `Slots added to ${songs.length} ${songs.length === 1 ? "song" : "songs"}`
+    );
   };
 
   // persist — saves the form on the server; false when it was refused
@@ -322,6 +340,7 @@ export const SessionEditor = ({
               instruments={instruments}
               onMove={(from, to) => setlist.move(from, to)}
               onRemove={removeSong}
+              onAddSlotsToAll={addSlotsToAll}
               disabled={!editable}
               error={form.formState.errors.setlist?.root?.message}
             />

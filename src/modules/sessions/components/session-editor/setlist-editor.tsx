@@ -9,8 +9,9 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { catalogProvider } from "@/modules/songs/catalog/provider";
 
-import type { SetlistItemInput } from "../../schemas";
+import type { SetlistItemInput, SetlistSlotInput } from "../../schemas";
 import type { InstrumentCategory } from "../../types";
+import { AddSlotsToAllDialog } from "./add-slots-to-all-dialog";
 import { SongSlots } from "./song-slots";
 
 interface SetlistEditorProps {
@@ -20,6 +21,7 @@ interface SetlistEditorProps {
   instruments: InstrumentCategory[];
   onMove: (from: number, to: number) => void;
   onRemove: (index: number) => void;
+  onAddSlotsToAll: (slots: SetlistSlotInput[]) => void;
   disabled?: boolean;
   error?: string;
 }
@@ -40,6 +42,7 @@ export const SetlistEditor = ({
   instruments,
   onMove,
   onRemove,
+  onAddSlotsToAll,
   disabled = false,
   error,
 }: SetlistEditorProps) => {
@@ -54,10 +57,17 @@ export const SetlistEditor = ({
           <h2 className="type-heading-md">
             Setlist · {count} {count === 1 ? "song" : "songs"}
           </h2>
-          <p className="text-muted-foreground text-xs">
-            Drag or use the arrows to reorder
-          </p>
+          {disabled ? null : (
+            <AddSlotsToAllDialog
+              instruments={instruments.filter((i) => i.active)}
+              onAdd={onAddSlotsToAll}
+              disabled={count === 0}
+            />
+          )}
         </div>
+        <p className="text-muted-foreground text-xs">
+          Drag or use the arrows to reorder
+        </p>
       </CardHeader>
       <CardContent>
         <div className="flex flex-col gap-2">
