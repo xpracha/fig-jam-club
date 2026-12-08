@@ -120,8 +120,8 @@ export const updateUserProfile = async (
   });
 };
 
-/** Number of accounts, of any status, with each instrument on their profile. */
-export const countPlayersByInstrument = async (): Promise<
+/** Number of accounts, of any status, with each category on their profile. */
+export const countPlayersByCategory = async (): Promise<
   Map<string, number>
 > => {
   const rows = await db
@@ -131,12 +131,12 @@ export const countPlayersByInstrument = async (): Promise<
   return new Map(rows.map((row) => [row.categoryId, row.players]));
 };
 
-export const removeInstrumentFromProfiles = async (
-  instrumentId: string
+export const removeCategoryFromProfiles = async (
+  categoryId: string
 ): Promise<void> => {
   await db
     .delete(memberInstrument)
-    .where(eq(memberInstrument.categoryId, instrumentId));
+    .where(eq(memberInstrument.categoryId, categoryId));
 };
 
 /**

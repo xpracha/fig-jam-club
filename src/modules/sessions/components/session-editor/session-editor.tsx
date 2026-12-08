@@ -38,7 +38,7 @@ import type { SessionAction } from "../../state";
 import type {
   AgendaSong,
   EditableSession,
-  Instrument,
+  InstrumentCategory,
   SessionState,
   Song,
 } from "../../types";
@@ -52,7 +52,7 @@ import { SetlistEditor } from "./setlist-editor";
 interface SessionEditorProps {
   session: EditableSession;
   /** All club instruments; removed ones show only if the session offers them. */
-  instruments: Instrument[];
+  instruments: InstrumentCategory[];
   agenda: AgendaSong[];
   /** Genres to choose from for a manually added song. */
   genres?: string[];

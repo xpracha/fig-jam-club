@@ -21,7 +21,7 @@ export const instrumentCategory = sqliteTable(
     active: integer("active", { mode: "boolean" }).notNull().default(true),
   },
   // Names are unique ignoring case. SQLite's lower() only folds ASCII, so the
-  // app also compares names itself (see isInstrumentNameTaken).
+  // app also compares names itself (see isCategoryNameTaken).
   (table) => [
     uniqueIndex("instrument_category_name_unique").on(
       sql`lower(${table.name})`

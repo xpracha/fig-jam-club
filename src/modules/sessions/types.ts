@@ -35,7 +35,7 @@ export interface PastSession extends SessionSummary {
   setlist: SetlistSong[];
 }
 
-export type { Instrument } from "@/modules/instruments/types";
+export type { InstrumentCategory } from "@/modules/instruments/types";
 
 /** A song that can be put on a setlist. */
 export interface Song {

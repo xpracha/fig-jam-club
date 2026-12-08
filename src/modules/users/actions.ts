@@ -6,7 +6,7 @@
 import { revalidatePath } from "next/cache";
 
 import type { ActionResult } from "@/lib/action-result";
-import { listInstruments } from "@/modules/instruments/server";
+import { listCategories } from "@/modules/instruments/server";
 
 import { canManageUsers } from "./permissions";
 import {
@@ -38,7 +38,7 @@ export const updateProfileAction = async (
   if (!user) {
     return { ok: false, error: "Unauthorized" };
   }
-  const instruments = await listInstruments();
+  const instruments = await listCategories();
   const known = new Map(instruments.map((i) => [i.id, i.active]));
   if (!parsed.data.instrumentIds.every((id) => known.has(id))) {
     return { ok: false, error: "Pick instruments from the list" };

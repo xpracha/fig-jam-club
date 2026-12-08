@@ -10,12 +10,12 @@ import { SEED_USERS, SEED_VIEWER_ID } from "@/server/db/seed";
 import { resetTestDb } from "@/server/db/test-db";
 
 import {
-  countPlayersByInstrument,
+  countPlayersByCategory,
   getCurrentUser,
   getUserProfile,
   isEmailTaken,
   listUsers,
-  removeInstrumentFromProfiles,
+  removeCategoryFromProfiles,
   reviewUser,
   setUserRole,
   updateUserProfile,
@@ -177,20 +177,20 @@ describe("isEmailTaken", () => {
   });
 });
 
-describe("countPlayersByInstrument", () => {
+describe("countPlayersByCategory", () => {
   it("counts the profiles listing each instrument", async () => {
     const expected = new Map<string, number>();
     for (const id of SEED_USERS.flatMap((u) => u.instruments ?? [])) {
       expected.set(id, (expected.get(id) ?? 0) + 1);
     }
-    expect(await countPlayersByInstrument()).toEqual(expected);
+    expect(await countPlayersByCategory()).toEqual(expected);
   });
 });
 
-describe("removeInstrumentFromProfiles", () => {
+describe("removeCategoryFromProfiles", () => {
   it("takes the instrument off every profile and keeps the others", async () => {
-    await removeInstrumentFromProfiles("bass");
-    const counts = await countPlayersByInstrument();
+    await removeCategoryFromProfiles("bass");
+    const counts = await countPlayersByCategory();
     expect(counts.has("bass")).toBe(false);
     await expect(getUserProfile(SEED_VIEWER_ID)).resolves.toMatchObject({
       instrumentIds: ["guitar"],

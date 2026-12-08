@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 
-import { listInstruments } from "@/modules/instruments/server";
+import { listCategories } from "@/modules/instruments/server";
 import { SessionEditor } from "@/modules/sessions/components/session-editor/session-editor";
 import { SessionEditorSkeleton } from "@/modules/sessions/components/session-editor/session-editor-skeleton";
 import { getSongAgenda } from "@/modules/sessions/server";
@@ -24,7 +24,7 @@ const NewSessionContent = async () => {
   }
 
   const [instruments, agenda, genres] = await Promise.all([
-    listInstruments(),
+    listCategories(),
     getSongAgenda(),
     getSongGenres(),
   ]);

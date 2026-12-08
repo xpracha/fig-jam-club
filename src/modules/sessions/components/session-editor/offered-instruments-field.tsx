@@ -4,11 +4,11 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 
 import type { SessionFormInput } from "../../schemas";
-import type { Instrument } from "../../types";
+import type { InstrumentCategory } from "../../types";
 
 interface OfferedInstrumentsFieldProps {
   /** Active club instruments plus removed ones the session already offers. */
-  instruments: Instrument[];
+  instruments: InstrumentCategory[];
 }
 
 /** Which club instruments members can sign up with in this session. */
