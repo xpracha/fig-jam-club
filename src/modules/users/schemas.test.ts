@@ -1,6 +1,40 @@
 import { describe, expect, it } from "vitest";
 
-import { forgotPasswordSchema, resetPasswordSchema } from "./schemas";
+import {
+  forgotPasswordSchema,
+  resetPasswordSchema,
+  signUpSchema,
+} from "./schemas";
+
+const SIGN_UP = {
+  name: "Petra",
+  surname: "Nová",
+  email: "petra@example.com",
+  password: "secret-123",
+  termsAccepted: true,
+  photoConsent: false,
+};
+
+describe("signUpSchema (NFR-5)", () => {
+  it("accepts a sign-up with the terms accepted, photo consent optional", () => {
+    expect(signUpSchema.safeParse(SIGN_UP).success).toBe(true);
+    expect(
+      signUpSchema.safeParse({ ...SIGN_UP, photoConsent: true }).success
+    ).toBe(true);
+  });
+
+  it("requires the terms and the privacy notice to be accepted", () => {
+    const result = signUpSchema.safeParse({ ...SIGN_UP, termsAccepted: false });
+
+    expect(result.success).toBe(false);
+    expect(result.error?.issues).toEqual([
+      expect.objectContaining({
+        path: ["termsAccepted"],
+        message: "Accept the terms and the privacy notice to sign up",
+      }),
+    ]);
+  });
+});
 
 describe("forgotPasswordSchema (AUTH-2)", () => {
   it("needs a valid email", () => {

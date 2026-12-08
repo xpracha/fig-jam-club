@@ -110,13 +110,15 @@ const runsOn = (path: string) =>
   unstable_doesMiddlewareMatch({ config, url: `http://localhost:3000${path}` });
 
 describe("proxy matcher", () => {
-  // A signed-out visitor must reach them to log in or reset a password (AUTH-2).
+  // A signed-out visitor must reach them to log in, reset a password (AUTH-2)
+  // or read the privacy notice before signing up (NFR-5).
   it.each([
     "/login",
     "/signup",
     "/forgot-password",
     "/reset-password",
     "/reset-password?token=abc",
+    "/privacy",
   ])("leaves the auth page %s alone", (path) => {
     expect(runsOn(path)).toBe(false);
   });

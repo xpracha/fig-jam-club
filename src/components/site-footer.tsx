@@ -1,4 +1,5 @@
 import { cn } from "cn";
+import Link from "next/link";
 
 interface SiteFooterProps {
   className?: string;
@@ -12,6 +13,12 @@ export const SiteFooter = ({ className }: SiteFooterProps) => (
     )}
   >
     <p>FI-g Jam Club · Faculty of Informatics, Masaryk University</p>
-    <p>PV247 team project</p>
+    <p>
+      {/* NFR-5 */}
+      <Link href="/privacy" className="focus-ring rounded-control underline">
+        Privacy notice
+      </Link>{" "}
+      · PV247 team project
+    </p>
   </footer>
 );
