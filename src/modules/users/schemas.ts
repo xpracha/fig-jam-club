@@ -3,7 +3,7 @@ import { z } from "zod";
 
 import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from "@/lib/password";
 
-import { ASSIGNABLE_ROLES } from "./types";
+import { ROLES } from "./types";
 
 const name = z.string().trim().min(1, "Name is required").max(100);
 const surname = z.string().trim().min(1, "Surname is required").max(100);
@@ -43,13 +43,13 @@ export const reviewUserSchema = z.object({
 
 export type ReviewUserInput = z.infer<typeof reviewUserSchema>;
 
-export const assignableRoleSchema = z.enum(ASSIGNABLE_ROLES);
+export const roleSchema = z.enum(ROLES);
 
-export const roleFilterSchema = z.enum(["all", ...ASSIGNABLE_ROLES]);
+export const roleFilterSchema = z.enum(["all", ...ROLES]);
 
 export const setUserRoleSchema = z.object({
   userId: z.string().min(1),
-  role: assignableRoleSchema,
+  role: roleSchema,
 });
 
 export type SetUserRoleInput = z.infer<typeof setUserRoleSchema>;

@@ -8,13 +8,14 @@ import { listActiveCategories } from "@/modules/instruments/server";
 import { ProfileForm } from "@/modules/users/components/profile-form";
 import { UserStatusBadge } from "@/modules/users/components/user-status-badge";
 import { formatFullName, formatMonthYear } from "@/modules/users/format";
-import { getCurrentUser, getUserProfile } from "@/modules/users/server";
+import { getSignedInUser, getUserProfile } from "@/modules/users/server";
 import { ROLE_LABELS } from "@/modules/users/types";
 
 export const metadata: Metadata = { title: "Profile · FI-g Jam Club" };
 
 export default async function ProfilePage() {
-  const user = await getCurrentUser();
+  // A pending account sees its profile too (AUTH-3).
+  const user = await getSignedInUser();
   if (!user) {
     redirect("/login");
   }

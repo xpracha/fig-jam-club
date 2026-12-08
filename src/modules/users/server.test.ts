@@ -12,6 +12,7 @@ import { resetTestDb } from "@/server/db/test-db";
 import {
   countPlayersByCategory,
   getCurrentUser,
+  getSignedInUser,
   getUserProfile,
   isEmailTaken,
   listUsers,
@@ -76,9 +77,46 @@ describe("getCurrentUser", () => {
     });
   });
 
-  it("treats a pending account as a guest", async () => {
+  it("gives a pending account no role: it is not a current user (AUTH-3)", async () => {
     signedInAs({ id: "user-petra", role: "admin", accountStatus: "PENDING" });
-    await expect(getCurrentUser()).resolves.toMatchObject({ role: "guest" });
+    expect(await getCurrentUser()).toBeUndefined();
+  });
+});
+
+describe("getSignedInUser", () => {
+  it("is undefined without a session", async () => {
+    vi.mocked(auth.api.getSession).mockResolvedValue(null);
+    expect(await getSignedInUser()).toBeUndefined();
+  });
+
+  it("returns a pending account without its stored role", async () => {
+    signedInAs({ id: "user-petra", role: "admin", accountStatus: "PENDING" });
+    expect(await getSignedInUser()).toEqual({
+      id: "user-petra",
+      name: "Someone",
+      status: "PENDING",
+    });
+  });
+
+  it("returns an approved account with its role", async () => {
+    signedInAs({
+      id: "user-tomas",
+      role: "manager",
+      accountStatus: "APPROVED",
+    });
+    expect(await getSignedInUser()).toEqual({
+      id: "user-tomas",
+      name: "Someone",
+      role: "manager",
+      status: "APPROVED",
+    });
+  });
+
+  it("gives full access on the first request after approval", async () => {
+    signedInAs({ id: "user-petra", role: "member", accountStatus: "PENDING" });
+    expect(await getCurrentUser()).toBeUndefined();
+    signedInAs({ id: "user-petra", role: "member", accountStatus: "APPROVED" });
+    expect(await getCurrentUser()).toMatchObject({ role: "member" });
   });
 });
 

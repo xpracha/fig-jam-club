@@ -8,27 +8,44 @@ import { auth } from "@/server/auth";
 import { db } from "@/server/db";
 import { memberInstrument, user } from "@/server/db/schema";
 
-import { effectiveRole } from "./permissions";
 import type {
   ReviewUserInput,
   SetUserRoleInput,
   UpdateProfileInput,
 } from "./schemas";
-import type { CurrentUser, UserRecord } from "./types";
+import type { CurrentUser, SignedInUser, UserRecord } from "./types";
 
 /**
- * The signed-in user, or undefined for an anonymous visitor. Accounts that are
- * not approved get the Guest role (see effectiveRole).
+ * Anyone signed in, approved or pending, or undefined for a signed-out
+ * visitor. Only for what a pending account may use too: the header, its
+ * profile and the waiting page (AUTH-3). Permission checks use getCurrentUser.
  */
 // cache(): the header reads it in several slots, but it runs once per request.
-export const getCurrentUser = cache(
-  async (): Promise<CurrentUser | undefined> => {
+// The session is read from the database on every request (no cookie cache),
+// so an approval takes effect on the next request, without logging in again.
+export const getSignedInUser = cache(
+  async (): Promise<SignedInUser | undefined> => {
     const session = await auth.api.getSession({ headers: await headers() });
     if (!session) {
       return undefined;
     }
     const { id, name, role, accountStatus } = session.user;
-    return { id, name, role: effectiveRole(role, accountStatus) };
+    return accountStatus === "APPROVED"
+      ? { id, name, role, status: "APPROVED" }
+      : { id, name, status: "PENDING" };
+  }
+);
+
+/**
+ * The signed-in, approved user, or undefined for a signed-out visitor or a
+ * pending account, which has no role yet and so no permissions (AUTH-3).
+ */
+export const getCurrentUser = cache(
+  async (): Promise<CurrentUser | undefined> => {
+    const signedIn = await getSignedInUser();
+    return signedIn?.status === "APPROVED"
+      ? { id: signedIn.id, name: signedIn.name, role: signedIn.role }
+      : undefined;
   }
 );
 

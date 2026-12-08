@@ -11,7 +11,12 @@ import {
   setUserRoleAction,
   updateProfileAction,
 } from "./actions";
-import { getCurrentUser, getUserProfile, isEmailTaken } from "./server";
+import {
+  getCurrentUser,
+  getSignedInUser,
+  getUserProfile,
+  isEmailTaken,
+} from "./server";
 import type * as UsersServer from "./server";
 import type { CurrentUser } from "./types";
 
@@ -27,6 +32,7 @@ vi.mock("./server", async (importOriginal) => {
   return {
     ...original,
     getCurrentUser: vi.fn(),
+    getSignedInUser: vi.fn(),
     isEmailTaken: vi.fn(original.isEmailTaken),
   };
 });
@@ -34,8 +40,12 @@ vi.mock("./server", async (importOriginal) => {
 const DEMO: CurrentUser = { id: SEED_VIEWER_ID, name: "Demo", role: "admin" };
 const MEMBER: CurrentUser = { id: "user-lucie", name: "Lucie", role: "member" };
 
-const loggedInAs = (user: CurrentUser | undefined) =>
+const loggedInAs = (user: CurrentUser | undefined) => {
   vi.mocked(getCurrentUser).mockResolvedValue(user);
+  vi.mocked(getSignedInUser).mockResolvedValue(
+    user && { ...user, status: "APPROVED" }
+  );
+};
 
 beforeEach(async () => {
   await resetTestDb(db);
@@ -53,6 +63,23 @@ describe("updateProfileAction", () => {
   it("saves the signed-in user's profile", async () => {
     expect(await updateProfileAction(profile)).toEqual({ ok: true });
     expect(await getUserProfile(DEMO.id)).toMatchObject(profile);
+  });
+
+  it("lets a pending account edit its profile (AUTH-3)", async () => {
+    vi.mocked(getCurrentUser).mockResolvedValue(undefined);
+    vi.mocked(getSignedInUser).mockResolvedValue({
+      id: "user-petra",
+      name: "Petra",
+      status: "PENDING",
+    });
+
+    expect(
+      await updateProfileAction({ ...profile, email: "petra@example.com" })
+    ).toEqual({ ok: true });
+    expect(await getUserProfile("user-petra")).toMatchObject({
+      surname: "Renamed",
+      status: "PENDING",
+    });
   });
 
   it("rejects anonymous visitors", async () => {
@@ -162,7 +189,7 @@ describe("setUserRoleAction", () => {
     });
   });
 
-  it("does not assign the guest role", async () => {
+  it("does not assign a role that doesn't exist", async () => {
     expect(
       await setUserRoleAction({ userId: "user-lucie", role: "guest" })
     ).toEqual({ ok: false, error: "Invalid input" });
