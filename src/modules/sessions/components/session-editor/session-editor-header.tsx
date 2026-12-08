@@ -11,7 +11,7 @@ import type { SessionFormInput } from "../../schemas";
 import { isEditable } from "../../state";
 import type { SessionAction } from "../../state";
 import type { EditableSession, SessionState } from "../../types";
-import { SessionStateBadge } from "../session-state-badge";
+import { SessionStatusBadge } from "../session-status-badge";
 import { CancelSessionButton } from "./cancel-session-button";
 import { ACTION_BUTTONS } from "./use-session-actions";
 import type { ForwardAction } from "./use-session-actions";
@@ -64,7 +64,7 @@ export const SessionEditorHeader = ({
           <h1 id="session-editor-heading" className="type-heading-xl">
             {session.id ? "Edit session" : "New session"}
           </h1>
-          <SessionStateBadge state={state} />
+          <SessionStatusBadge status={state} variant="long" raised />
         </div>
       </div>
 

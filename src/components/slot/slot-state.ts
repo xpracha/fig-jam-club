@@ -22,7 +22,7 @@ export type SlotState = "open" | "full" | "mine" | "queued";
 
 /**
  * Derives the visual state from data, so every slot component
- * (SlotCard, SlotChip, …) agrees on what "full" or "mine" means.
+ * (SlotChip, the setlist, My jams) agrees on what "full" or "mine" means.
  */
 export const getSlotState = (input: {
   filled: number;
@@ -38,7 +38,7 @@ export const getSlotState = (input: {
   return input.filled >= input.capacity ? "full" : "open";
 };
 
-/** The main button of each slot state, shared by SlotCard and SlotChip. */
+/** The main button of each slot state, shared by SlotChip and its sign-up hook. */
 export const SLOT_ACTIONS: Record<
   SlotState,
   { label: string; variant: "cta" | "outline" | "destructive" }
@@ -85,10 +85,6 @@ export const formatSlotStatus = (input: {
   }
   return formatQueueStatus(input.queueLength, input.viewerQueuePosition);
 };
-
-/** "1/1 · full", "0/2 · open" */
-export const formatSlotCapacity = (filled: number, capacity: number): string =>
-  `${filled}/${capacity} · ${filled >= capacity ? "full" : "open"}`;
 
 /** Where the viewer is in this slot, derived from the people lists. */
 export const getViewerStatus = (

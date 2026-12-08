@@ -8,6 +8,7 @@ import { AgendaTabs } from "@/modules/songs/components/agenda-tabs";
 import { AgendaToolbar } from "@/modules/songs/components/agenda-toolbar";
 import { OnSetlistTable } from "@/modules/songs/components/on-setlist-table";
 import { PlayedTable } from "@/modules/songs/components/played-table";
+import { SuggestSongDialog } from "@/modules/songs/components/suggest-song-dialog";
 import { SuggestionsTable } from "@/modules/songs/components/suggestions-table";
 import { parseAgendaParams } from "@/modules/songs/schemas";
 import {
@@ -42,9 +43,11 @@ const SongsPage = async ({ searchParams }: PageProps<"/songs">) => {
   return (
     <PageContainer className="gap-8">
       <AgendaHeader
-        canSuggest={viewerCanVote}
-        trackStates={trackStates}
-        genres={genres}
+        action={
+          viewerCanVote ? (
+            <SuggestSongDialog trackStates={trackStates} genres={genres} />
+          ) : null
+        }
       />
       <AgendaTabs active={params.tab} counts={agenda.counts} />
 

@@ -21,7 +21,7 @@ import { formatSessionDateTime } from "../../format";
 import { sessionEditHref, sessionHref } from "../../routes";
 import type { ManagedSessionsFilters } from "../../schemas";
 import type { ManagedSessionsPage } from "../../types";
-import { SessionStateBadge } from "../session-state-badge";
+import { SessionStatusBadge } from "../session-status-badge";
 
 interface ManagedSessionsTableProps {
   result: ManagedSessionsPage;
@@ -95,7 +95,11 @@ export const ManagedSessionsTable = ({
             </TableHead>
             <TableCell>{formatSessionDateTime(session.startsAt)}</TableCell>
             <TableCell>
-              <SessionStateBadge state={session.status} />
+              <SessionStatusBadge
+                status={session.status}
+                variant="long"
+                raised
+              />
             </TableCell>
             <TableCell className="hidden whitespace-normal xl:table-cell">
               {session.manager ?? "—"}

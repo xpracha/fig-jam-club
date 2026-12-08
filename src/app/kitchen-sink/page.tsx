@@ -16,14 +16,11 @@ import { PageBreadcrumbs } from "@/components/page-breadcrumbs";
 import { PageContainer } from "@/components/page-container";
 import { PasswordInput } from "@/components/password-input";
 import { SearchBar } from "@/components/search-bar";
-import { SetlistRow } from "@/components/setlist-row";
 import { SiteFooter } from "@/components/site-footer";
 import { AuthButtons } from "@/components/site-header/auth-buttons";
 import { MainNavigation } from "@/components/site-header/main-navigation";
 import { SiteHeader } from "@/components/site-header/site-header";
-import { SlotCard } from "@/components/slot/slot-card";
 import { SlotChip } from "@/components/slot/slot-chip";
-import type { Slot, SlotPerson } from "@/components/slot/slot-state";
 import { SongCover } from "@/components/song-cover";
 import { Alert } from "@/components/ui/alert";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -82,7 +79,6 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { VoteButton } from "@/components/vote-button";
-import { SessionStateBadge } from "@/modules/sessions/components/session-state-badge";
 import { SessionStatusBadge } from "@/modules/sessions/components/session-status-badge";
 import type { SessionState } from "@/modules/sessions/types";
 import { AgendaTabs } from "@/modules/songs/components/agenda-tabs";
@@ -173,17 +169,6 @@ const jakub = { id: "u1", name: "Jakub", surname: "Veselý" };
 const tomas = { id: "u2", name: "Tomáš", surname: "Kovář" };
 const me = { id: "me", name: "Ninka", surname: "Nováková", isViewer: true };
 const eva = { id: "u3", name: "Eva", surname: "Malá" };
-const peter = { id: "u4", name: "Peter", surname: "Horváth" };
-const lucia = { id: "u5", name: "Lucia", surname: "Rybárová" };
-
-// A song's lineup: Vocals, Guitar, Bass, Keys, Drums (one place each).
-const lineup = (bass: SlotPerson, drums?: SlotPerson): Slot[] => [
-  { instrument: "Vocals", capacity: 1, players: [eva] },
-  { instrument: "Guitar", capacity: 1, players: [tomas] },
-  { instrument: "Bass", capacity: 1, players: [bass] },
-  { instrument: "Keys", capacity: 1, players: [peter] },
-  { instrument: "Drums", capacity: 1, players: drums ? [drums] : [] },
-];
 
 export default function KitchenSinkPage() {
   // Dev-only design reference: a 404 in any production build.
@@ -755,14 +740,19 @@ export default function KitchenSinkPage() {
 
         <Group title="Domain components">
           <Section title="Status badges">
-            <Row label="Session status (lists, cards)">
+            <Row label="Session status, short (lists, cards)">
               {SESSION_STATES.map((state) => (
                 <SessionStatusBadge key={state} status={state} />
               ))}
             </Row>
-            <Row label="Session state (editor)">
+            <Row label="Session status, long (session page, editor, management)">
               {SESSION_STATES.map((state) => (
-                <SessionStateBadge key={state} state={state} />
+                <SessionStatusBadge
+                  key={state}
+                  status={state}
+                  variant="long"
+                  raised
+                />
               ))}
             </Row>
             <Row label="User status">
@@ -784,77 +774,6 @@ export default function KitchenSinkPage() {
               <VoteButton count={14} voted={false} />
               <VoteButton count={14} voted />
             </Row>
-          </Section>
-          <Section title="Setlist rows">
-            <div className="flex flex-col gap-3">
-              <SetlistRow
-                position={2}
-                title="Song 2"
-                artist="Blur"
-                songKey="E"
-                bpm={130}
-                slots={lineup(jakub)}
-                href="/sessions"
-              />
-              <SetlistRow
-                position={2}
-                title="Song 2"
-                artist="Blur"
-                songKey="E"
-                bpm={130}
-                slots={lineup(me)}
-                href="/sessions"
-              />
-              <SetlistRow
-                position={7}
-                title="A really long song title that has to truncate nicely on phones"
-                artist="Some Band With A Long Name"
-                songKey="F#m"
-                bpm={92}
-                slots={lineup(jakub, lucia)}
-              />
-            </div>
-          </Section>
-          <Section title="Slot cards">
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              <Labeled label="open">
-                <SlotCard instrument="Drums" capacity={1} players={[]} />
-              </Labeled>
-              <Labeled label="full">
-                <SlotCard
-                  instrument="Drums"
-                  capacity={1}
-                  players={[jakub]}
-                  queue={[tomas]}
-                />
-              </Labeled>
-              <Labeled label="mine">
-                <SlotCard instrument="Drums" capacity={1} players={[me]} />
-              </Labeled>
-              <Labeled label="queued">
-                <SlotCard
-                  instrument="Drums"
-                  capacity={1}
-                  players={[jakub]}
-                  queue={[me, tomas]}
-                />
-              </Labeled>
-              <Labeled label="manager">
-                <SlotCard
-                  instrument="Drums"
-                  capacity={1}
-                  players={[jakub]}
-                  manageable
-                />
-              </Labeled>
-              <Labeled label="multi-capacity">
-                <SlotCard
-                  instrument="Vocals"
-                  capacity={3}
-                  players={[jakub, tomas]}
-                />
-              </Labeled>
-            </div>
           </Section>
           <Section title="Slot chips">
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">

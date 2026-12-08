@@ -2,15 +2,14 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
-import { authClient } from "@/lib/auth-client";
-
+import { signOutAction } from "../actions";
 import { UserMenu } from "./user-menu";
 
 const push = vi.fn();
 const refresh = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push, refresh }) }));
-vi.mock("@/lib/auth-client", () => ({
-  authClient: { signOut: vi.fn(() => Promise.resolve({ error: null })) },
+vi.mock("../actions", () => ({
+  signOutAction: vi.fn(() => Promise.resolve({ ok: true })),
 }));
 
 describe("UserMenu", () => {
@@ -43,7 +42,7 @@ describe("UserMenu", () => {
     await user.click(await screen.findByRole("menuitem", { name: "Log out" }));
 
     await waitFor(() => expect(push).toHaveBeenCalledWith("/"));
-    expect(authClient.signOut).toHaveBeenCalled();
+    expect(signOutAction).toHaveBeenCalled();
     expect(refresh).toHaveBeenCalled();
   });
 
