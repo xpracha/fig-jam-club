@@ -63,7 +63,7 @@ export const MonthCalendar = ({
                   aria-current={isToday ? "date" : undefined}
                   className="border-border/15 h-20 border-t-(length:--border-w) border-l-(length:--border-w) p-1.5 align-top first:border-l-0"
                 >
-                  <div className="flex h-full flex-col gap-0.5">
+                  <div className="flex flex-col gap-0.5">
                     <time
                       dateTime={day.date}
                       className={cn(
