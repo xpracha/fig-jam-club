@@ -56,10 +56,7 @@ export const SongCover = ({
         className="object-cover"
       />
     ) : (
-      <Music
-        className="size-5 group-data-[size=sm]:size-4 in-data-[size=sm]:size-4"
-        aria-hidden
-      />
+      <Music className="size-5 in-data-[size=sm]:size-4" aria-hidden />
     )}
   </span>
 );

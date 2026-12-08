@@ -4,6 +4,7 @@ import { PageBreadcrumbs } from "@/components/page-breadcrumbs";
 import { ButtonLink } from "@/components/ui/button-link";
 
 import { formatSessionDateTime } from "../format";
+import { sessionEditHref } from "../routes";
 import type { SessionDetail } from "../types";
 import { SessionStatusBadge } from "./session-status-badge";
 
@@ -35,7 +36,7 @@ export const SessionHeader = ({
         <h1 className="type-heading-xl">{session.title}</h1>
         {canEdit && (
           <ButtonLink
-            href={`/sessions/${session.id}/edit`}
+            href={sessionEditHref(session.id)}
             variant="outline"
             size="sm"
           >

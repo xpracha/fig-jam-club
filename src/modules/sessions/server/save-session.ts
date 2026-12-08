@@ -149,9 +149,9 @@ const resolveSetlistSongs = async (
           .select({ id: song.id })
           .from(song)
           .where(inArray(song.id, knownIds));
+  const storedIds = new Set(stored.map((row) => row.id));
   const missing = setlist.find(
-    (item) =>
-      item.source === "song" && !stored.some((row) => row.id === item.songId)
+    (item) => item.source === "song" && !storedIds.has(item.songId)
   );
   if (missing) {
     throw new SessionChangeError(`“${missing.title}” no longer exists`);
@@ -197,6 +197,7 @@ const saveSlots = async (
       active: instrumentCategory.active,
     })
     .from(instrumentCategory);
+  const categoryById = new Map(categories.map((c) => [c.id, c]));
 
   const removed: string[] = [];
   const resized: { id: string; from: number; to: number }[] = [];
@@ -215,7 +216,7 @@ const saveSlots = async (
       if (current.some((row) => row.categoryId === wanted.categoryId)) {
         continue;
       }
-      const category = categories.find((c) => c.id === wanted.categoryId);
+      const category = categoryById.get(wanted.categoryId);
       if (!category) {
         throw new SessionChangeError(
           "An instrument on the setlist no longer exists"
@@ -281,7 +282,8 @@ const saveSetlist = async (
   lookedUp: (NewSong | null)[]
 ): Promise<LostSignup[]> => {
   const songIds = await resolveSetlistSongs(tx, input.setlist, lookedUp);
-  if (new Set(songIds).size !== songIds.length) {
+  const wantedSongIds = new Set(songIds);
+  if (wantedSongIds.size !== songIds.length) {
     throw new SessionChangeError("A song can be on the setlist only once");
   }
 
@@ -290,7 +292,7 @@ const saveSetlist = async (
     .from(setlistItem)
     .where(eq(setlistItem.sessionId, sessionId));
   const removedIds = existing
-    .filter((item) => !songIds.includes(item.songId))
+    .filter((item) => !wantedSongIds.has(item.songId))
     .map((item) => item.id);
   const lost = await lostSignups(tx, removedIds);
   if (removedIds.length > 0) {
@@ -304,8 +306,8 @@ const saveSetlist = async (
     songKey: item.songKey || null,
     tempo: item.bpm ?? null,
   }));
-  const keptId = (songId: string) =>
-    existing.find((item) => item.songId === songId)?.id;
+  const keptIdBySong = new Map(existing.map((item) => [item.songId, item.id]));
+  const keptId = (songId: string) => keptIdBySong.get(songId);
   // (session_id, position) is unique, so reordering would collide midway
   // (swapping two songs): move the kept items to negative positions first.
   await tx

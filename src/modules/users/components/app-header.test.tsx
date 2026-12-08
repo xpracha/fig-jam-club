@@ -8,6 +8,8 @@ import { UserMobileMenu } from "./app-header";
 
 vi.mock("next/navigation", () => ({ usePathname: () => "/waiting" }));
 vi.mock("@/modules/users/server", () => ({ getSignedInUser: vi.fn() }));
+// The avatar menu's Log out calls a server action (server-only imports).
+vi.mock("../actions", () => ({ signOutAction: vi.fn() }));
 
 const openMenu = async () => {
   const user = userEvent.setup();
