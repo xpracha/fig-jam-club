@@ -5,7 +5,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { formatSessionDateTime } from "../../format";
 import { sessionEditHref, sessionHref } from "../../routes";
 import type { ManagedSession } from "../../types";
-import { SessionStateBadge } from "../session-state-badge";
+import { SessionStatusBadge } from "../session-status-badge";
 
 interface MySessionCardProps {
   session: ManagedSession;
@@ -55,7 +55,11 @@ export const MySessionCard = ({ session, showManager }: MySessionCardProps) => {
               </div>
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <SessionStateBadge state={session.status} />
+              <SessionStatusBadge
+                status={session.status}
+                variant="long"
+                raised
+              />
               <Badge variant="neutral">
                 {plural(session.songCount, "song")}
               </Badge>

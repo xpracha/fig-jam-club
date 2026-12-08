@@ -10,7 +10,7 @@ const SongsLoadingPage = () => (
   <PageContainer aria-busy className="gap-8">
     <output className="sr-only">Loading songs…</output>
 
-    <AgendaHeader canSuggest={false} loading trackStates={{}} genres={[]} />
+    <AgendaHeader action={<Skeleton className="h-10 w-40 shrink-0" />} />
 
     <div className="flex gap-5 sm:gap-7">
       <Skeleton className="h-7 w-32" />

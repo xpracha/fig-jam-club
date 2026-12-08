@@ -1,19 +1,11 @@
 import { PencilIcon } from "lucide-react";
 
 import { PageBreadcrumbs } from "@/components/page-breadcrumbs";
-import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button-link";
 
 import { formatSessionDateTime } from "../format";
-import type { SessionDetail, SessionState } from "../types";
-
-const statusLabels: Record<SessionState, string> = {
-  DRAFT: "Draft",
-  SIGNUPS_OPEN: "Published · sign-ups open",
-  SIGNUPS_CLOSED: "Sign-ups closed",
-  FINISHED: "Finished",
-  CANCELLED: "Cancelled",
-};
+import type { SessionDetail } from "../types";
+import { SessionStatusBadge } from "./session-status-badge";
 
 interface SessionHeaderProps {
   session: SessionDetail;
@@ -51,7 +43,7 @@ export const SessionHeader = ({
             Edit
           </ButtonLink>
         )}
-        <Badge>{statusLabels[session.status]}</Badge>
+        <SessionStatusBadge status={session.status} variant="long" />
       </div>
 
       <p className="text-sm">
