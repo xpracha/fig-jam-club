@@ -34,7 +34,6 @@ import {
   jamSession,
   listenerRegistration,
   performerSignup,
-  sessionInstrument,
   setlistItem,
   slot,
   song,
@@ -46,6 +45,7 @@ import { selectInMonth, toPastSession, toUpcomingSession } from "./lib/list";
 import { cancelledSessionEmails, removedSongEmails } from "./lib/notifications";
 import type { LostSignup, Recipient } from "./lib/notifications";
 import {
+  byQueueOrder,
   toEditableSession,
   toSessionDetail,
   toSessionSummary,
@@ -97,7 +97,7 @@ const withSetlist = {
     with: {
       song: true,
       slots: {
-        with: { instrument: true, signups: { with: { user: true } } },
+        with: { category: true, signups: { with: { user: true } } },
       },
     },
   },
@@ -113,7 +113,7 @@ export const getEditableSession = async (
 
   const row = await db.query.jamSession.findFirst({
     where: (session) => eq(session.id, id),
-    with: { instruments: true, ...withSetlist },
+    with: withSetlist,
   });
 
   return row ? toEditableSession(row) : undefined;
@@ -372,7 +372,8 @@ const catalogueSongIds = async (
 
 // saveSetlist — makes the session's setlist match the form. Items still on it
 // keep their slots and sign-ups; new ones get a slot per offered instrument
-// (JAM-3); removed ones go with their slots and sign-ups, which are returned.
+// (JAM-3, until slots are set per song in #92); removed ones go with their
+// slots and sign-ups, which are returned.
 const saveSetlist = async (
   tx: Tx,
   sessionId: string,
@@ -404,6 +405,12 @@ const saveSetlist = async (
   }));
   const keptId = (songId: string) =>
     existing.find((item) => item.songId === songId)?.id;
+  // (session_id, position) is unique, so reordering would collide midway
+  // (swapping two songs): move the kept items to negative positions first.
+  await tx
+    .update(setlistItem)
+    .set({ position: sql`-${setlistItem.position}` })
+    .where(eq(setlistItem.sessionId, sessionId));
   await Promise.all(
     rows.flatMap((row) => {
       const id = keptId(row.songId);
@@ -422,9 +429,9 @@ const saveSetlist = async (
     .values(newRows)
     .returning({ id: setlistItem.id });
   const slots = added.flatMap(({ id }) =>
-    input.instrumentIds.map((instrumentId) => ({
+    input.instrumentIds.map((categoryId) => ({
       setlistItemId: id,
-      instrumentId,
+      categoryId,
     }))
   );
   if (slots.length > 0) {
@@ -489,12 +496,6 @@ export const createSession = (
       })
       .returning({ id: jamSession.id });
     const { id } = row as { id: string };
-    await tx.insert(sessionInstrument).values(
-      input.instrumentIds.map((instrumentId) => ({
-        sessionId: id,
-        instrumentId,
-      }))
-    );
     await saveSetlist(tx, id, input);
     return id;
   });
@@ -507,7 +508,10 @@ export const updateSession = async (
 ): Promise<void> => {
   const lost = await db.transaction(async (tx) => {
     const [current] = await tx
-      .select({ status: jamSession.status })
+      .select({
+        status: jamSession.status,
+        listenerCapacity: jamSession.listenerCapacity,
+      })
       .from(jamSession)
       .where(eq(jamSession.id, id));
     if (!current) {
@@ -522,19 +526,52 @@ export const updateSession = async (
       .update(jamSession)
       .set(toSessionValues(input))
       .where(eq(jamSession.id, id));
-    await tx
-      .delete(sessionInstrument)
-      .where(eq(sessionInstrument.sessionId, id));
-    await tx.insert(sessionInstrument).values(
-      input.instrumentIds.map((instrumentId) => ({
-        sessionId: id,
-        instrumentId,
-      }))
+    await signOutListenersOver(
+      tx,
+      id,
+      input.listenerCapacity,
+      current.listenerCapacity
     );
     const removed = await saveSetlist(tx, id, input);
     return current.status === "DRAFT" ? [] : removed;
   });
   await sendEmails(removedSongEmails(lost));
+};
+
+// signOutListenersOver — lowering the listener capacity signs out the
+// listeners who no longer fit; the waitlist keeps its place, so nobody on it
+// moves ahead of them (LIST-2). No email for now.
+const signOutListenersOver = async (
+  tx: Tx,
+  sessionId: string,
+  capacity: number,
+  previousCapacity: number
+) => {
+  if (capacity >= previousCapacity) {
+    return;
+  }
+  const queue = await tx
+    .select({
+      userId: listenerRegistration.userId,
+      position: listenerRegistration.position,
+      createdAt: listenerRegistration.createdAt,
+    })
+    .from(listenerRegistration)
+    .where(eq(listenerRegistration.sessionId, sessionId));
+  const over = queue
+    .toSorted(byQueueOrder)
+    .slice(capacity, previousCapacity)
+    .map((row) => row.userId);
+  if (over.length > 0) {
+    await tx
+      .delete(listenerRegistration)
+      .where(
+        and(
+          eq(listenerRegistration.sessionId, sessionId),
+          inArray(listenerRegistration.userId, over)
+        )
+      );
+  }
 };
 
 // sessionPeople — everyone with a place in the session: performers, substitutes and listeners
@@ -647,24 +684,17 @@ const toSlotPerson = (user: CurrentUser): SlotPerson => {
   return { id: user.id, name, surname: rest.join(" ") };
 };
 
-// saveSlot — stores a slot's players and queue as its sign-ups
+// saveSlot — stores a slot's players and queue as its sign-ups: one queue,
+// players first. Who plays follows from the position and the capacity.
 const saveSlot = async (
   tx: Transaction,
   row: SlotRow,
   { players, queue }: SetlistSlot
 ) => {
-  const signups = [
-    ...players.map(({ id }, position) => ({
-      userId: id,
-      status: "PLAYING" as const,
-      position,
-    })),
-    ...queue.map(({ id }, position) => ({
-      userId: id,
-      status: "SUBSTITUTE" as const,
-      position,
-    })),
-  ];
+  const signups = [...players, ...queue].map(({ id }, position) => ({
+    userId: id,
+    position,
+  }));
 
   const kept = new Set(signups.map(({ userId }) => userId));
   const gone = row.signups
@@ -680,10 +710,7 @@ const saveSlot = async (
       .values(signups.map((signup) => ({ ...signup, slotId: row.id })))
       .onConflictDoUpdate({
         target: [performerSignup.slotId, performerSignup.userId],
-        set: {
-          status: sql`excluded.status`,
-          position: sql`excluded.position`,
-        },
+        set: { position: sql`excluded.position` },
       });
   }
 };
@@ -713,7 +740,7 @@ export const changeSlotSignUp = async (
 
     const slotRow = row.setlist
       .find((item) => item.id === ref.itemId)
-      ?.slots.find((stored) => stored.instrument.name === ref.instrument);
+      ?.slots.find((stored) => stored.category.name === ref.instrument);
     const changed = session.setlist
       .find((item) => item.id === ref.itemId)
       ?.slots.find((candidate) => candidate.instrument === ref.instrument);
@@ -728,8 +755,10 @@ export const changeSlotSignUp = async (
 // The columns the management table counts, one subquery each.
 const songCountSql = sql<number>`(select count(*) from setlist_item si where si.session_id = ${jamSession.id})`;
 const totalPlacesSql = sql<number>`(select coalesce(sum(s.capacity), 0) from slot s join setlist_item si on si.id = s.setlist_item_id where si.session_id = ${jamSession.id})`;
-const filledPlacesSql = sql<number>`(select count(*) from performer_signup ps join slot s on s.id = ps.slot_id join setlist_item si on si.id = s.setlist_item_id where si.session_id = ${jamSession.id} and ps.status = 'PLAYING')`;
-const listenerCountSql = sql<number>`(select count(*) from listener_registration lr where lr.session_id = ${jamSession.id} and lr.status = 'ATTENDING')`;
+// Who plays or attends isn't stored: a slot has min(sign-ups, capacity)
+// players, a session min(registrations, listener capacity) listeners.
+const filledPlacesSql = sql<number>`(select coalesce(sum(min(s.capacity, (select count(*) from performer_signup ps where ps.slot_id = s.id))), 0) from slot s join setlist_item si on si.id = s.setlist_item_id where si.session_id = ${jamSession.id})`;
+const listenerCountSql = sql<number>`min(${jamSession.listenerCapacity}, (select count(*) from listener_registration lr where lr.session_id = ${jamSession.id}))`;
 
 // Escapes LIKE wildcards so a search for "100%" finds just that.
 const escapeLike = (text: string) => text.replaceAll(/[\\%_]/gu, "\\$&");

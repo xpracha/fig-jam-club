@@ -1,10 +1,9 @@
 import { toSong } from "@/modules/songs/lib/rows";
 import type { SongRow } from "@/modules/songs/lib/rows";
 import type {
-  instrument,
+  instrumentCategory,
   jamSession,
   performerSignup,
-  sessionInstrument,
   setlistItem,
   slot,
   user,
@@ -30,9 +29,9 @@ export type SignupRow = typeof performerSignup.$inferSelect & {
   user: typeof user.$inferSelect;
 };
 
-// SlotRow — a slot with its instrument and sign-ups
+// SlotRow — a slot with its instrument category and sign-ups
 export type SlotRow = typeof slot.$inferSelect & {
-  instrument: typeof instrument.$inferSelect;
+  category: typeof instrumentCategory.$inferSelect;
   signups: SignupRow[];
 };
 
@@ -55,33 +54,38 @@ export const toSessionSummary = (row: SessionRow): SessionSummary => ({
   status: row.status,
 });
 
-// peopleWith — people with a sign-up status, in queue order
-const peopleWith = (signups: SignupRow[], status: SignupRow["status"]) =>
-  signups
-    .filter((signup) => signup.status === status)
-    .toSorted((a, b) => a.position - b.position)
-    .map(({ user: person }) => ({
-      id: person.id,
-      name: person.name,
-      surname: person.surname,
-    }));
+// byQueueOrder — a slot's or a session's queue order: by position; ties
+// (which shouldn't happen) by who came first
+export const byQueueOrder = <T extends { position: number; createdAt: Date }>(
+  a: T,
+  b: T
+) => a.position - b.position || a.createdAt.getTime() - b.createdAt.getTime();
 
-// toSetlistSlot — slot row to a slot with its players and queue
-const toSetlistSlot = (row: SlotRow): SetlistSlot => ({
-  instrument: row.instrument.name,
-  capacity: row.capacity,
-  players: peopleWith(row.signups, "PLAYING"),
-  queue: peopleWith(row.signups, "SUBSTITUTE"),
-});
+// toSetlistSlot — slot row to a slot with its players and queue. The status
+// isn't stored: the first `capacity` sign-ups in queue order play, the rest
+// are substitutes (SIGN-1, SIGN-2).
+const toSetlistSlot = (row: SlotRow): SetlistSlot => {
+  const people = row.signups.toSorted(byQueueOrder).map(({ user: person }) => ({
+    id: person.id,
+    name: person.name,
+    surname: person.surname,
+  }));
+  return {
+    instrument: row.category.name,
+    capacity: row.capacity,
+    players: people.slice(0, row.capacity),
+    queue: people.slice(row.capacity),
+  };
+};
 
 // isVocals — whether the slot is for vocals
-const isVocals = ({ instrument }: SlotRow) =>
-  instrument.name.toLowerCase() === "vocals";
+const isVocals = ({ category }: SlotRow) =>
+  category.name.toLowerCase() === "vocals";
 
 // bySlotOrder — vocals first, then the other instruments by name
 const bySlotOrder = (a: SlotRow, b: SlotRow) =>
   Number(isVocals(b)) - Number(isVocals(a)) ||
-  a.instrument.name.localeCompare(b.instrument.name, "cs");
+  a.category.name.localeCompare(b.category.name, "cs");
 
 // toSetlistItem — setlist row to a setlist item
 const toSetlistItem = (row: SetlistRow): SetlistItem => ({
@@ -104,9 +108,7 @@ export const toSessionDetail = (row: SessionDetailRow): SessionDetail => ({
 // ─── Session editor ───
 
 // EditableSessionRow — a jam session as loaded for the editor
-export type EditableSessionRow = SessionDetailRow & {
-  instruments: (typeof sessionInstrument.$inferSelect)[];
-};
+export type EditableSessionRow = SessionDetailRow;
 
 // toSetlistEntry — setlist row to the editor's setlist entry
 const toSetlistEntry = ({
@@ -133,6 +135,12 @@ export const toEditableSession = (
   startsAt: toClubLocal(row.startsAt),
   venue: row.venue,
   listenerCapacity: row.listenerCapacity,
-  instrumentIds: row.instruments.map((i) => i.instrumentId),
+  // Not stored: until slots are set per song (#92), the editor offers the
+  // categories the setlist's slots already use as the slots of new songs.
+  instrumentIds: [
+    ...new Set(
+      row.setlist.flatMap((item) => item.slots.map((s) => s.categoryId))
+    ),
+  ],
   setlist: row.setlist.map(toSetlistEntry),
 });
