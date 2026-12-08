@@ -13,11 +13,13 @@ interface NumberStepperProps {
   max?: number;
   /** Submitted with a <form> under this name (hidden input). */
   name?: string;
-  /** Accessible name, e.g. "Slot capacity". */
+  /** Accessible name of the group (and of the number when there is no id), e.g. "Slot capacity". */
   label: string;
-  /** Id of the number input, for a <label htmlFor>. */
+  /** Id of the number input, for a <FieldLabel htmlFor>; the visible label then names it. */
   id?: string;
   disabled?: boolean;
+  /** Marks the number invalid (with data-invalid on the surrounding Field). */
+  "aria-invalid"?: boolean;
   onValueChange?: (value: number) => void;
   className?: string;
 }
@@ -35,6 +37,7 @@ const NumberStepper = ({
   label,
   id,
   disabled = false,
+  "aria-invalid": invalid,
   onValueChange,
   className,
 }: NumberStepperProps) => {
@@ -80,7 +83,7 @@ const NumberStepper = ({
   };
 
   const buttonClass =
-    "flex size-8 shrink-0 items-center justify-center text-foreground hover:bg-muted disabled:opacity-40 disabled:hover:bg-transparent [&_svg]:size-3.5";
+    "flex size-8 shrink-0 items-center justify-center text-foreground hover:bg-muted disabled:opacity-50 disabled:hover:bg-transparent [&_svg]:size-3.5";
 
   return (
     <fieldset
@@ -88,7 +91,7 @@ const NumberStepper = ({
       data-slot="number-stepper"
       disabled={disabled}
       className={cn(
-        "rounded-control edge border-border bg-card shadow-elevation-sm inline-flex h-8 items-center overflow-hidden",
+        "rounded-control edge border-border bg-card shadow-elevation-sm has-aria-invalid:border-destructive has-aria-invalid:ring-destructive/25 inline-flex h-8 items-center overflow-hidden has-aria-invalid:ring-3",
         className
       )}
     >
@@ -105,7 +108,9 @@ const NumberStepper = ({
         id={id}
         type="number"
         inputMode="numeric"
-        aria-label={label}
+        // A visible <label htmlFor={id}> names the number; without one, the label prop does.
+        aria-label={id ? undefined : label}
+        aria-invalid={invalid}
         min={min}
         max={max}
         step={1}

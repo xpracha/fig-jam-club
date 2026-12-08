@@ -45,6 +45,7 @@ export const AddSlotDialog = ({
   const [categoryId, setCategoryId] = useState("");
   const [capacity, setCapacity] = useState(1);
   const selectId = useId();
+  const capacityId = useId();
 
   const changeOpen = (next: boolean) => {
     if (next) {
@@ -105,12 +106,10 @@ export const AddSlotDialog = ({
               </SelectContent>
             </Select>
           </Field>
-          {/* The stepper names itself; the visible text is for sighted users. */}
           <Field orientation="horizontal" className="justify-between">
-            <span className="text-sm font-semibold" aria-hidden>
-              Capacity
-            </span>
+            <FieldLabel htmlFor={capacityId}>Capacity</FieldLabel>
             <NumberStepper
+              id={capacityId}
               label="Capacity"
               defaultValue={1}
               min={1}
