@@ -57,7 +57,7 @@ export const AllUsersTable = ({
       ))}
       {users.length === 0 && (
         <TableRow>
-          <TableCell colSpan={5}>No users with this role.</TableCell>
+          <TableCell colSpan={5}>No users match these filters.</TableCell>
         </TableRow>
       )}
     </TableBody>

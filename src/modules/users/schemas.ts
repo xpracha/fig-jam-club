@@ -45,8 +45,6 @@ export type ReviewUserInput = z.infer<typeof reviewUserSchema>;
 
 export const roleSchema = z.enum(ROLES);
 
-export const roleFilterSchema = z.enum(["all", ...ROLES]);
-
 export const setUserRoleSchema = z.object({
   userId: z.string().min(1),
   role: roleSchema,

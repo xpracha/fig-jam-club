@@ -1,18 +1,25 @@
 "use client";
 
-import { useState } from "react";
-import type { z } from "zod";
+import { useSearchParams } from "next/navigation";
 
-import { Card, CardAction, CardHeader, CardTitle } from "@/components/ui/card";
-import {
-  NativeSelect,
-  NativeSelectOption,
-} from "@/components/ui/native-select";
+import { FilterBar } from "@/components/filters/filter-bar";
+import { FilterMenu } from "@/components/filters/filter-menu";
+import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 
-import { roleFilterSchema } from "../schemas";
-import { ROLES, ROLE_LABELS } from "../types";
+import { ACCOUNT_STATUSES, ROLES, ROLE_LABELS } from "../types";
 import type { UserRecord } from "../types";
 import { AllUsersTable } from "./all-users-table";
+
+const ROLE_OPTIONS = ROLES.map((role) => ({
+  value: role,
+  label: ROLE_LABELS[role],
+}));
+
+const STATUS_LABELS = { PENDING: "Pending", APPROVED: "Approved" };
+const STATUS_OPTIONS = ACCOUNT_STATUSES.map((status) => ({
+  value: status,
+  label: STATUS_LABELS[status],
+}));
 
 interface AllUsersCardProps {
   users: UserRecord[];
@@ -20,9 +27,15 @@ interface AllUsersCardProps {
 }
 
 export const AllUsersCard = ({ users, currentUserId }: AllUsersCardProps) => {
-  const [filter, setFilter] = useState<z.infer<typeof roleFilterSchema>>("all");
-  const shown =
-    filter === "all" ? users : users.filter((u) => u.role === filter);
+  const searchParams = useSearchParams();
+  const role = searchParams.get("role");
+  const status = searchParams.get("status");
+  // Every user is already here, so the filters only pick from them.
+  const shown = users.filter(
+    (user) =>
+      (role === null || user.role === role) &&
+      (status === null || user.status === status)
+  );
 
   return (
     <Card>
@@ -30,24 +43,13 @@ export const AllUsersCard = ({ users, currentUserId }: AllUsersCardProps) => {
         <CardTitle>
           <h2 id="all-users-title">All users</h2>
         </CardTitle>
-        <CardAction>
-          <NativeSelect
-            aria-label="Filter by role"
-            size="sm"
-            value={filter}
-            onChange={(e) =>
-              setFilter(roleFilterSchema.parse(e.currentTarget.value))
-            }
-          >
-            <NativeSelectOption value="all">All roles</NativeSelectOption>
-            {ROLES.map((r) => (
-              <NativeSelectOption key={r} value={r}>
-                {ROLE_LABELS[r]}
-              </NativeSelectOption>
-            ))}
-          </NativeSelect>
-        </CardAction>
       </CardHeader>
+      <div className="px-5">
+        <FilterBar clearParams={["role", "status"]}>
+          <FilterMenu label="Role" param="role" options={ROLE_OPTIONS} />
+          <FilterMenu label="Status" param="status" options={STATUS_OPTIONS} />
+        </FilterBar>
+      </div>
       <AllUsersTable
         users={shown}
         currentUserId={currentUserId}

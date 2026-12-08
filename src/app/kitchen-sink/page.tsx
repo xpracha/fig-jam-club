@@ -3,6 +3,9 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
 import { MonthCalendar } from "@/components/calendar/month-calendar";
+import { FilterBar } from "@/components/filters/filter-bar";
+import { FilterMenu } from "@/components/filters/filter-menu";
+import { FilterToggle } from "@/components/filters/filter-toggle";
 import { NotFoundState } from "@/components/not-found-state";
 import { PageBreadcrumbs } from "@/components/page-breadcrumbs";
 import { PasswordInput } from "@/components/password-input";
@@ -68,7 +71,6 @@ import { VoteButton } from "@/components/vote-button";
 import { SessionStateBadge } from "@/modules/sessions/components/session-state-badge";
 import { SessionStatusBadge } from "@/modules/sessions/components/session-status-badge";
 import type { SessionState } from "@/modules/sessions/types";
-import { FilterMenu } from "@/modules/songs/components/agenda-controls";
 import { AgendaTabs } from "@/modules/songs/components/agenda-tabs";
 import {
   RowNumber,
@@ -506,43 +508,52 @@ export default function KitchenSinkPage() {
               />
             </Row>
           </Section>
-          <Section title="Search bar">
+          <Section title="Search and filters">
             <p className="text-muted-foreground text-sm">
-              Keeps the text in <code>?q=</code> of the current page, so it
-              works here too.
+              They keep their values in the URL of the current page, so they
+              work here too. A filter applies on click; an active one is filled
+              and can be cleared with its ✕, with All or by picking it again.
             </p>
-            <Suspense
-              fallback={<Skeleton className="h-18 w-full sm:max-w-md" />}
-            >
-              <SearchBar
-                label="Search"
-                placeholder="Search by title or artist…"
-              />
+            <Row label="Show">
+              <ButtonLink
+                href="/kitchen-sink?genre=Rock&upcoming=1"
+                variant="outline"
+                size="sm"
+                scroll={false}
+              >
+                Filters on
+              </ButtonLink>
+              <ButtonLink
+                href="/kitchen-sink"
+                variant="outline"
+                size="sm"
+                scroll={false}
+              >
+                Filters off
+              </ButtonLink>
+            </Row>
+            <Suspense fallback={<Skeleton className="h-18 w-full" />}>
+              <FilterBar
+                clearParams={["q", "genre", "upcoming"]}
+                search={
+                  <SearchBar
+                    label="Search"
+                    placeholder="Search by title or artist…"
+                  />
+                }
+              >
+                <FilterMenu
+                  label="Genre"
+                  param="genre"
+                  options={[
+                    { value: "Rock", label: "Rock" },
+                    { value: "Funk", label: "Funk" },
+                    { value: "Soul", label: "Soul" },
+                  ]}
+                />
+                <FilterToggle label="Only upcoming" param="upcoming" />
+              </FilterBar>
             </Suspense>
-          </Section>
-          <Section title="Song agenda filters">
-            <p className="text-muted-foreground text-sm">
-              They change the URL of /songs, so using them here opens that page.
-            </p>
-            <div className="flex flex-wrap items-end gap-3">
-              <FilterMenu
-                label="Genre"
-                value=""
-                options={[
-                  { value: "", label: "All", href: "/songs" },
-                  { value: "Rock", label: "Rock", href: "/songs?genre=Rock" },
-                  { value: "Funk", label: "Funk", href: "/songs?genre=Funk" },
-                ]}
-              />
-              <FilterMenu
-                label="Genre"
-                value="Rock"
-                options={[
-                  { value: "", label: "All", href: "/songs" },
-                  { value: "Rock", label: "Rock", href: "/songs?genre=Rock" },
-                ]}
-              />
-            </div>
           </Section>
         </Group>
 
