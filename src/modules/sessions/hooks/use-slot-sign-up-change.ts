@@ -40,14 +40,20 @@ export const useSlotSignUpChange = ({
 
   const run = () =>
     startTransition(async () => {
-      const result = await changeSlotAction({
-        kind,
-        sessionId,
-        itemId,
-        instrument: slot.instrument,
-      });
-      if (!result.ok) {
-        toast.error(result.error);
+      try {
+        const result = await changeSlotAction({
+          kind,
+          sessionId,
+          itemId,
+          instrument: slot.instrument,
+        });
+        if (!result.ok) {
+          toast.error(result.error);
+        }
+      } catch {
+        // An unexpected failure (database busy or down, network): a toast,
+        // not the error page, so the viewer can try again.
+        toast.error("The change couldn't be saved. Try again.");
       }
     });
 
