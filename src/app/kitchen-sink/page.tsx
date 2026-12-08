@@ -12,6 +12,7 @@ import { FilterMenu } from "@/components/filters/filter-menu";
 import { FilterToggle } from "@/components/filters/filter-toggle";
 import { NotFoundState } from "@/components/not-found-state";
 import { PageBreadcrumbs } from "@/components/page-breadcrumbs";
+import { PageContainer } from "@/components/page-container";
 import { PasswordInput } from "@/components/password-input";
 import { SearchBar } from "@/components/search-bar";
 import { SetlistRow } from "@/components/setlist-row";
@@ -179,7 +180,7 @@ export default function KitchenSinkPage() {
 
   return (
     <>
-      <main className="mx-auto flex w-full max-w-6xl min-w-0 flex-col gap-20 px-4 py-10 sm:px-6">
+      <PageContainer className="gap-20">
         <header className="flex flex-col gap-4">
           <p className="type-mono text-muted-foreground">
             Design system · v0.1
@@ -800,7 +801,7 @@ export default function KitchenSinkPage() {
             />
           </Section>
         </Group>
-      </main>
+      </PageContainer>
 
       <section className="flex flex-col gap-6 pb-16">
         <h2 className="type-heading-lg mx-auto w-full max-w-6xl px-4 sm:px-6">

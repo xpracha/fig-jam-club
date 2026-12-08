@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
+import { PageContainer } from "@/components/page-container";
 import { Skeleton } from "@/components/ui/skeleton";
 import { MyJamsList } from "@/modules/my-jams/components/my-jams-list";
 import { listMyJams } from "@/modules/my-jams/server";
@@ -23,7 +24,7 @@ const MyJamsContent = async () => {
 // Member's own upcoming sessions (Figma: 05 My jams, SIGN-6).
 export default function MyJamsPage() {
   return (
-    <main className="mx-auto flex w-full max-w-4xl flex-col gap-6 px-4 py-10 sm:px-6">
+    <PageContainer width="narrow">
       <div className="flex flex-col gap-2">
         <h1 className="type-heading-xl">My jams</h1>
         <p className="text-muted-foreground max-w-xl text-sm">
@@ -43,6 +44,6 @@ export default function MyJamsPage() {
       >
         <MyJamsContent />
       </Suspense>
-    </main>
+    </PageContainer>
   );
 }

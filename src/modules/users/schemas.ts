@@ -52,6 +52,8 @@ export const setUserRoleSchema = z.object({
 
 export type SetUserRoleInput = z.infer<typeof setUserRoleSchema>;
 
+export const deleteUserSchema = z.object({ userId: z.string().min(1) });
+
 export const signInSchema = z.object({
   email,
   password: z.string().min(1, "Enter your password"),

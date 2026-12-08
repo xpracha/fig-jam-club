@@ -18,7 +18,10 @@ interface AgendaTabsProps {
 
 // AgendaTabs — switches between suggestions, songs on setlists and played songs (SONG-6, SONG-7)
 export const AgendaTabs = ({ active, counts }: AgendaTabsProps) => (
-  <nav aria-label="Song lists" className="flex gap-5 sm:gap-7">
+  <nav
+    aria-label="Song lists"
+    className="-mx-4 flex gap-5 overflow-x-auto px-4 sm:mx-0 sm:gap-7 sm:overflow-visible sm:px-0"
+  >
     {TABS.map(({ tab, label }) => (
       <Link
         key={tab}

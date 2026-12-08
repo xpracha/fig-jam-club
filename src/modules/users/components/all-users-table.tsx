@@ -12,6 +12,7 @@ import {
 
 import { formatFullName } from "../format";
 import type { UserRecord } from "../types";
+import { DeleteUserButton } from "./delete-user-button";
 import { RoleSelect } from "./role-select";
 import { UserStatusBadge } from "./user-status-badge";
 
@@ -45,11 +46,14 @@ export const AllUsersTable = ({
         <SortableHead column="status" sort={sort} dir={dir}>
           Status
         </SortableHead>
+        <TableHead scope="col">
+          <span className="sr-only">Actions</span>
+        </TableHead>
       </TableRow>
     </TableHeader>
     <TableBody>
       {users.length === 0 ? (
-        <TableEmpty colSpan={4}>No users match these filters.</TableEmpty>
+        <TableEmpty colSpan={5}>No users match these filters.</TableEmpty>
       ) : null}
       {users.map((user) => (
         <TableRow key={user.id}>
@@ -60,6 +64,12 @@ export const AllUsersTable = ({
           </TableCell>
           <TableCell>
             <UserStatusBadge status={user.status} />
+          </TableCell>
+          <TableCell className="text-right">
+            {/* Their own account goes through the profile (ADM-2). */}
+            {user.id === currentUserId ? null : (
+              <DeleteUserButton userId={user.id} name={formatFullName(user)} />
+            )}
           </TableCell>
         </TableRow>
       ))}

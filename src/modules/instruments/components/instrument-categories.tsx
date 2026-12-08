@@ -1,4 +1,4 @@
-import { Card } from "@/components/ui/card";
+import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 
 import type { InstrumentCategoryWithUsage } from "../types";
 import { AddCategoryForm } from "./add-category-form";
@@ -9,11 +9,13 @@ export const InstrumentCategories = ({
 }: {
   categories: InstrumentCategoryWithUsage[];
 }) => (
-  <Card className="max-w-2xl">
+  <Card>
+    <CardHeader>
+      <CardTitle>
+        <h2 id="instruments-title">Categories</h2>
+      </CardTitle>
+    </CardHeader>
     <AddCategoryForm />
-    <h2 id="instruments-title" className="sr-only">
-      Instruments
-    </h2>
     <CategoriesTable categories={categories} labelledBy="instruments-title" />
   </Card>
 );

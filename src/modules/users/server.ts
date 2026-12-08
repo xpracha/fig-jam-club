@@ -180,6 +180,29 @@ export const reviewUser = async (
     .where(pending);
 };
 
+/** Number of approved admins, to keep at least one (ADM-2). */
+export const countAdmins = async (): Promise<number> => {
+  const [row] = await db
+    .select({ admins: count() })
+    .from(user)
+    .where(and(eq(user.role, "admin"), eq(user.accountStatus, "APPROVED")));
+  return row?.admins ?? 0;
+};
+
+/**
+ * Deletes an account (AUTH-5, ADM-2) in one transaction (NFR-3). The database
+ * does the rest: the person's sign-ups, listener places, votes, instruments
+ * and auth sessions cascade, so the next substitute or waitlisted listener
+ * moves up by itself (who plays follows from the queue order and the
+ * capacity). Their song suggestions stay with no author, and the sessions they
+ * manage stay with no manager (ON DELETE SET NULL).
+ */
+export const deleteUser = async (userId: string): Promise<void> => {
+  await db.transaction(async (tx) => {
+    await tx.delete(user).where(eq(user.id, userId));
+  });
+};
+
 export const setUserRole = async ({
   userId,
   role,

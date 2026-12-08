@@ -38,12 +38,12 @@ export const SiteHeader = ({
     <Logo />
 
     {/* On phones the links move into the hamburger `menu`. */}
-    {nav && <div className="hidden sm:block sm:flex-1">{nav}</div>}
+    {nav && <div className="hidden lg:block lg:flex-1">{nav}</div>}
 
     {(actions || menu) && (
       <div className="ml-auto flex shrink-0 items-center gap-2">
         {actions}
-        {menu && <div className="flex sm:hidden">{menu}</div>}
+        {menu && <div className="flex lg:hidden">{menu}</div>}
       </div>
     )}
   </header>

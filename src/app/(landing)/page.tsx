@@ -51,7 +51,7 @@ export default function Home() {
             <Badge variant="cta" raised>
               Student music club at FI MUNI
             </Badge>
-            <h1 className="type-display max-sm:text-3xl">
+            <h1 className="type-display max-sm:text-2xl">
               Play together.
               <br />
               Every other Wednesday.
@@ -86,7 +86,7 @@ export default function Home() {
           </h2>
           <Link
             href="/sessions"
-            className="font-heading rounded-control focus-ring text-sm font-bold hover:underline"
+            className="font-heading rounded-control focus-ring inline-flex min-h-11 items-center text-sm font-bold hover:underline"
           >
             Open calendar →
           </Link>
