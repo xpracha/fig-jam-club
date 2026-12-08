@@ -58,6 +58,42 @@ describe("AgendaSearch", () => {
     expect(replace).not.toHaveBeenCalled();
   });
 
+  it("shows a search set by another navigation, e.g. Show it on a duplicate", () => {
+    const { rerender } = render(<AgendaSearch params={params} />);
+
+    rerender(<AgendaSearch params={{ ...params, q: "Holubí dům" }} />);
+
+    expect(screen.getByRole("searchbox", { name: "Search" })).toHaveValue(
+      "Holubí dům"
+    );
+  });
+
+  it("drops a pending search when another navigation sets the search", () => {
+    const { rerender } = render(<AgendaSearch params={params} />);
+
+    type("zom");
+    rerender(<AgendaSearch params={{ ...params, q: "Holubí dům" }} />);
+    act(() => vi.advanceTimersByTime(300));
+
+    expect(replace).not.toHaveBeenCalled();
+    expect(screen.getByRole("searchbox", { name: "Search" })).toHaveValue(
+      "Holubí dům"
+    );
+  });
+
+  it("keeps typing when its own earlier search reaches the URL", () => {
+    const { rerender } = render(<AgendaSearch params={params} />);
+
+    type("zo");
+    act(() => vi.advanceTimersByTime(300));
+    type("zombie");
+    rerender(<AgendaSearch params={{ ...params, q: "zo" }} />);
+
+    expect(screen.getByRole("searchbox", { name: "Search" })).toHaveValue(
+      "zombie"
+    );
+  });
+
   it("drops a pending search when unmounted", () => {
     const { unmount } = render(<AgendaSearch params={params} />);
 

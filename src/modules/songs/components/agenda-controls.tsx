@@ -39,12 +39,24 @@ export const AgendaSearch = ({ params }: { params: AgendaParams }) => {
   // The timer runs after this render, so it reads the params from a ref:
   // a filter picked while typing must not be undone by the search.
   const latestParams = useRef(params);
+  // Searches this field put in the URL, to tell them from other navigations.
+  const sent = useRef(new Set<string>());
 
   useEffect(() => {
     latestParams.current = params;
   });
   // Switching tabs remounts the search; a pending timer would bring the old tab back.
   useEffect(() => () => clearTimeout(timer.current), []);
+  // Another navigation changed the search (e.g. "Show it" on a duplicate
+  // suggestion): show it in the field, so it can be edited or cleared.
+  useEffect(() => {
+    if (sent.current.has(params.q)) {
+      return;
+    }
+    clearTimeout(timer.current);
+    sent.current.clear();
+    setQuery(params.q);
+  }, [params.q]);
 
   const search = (value: string) => {
     setQuery(value);
@@ -53,6 +65,7 @@ export const AgendaSearch = ({ params }: { params: AgendaParams }) => {
       const q = value.trim();
       const { current } = latestParams;
       if (q !== current.q) {
+        sent.current.add(q);
         replace(songsHref({ ...current, q }));
       }
     }, SEARCH_DELAY_MS);
