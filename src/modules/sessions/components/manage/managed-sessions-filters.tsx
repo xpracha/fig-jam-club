@@ -1,8 +1,8 @@
 import Link from "next/link";
 
 import { Button } from "@/components/ui/button";
+import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import {
   NativeSelect,
   NativeSelectOption,
@@ -46,8 +46,8 @@ export const ManagedSessionsFilterForm = ({
     aria-label="Filter sessions"
     className="flex flex-wrap items-end gap-3"
   >
-    <div className="flex flex-col gap-1.5">
-      <Label htmlFor="filter-q">Title</Label>
+    <Field className="w-auto">
+      <FieldLabel htmlFor="filter-q">Title</FieldLabel>
       <Input
         id="filter-q"
         name="q"
@@ -56,9 +56,9 @@ export const ManagedSessionsFilterForm = ({
         placeholder="Search by title"
         className="w-56"
       />
-    </div>
-    <div className="flex flex-col gap-1.5">
-      <Label htmlFor="filter-status">Status</Label>
+    </Field>
+    <Field className="w-auto">
+      <FieldLabel htmlFor="filter-status">Status</FieldLabel>
       <NativeSelect
         id="filter-status"
         name="status"
@@ -70,9 +70,9 @@ export const ManagedSessionsFilterForm = ({
           </NativeSelectOption>
         ))}
       </NativeSelect>
-    </div>
-    <div className="flex flex-col gap-1.5">
-      <Label htmlFor="filter-time">Time</Label>
+    </Field>
+    <Field className="w-auto">
+      <FieldLabel htmlFor="filter-time">Time</FieldLabel>
       <NativeSelect id="filter-time" name="time" defaultValue={filters.time}>
         {TIME_OPTIONS.map(([value, label]) => (
           <NativeSelectOption key={value} value={value}>
@@ -80,9 +80,9 @@ export const ManagedSessionsFilterForm = ({
           </NativeSelectOption>
         ))}
       </NativeSelect>
-    </div>
-    <div className="flex flex-col gap-1.5">
-      <Label htmlFor="filter-manager">Manager</Label>
+    </Field>
+    <Field className="w-auto">
+      <FieldLabel htmlFor="filter-manager">Manager</FieldLabel>
       <NativeSelect
         id="filter-manager"
         name="manager"
@@ -94,7 +94,7 @@ export const ManagedSessionsFilterForm = ({
           </NativeSelectOption>
         ))}
       </NativeSelect>
-    </div>
+    </Field>
     {/* New filters keep the chosen sort. */}
     {filters.sort ? (
       <>

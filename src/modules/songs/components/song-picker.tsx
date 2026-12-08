@@ -251,7 +251,6 @@ export const ManualSongForm = ({
     resolver: zodResolver(manualSongSchema),
     defaultValues: EMPTY_SONG,
   });
-  const { errors } = form.formState;
 
   const submit = form.handleSubmit(async (values) => {
     if ((await onSubmit(values)) !== false) {
@@ -266,45 +265,50 @@ export const ManualSongForm = ({
     }
   };
 
-  // The error below a control is linked to it, so a screen reader reads it on focus.
-  const errorId = (name: keyof ManualSongInput) => `${ids[name]}-error`;
-  const describedBy = (name: keyof ManualSongInput) =>
-    errors[name] ? errorId(name) : undefined;
-
-  const fieldProps = (name: keyof ManualSongInput) => ({
-    id: ids[name],
-    "aria-invalid": Boolean(errors[name]),
-    "aria-describedby": describedBy(name),
-    onKeyDown: submitOnEnter,
-    ...form.register(name),
-  });
-
-  const fieldError = (name: keyof ManualSongInput) => (
-    <FieldError id={errorId(name)} errors={[errors[name]]} />
-  );
-
   return (
     <>
       <div className="grid gap-3 sm:grid-cols-2">
-        <Field data-invalid={Boolean(errors.title)}>
-          <FieldLabel htmlFor={ids.title}>Song title</FieldLabel>
-          <Input {...fieldProps("title")} />
-          {fieldError("title")}
-        </Field>
-        <Field data-invalid={Boolean(errors.artist)}>
-          <FieldLabel htmlFor={ids.artist}>Artist</FieldLabel>
-          <Input {...fieldProps("artist")} />
-          {fieldError("artist")}
-        </Field>
+        <Controller
+          name="title"
+          control={form.control}
+          render={({ field, fieldState }) => (
+            <Field data-invalid={fieldState.invalid}>
+              <FieldLabel htmlFor={ids.title}>Song title</FieldLabel>
+              <Input
+                {...field}
+                id={ids.title}
+                aria-invalid={fieldState.invalid}
+                onKeyDown={submitOnEnter}
+              />
+              {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+            </Field>
+          )}
+        />
+        <Controller
+          name="artist"
+          control={form.control}
+          render={({ field, fieldState }) => (
+            <Field data-invalid={fieldState.invalid}>
+              <FieldLabel htmlFor={ids.artist}>Artist</FieldLabel>
+              <Input
+                {...field}
+                id={ids.artist}
+                aria-invalid={fieldState.invalid}
+                onKeyDown={submitOnEnter}
+              />
+              {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+            </Field>
+          )}
+        />
         {withDetails ? (
           <>
-            <Field data-invalid={Boolean(errors.genre)}>
-              <FieldLabel htmlFor={ids.genre}>Genre (optional)</FieldLabel>
-              {/* A Select, not free text, so the genre filter stays tidy. */}
-              <Controller
-                control={form.control}
-                name="genre"
-                render={({ field }) => (
+            <Controller
+              name="genre"
+              control={form.control}
+              render={({ field, fieldState }) => (
+                <Field data-invalid={fieldState.invalid}>
+                  <FieldLabel htmlFor={ids.genre}>Genre (optional)</FieldLabel>
+                  {/* A Select, not free text, so the genre filter stays tidy. */}
                   <Select
                     value={field.value === "" ? null : field.value}
                     onValueChange={(value) => field.onChange(value ?? "")}
@@ -313,8 +317,7 @@ export const ManualSongForm = ({
                       id={ids.genre}
                       ref={field.ref}
                       onBlur={() => field.onBlur()}
-                      aria-invalid={Boolean(errors.genre)}
-                      aria-describedby={describedBy("genre")}
+                      aria-invalid={fieldState.invalid}
                     >
                       <SelectValue placeholder="No genre" />
                     </SelectTrigger>
@@ -327,20 +330,33 @@ export const ManualSongForm = ({
                       ))}
                     </SelectContent>
                   </Select>
-                )}
-              />
-              {fieldError("genre")}
-            </Field>
-            <Field data-invalid={Boolean(errors.link)}>
-              <FieldLabel htmlFor={ids.link}>Link (optional)</FieldLabel>
-              <Input
-                {...fieldProps("link")}
-                type="url"
-                inputMode="url"
-                placeholder="https://…"
-              />
-              {fieldError("link")}
-            </Field>
+                  {fieldState.invalid && (
+                    <FieldError errors={[fieldState.error]} />
+                  )}
+                </Field>
+              )}
+            />
+            <Controller
+              name="link"
+              control={form.control}
+              render={({ field, fieldState }) => (
+                <Field data-invalid={fieldState.invalid}>
+                  <FieldLabel htmlFor={ids.link}>Link (optional)</FieldLabel>
+                  <Input
+                    {...field}
+                    id={ids.link}
+                    type="url"
+                    inputMode="url"
+                    placeholder="https://…"
+                    aria-invalid={fieldState.invalid}
+                    onKeyDown={submitOnEnter}
+                  />
+                  {fieldState.invalid && (
+                    <FieldError errors={[fieldState.error]} />
+                  )}
+                </Field>
+              )}
+            />
           </>
         ) : null}
       </div>

@@ -2,6 +2,13 @@ import { Controller, useFormContext } from "react-hook-form";
 
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
+import {
+  Field,
+  FieldError,
+  FieldLabel,
+  FieldLegend,
+  FieldSet,
+} from "@/components/ui/field";
 
 import type { SessionFormInput } from "../../schemas";
 import type { InstrumentCategory } from "../../types";
@@ -26,39 +33,36 @@ export const OfferedInstrumentsField = ({
         <Controller
           control={control}
           name="instrumentIds"
-          render={({ field, fieldState }) => {
-            const toggle = (id: string, checked: boolean) =>
-              field.onChange(
-                checked
-                  ? [...field.value, id]
-                  : field.value.filter((v) => v !== id)
-              );
-
-            return (
-              <fieldset
-                aria-describedby={
-                  fieldState.error ? "instrumentIds-error" : undefined
-                }
-                className="flex flex-col gap-3"
-              >
-                <legend className="sr-only">Offered instruments</legend>
-                <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-                  {instruments.map((instrument) => (
-                    <li key={instrument.id}>
-                      {/* oxlint-disable-next-line jsx-a11y/label-has-associated-control -- Base UI checkbox renders a button inside the label */}
-                      <label className="rounded-control edge border-border has-data-checked:bg-primary-soft flex cursor-pointer items-center gap-2 px-3 py-2 text-sm font-semibold">
+          render={({ field, fieldState }) => (
+            <FieldSet data-invalid={fieldState.invalid}>
+              <FieldLegend className="sr-only">Offered instruments</FieldLegend>
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                {instruments.map((instrument) => {
+                  const checked = field.value.includes(instrument.id);
+                  // A removed instrument can be unticked, not offered again.
+                  const disabled =
+                    field.disabled || (!instrument.active && !checked);
+                  return (
+                    <FieldLabel key={instrument.id}>
+                      <Field
+                        orientation="horizontal"
+                        data-invalid={fieldState.invalid}
+                        data-disabled={disabled}
+                      >
                         <Checkbox
-                          checked={field.value.includes(instrument.id)}
-                          onCheckedChange={(checked) =>
-                            toggle(instrument.id, checked)
+                          checked={checked}
+                          onCheckedChange={(isChecked) =>
+                            field.onChange(
+                              isChecked
+                                ? [...field.value, instrument.id]
+                                : field.value.filter(
+                                    (id) => id !== instrument.id
+                                  )
+                            )
                           }
                           onBlur={() => field.onBlur()}
-                          // A removed instrument can be unticked, not offered again.
-                          disabled={
-                            field.disabled ||
-                            (!instrument.active &&
-                              !field.value.includes(instrument.id))
-                          }
+                          disabled={disabled}
+                          aria-invalid={fieldState.invalid}
                         />
                         {instrument.name}
                         {instrument.active ? null : (
@@ -66,21 +70,14 @@ export const OfferedInstrumentsField = ({
                             (removed)
                           </span>
                         )}
-                      </label>
-                    </li>
-                  ))}
-                </ul>
-                {fieldState.error ? (
-                  <p
-                    id="instrumentIds-error"
-                    className="text-destructive text-xs font-semibold"
-                  >
-                    {fieldState.error.message}
-                  </p>
-                ) : null}
-              </fieldset>
-            );
-          }}
+                      </Field>
+                    </FieldLabel>
+                  );
+                })}
+              </div>
+              {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+            </FieldSet>
+          )}
         />
       </CardContent>
     </Card>

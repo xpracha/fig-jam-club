@@ -18,7 +18,7 @@ export const AddCategoryForm = () => {
     resolver: zodResolver(addCategorySchema),
     defaultValues: { name: "" },
   });
-  const { errors, isSubmitting } = form.formState;
+  const { isSubmitting } = form.formState;
 
   const onSubmit = async (values: AddCategoryInput) => {
     const result = await addCategoryAction(values);
@@ -35,33 +35,37 @@ export const AddCategoryForm = () => {
       id="add-instrument-form"
       noValidate
       onSubmit={form.handleSubmit(onSubmit)}
-      className="flex flex-col gap-2 px-5"
+      className="flex items-start gap-3 px-5"
     >
-      <div className="flex items-end gap-3">
-        <Controller
-          name="name"
-          control={form.control}
-          render={({ field, fieldState }) => (
-            <Field data-invalid={fieldState.invalid}>
-              <FieldLabel htmlFor="new-instrument">New instrument</FieldLabel>
-              <Input
-                {...field}
-                id="new-instrument"
-                aria-invalid={fieldState.invalid}
-                placeholder="e.g. Trumpet"
-                autoComplete="off"
-                maxLength={CATEGORY_NAME_MAX}
-                required
-              />
-            </Field>
-          )}
-        />
+      <Controller
+        name="name"
+        control={form.control}
+        render={({ field, fieldState }) => (
+          <Field data-invalid={fieldState.invalid}>
+            <FieldLabel htmlFor="new-instrument">New instrument</FieldLabel>
+            <Input
+              {...field}
+              id="new-instrument"
+              aria-invalid={fieldState.invalid}
+              placeholder="e.g. Trumpet"
+              autoComplete="off"
+              maxLength={CATEGORY_NAME_MAX}
+              required
+            />
+            {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+          </Field>
+        )}
+      />
+      <Field className="w-auto shrink-0">
+        {/* Keeps the button level with the input below its label. */}
+        <FieldLabel aria-hidden className="invisible">
+          Add
+        </FieldLabel>
         <Button type="submit" className="h-11" disabled={isSubmitting}>
           <Plus aria-hidden />
           Add instrument
         </Button>
-      </div>
-      {errors.name && <FieldError errors={[errors.name]} />}
+      </Field>
     </form>
   );
 };
