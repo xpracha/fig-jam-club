@@ -37,6 +37,7 @@ import {
   setlistItem,
   slot,
   song,
+  songSuggestion,
   user as userTable,
 } from "@/server/db/schema";
 import { sendEmails } from "@/server/email";
@@ -119,9 +120,14 @@ export const getEditableSession = async (
   return row ? toEditableSession(row) : undefined;
 };
 
-/** Songs agenda, most-voted first. */
+/** Songs agenda (songs with a suggestion), most-voted first. */
 export const getSongAgenda = async (): Promise<AgendaSong[]> => {
   const rows = await db.query.song.findMany({
+    // A removed suggestion keeps the song as the club's copy, not in the agenda.
+    where: inArray(
+      song.id,
+      db.select({ songId: songSuggestion.songId }).from(songSuggestion)
+    ),
     with: { suggestion: { with: { votes: { columns: { userId: true } } } } },
   });
   return rows.map(toVotedSong).toSorted((a, b) => b.votes - a.votes);
