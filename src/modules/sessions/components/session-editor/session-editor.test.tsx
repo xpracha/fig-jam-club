@@ -398,7 +398,7 @@ describe("SessionEditor", () => {
     expect(screen.getByLabelText("Song title")).toHaveValue("superstition");
     await closeDialog(user);
     expect(
-      setlistTitles().filter((title) => /superstition/iu.test(title))
+      setlistTitles().filter((title) => /superstition/iu.test(title ?? ""))
     ).toHaveLength(1);
   });
 
