@@ -9,6 +9,7 @@ import {
   toZonedYearMonth,
 } from "@/lib/calendar";
 import type { YearMonth } from "@/lib/calendar";
+import { UrlPendingProvider, UrlPendingRegion } from "@/lib/url-pending";
 import { MonthNav } from "@/modules/sessions/components/month-nav";
 import { SessionsCalendar } from "@/modules/sessions/components/sessions-calendar";
 import {
@@ -61,22 +62,26 @@ const SessionsPage = async ({ searchParams }: PageProps<"/sessions">) => {
 
   return (
     <PageContainer className="gap-8">
-      <div className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
-        <div className="flex flex-col gap-1">
-          <h1 className="type-heading-xl">Sessions</h1>
-          <p className="type-body text-muted-foreground">
-            Upcoming and past jam sessions of the club
-          </p>
+      <UrlPendingProvider>
+        <div className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
+          <div className="flex flex-col gap-1">
+            <h1 className="type-heading-xl">Sessions</h1>
+            <p className="type-body text-muted-foreground">
+              Upcoming and past jam sessions of the club
+            </p>
+          </div>
+          <MonthNav month={month} />
         </div>
-        <MonthNav month={month} />
-      </div>
 
-      <Suspense
-        key={formatYearMonth(month)}
-        fallback={<SessionsCalendar month={month} now={now} />}
-      >
-        <MonthSessions month={month} now={now} />
-      </Suspense>
+        <UrlPendingRegion>
+          <Suspense
+            key={formatYearMonth(month)}
+            fallback={<SessionsCalendar month={month} now={now} />}
+          >
+            <MonthSessions month={month} now={now} />
+          </Suspense>
+        </UrlPendingRegion>
+      </UrlPendingProvider>
 
       <section
         aria-labelledby="upcoming-heading"
