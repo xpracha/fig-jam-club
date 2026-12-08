@@ -16,6 +16,8 @@ import { ROLE_LABELS } from "@/modules/users/types";
 export const metadata: Metadata = { title: "Profile · FI-g Jam Club" };
 
 export default async function ProfilePage() {
+  // The instruments don't depend on who is signed in: start loading them now.
+  const instrumentsPromise = listActiveCategories();
   // A pending account sees its profile too (AUTH-3).
   const user = await getSignedInUser();
   if (!user) {
@@ -23,7 +25,7 @@ export default async function ProfilePage() {
   }
   const [profile, instruments] = await Promise.all([
     getUserProfile(user.id),
-    listActiveCategories(),
+    instrumentsPromise,
   ]);
   if (!profile) {
     notFound();

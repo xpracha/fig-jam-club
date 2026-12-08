@@ -15,7 +15,13 @@ import type {
   SetUserRoleInput,
   UpdateProfileInput,
 } from "./schemas";
-import type { Access, CurrentUser, SignedInUser, UserRecord } from "./types";
+import type {
+  Access,
+  CurrentUser,
+  SignedInUser,
+  UserProfile,
+  UserRecord,
+} from "./types";
 
 /**
  * Anyone signed in, approved or pending, or undefined for a signed-out
@@ -78,7 +84,7 @@ export const requireCurrentUser = async (): Promise<CurrentUser> => {
 
 type UserRow = typeof user.$inferSelect;
 
-const toRecord = (row: UserRow, instrumentIds: string[]): UserRecord => ({
+const toRecord = (row: UserRow): UserRecord => ({
   id: row.id,
   name: row.name,
   surname: row.surname,
@@ -86,7 +92,6 @@ const toRecord = (row: UserRow, instrumentIds: string[]): UserRecord => ({
   role: row.role,
   status: row.accountStatus,
   createdAt: row.createdAt,
-  instrumentIds,
 });
 
 const instrumentIdsOf = async (userId: string) => {
@@ -99,27 +104,23 @@ const instrumentIdsOf = async (userId: string) => {
 
 export const getUserProfile = async (
   userId: string
-): Promise<UserRecord | undefined> => {
+): Promise<UserProfile | undefined> => {
   const [row, instrumentIds] = await Promise.all([
     db.query.user.findFirst({ where: eq(user.id, userId) }),
     instrumentIdsOf(userId),
   ]);
-  return row && toRecord(row, instrumentIds);
+  return row && { ...toRecord(row), instrumentIds };
 };
 
-/** Every account, oldest first, each with the instruments on their profile. */
+/**
+ * Every account, oldest first, for the admin's user lists. Without their
+ * instruments: nothing there shows them, so they aren't sent to the browser.
+ */
 export const listUsers = async (): Promise<UserRecord[]> => {
-  const [rows, links] = await Promise.all([
-    db.query.user.findMany({ orderBy: (u, { asc }) => [asc(u.createdAt)] }),
-    db.select().from(memberInstrument),
-  ]);
-  const byUser = Map.groupBy(links, (link) => link.userId);
-  return rows.map((row) =>
-    toRecord(
-      row,
-      (byUser.get(row.id) ?? []).map((link) => link.categoryId)
-    )
-  );
+  const rows = await db.query.user.findMany({
+    orderBy: (u, { asc }) => [asc(u.createdAt)],
+  });
+  return rows.map(toRecord);
 };
 
 /** Emails are unique; Better Auth stores them lowercase. */

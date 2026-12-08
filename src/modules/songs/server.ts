@@ -1,6 +1,7 @@
 // Queries and business logic for the songs module. Server-only: never import this from a client component.
 import "server-only";
 import { and, eq, inArray, notInArray } from "drizzle-orm";
+import { cache } from "react";
 
 import { getSetlistSongSessions } from "@/modules/sessions/server";
 import type { AgendaSong as SetlistCandidate } from "@/modules/sessions/types";
@@ -52,8 +53,9 @@ const songOnSetlistIds = db
 // song on a setlist that isn't cancelled, and those setlists' sessions: three
 // queries, not one per song. Songs kept only as the club's copy are left out.
 // The club's song list is small, so the agenda logic in lib/agenda.ts runs on
-// it in memory.
-const getAgendaData = async (): Promise<AgendaData> => {
+// it in memory. cache(): the songs page reads it for the tab and for the
+// track states, but it runs once per request.
+const getAgendaData = cache(async (): Promise<AgendaData> => {
   const [suggestions, songs, setlistSongs] = await Promise.all([
     db.query.songSuggestion.findMany({
       with: {
@@ -70,7 +72,7 @@ const getAgendaData = async (): Promise<AgendaData> => {
     songs: songs.map(toClubSong),
     setlistSongs,
   };
-};
+});
 
 const toCounts = (agenda: Agenda): SongAgendaCounts => ({
   suggestions: agenda.suggestions.length,

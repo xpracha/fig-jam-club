@@ -188,6 +188,12 @@ describe("getSessionDetail", () => {
   it("returns null for an unknown session", async () => {
     expect(await getSessionDetail("no-such-jam", MANAGER)).toBeNull();
   });
+
+  it("names the session's manager, for who may edit it (JAM-11)", async () => {
+    expect(await getSessionDetail("movie-soundtracks", MANAGER)).toMatchObject({
+      managerId: MANAGER.id,
+    });
+  });
 });
 
 describe("getNextSession", () => {

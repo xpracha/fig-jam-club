@@ -3,7 +3,7 @@
 // Server actions for the sessions module. Each one is a public endpoint:
 // validate the input and check the session before doing anything.
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 
 import type { ActionResult } from "@/lib/action-result";
 import {
@@ -25,6 +25,7 @@ import {
   changeSlotSignUp,
   createSession,
   getSessionManagerId,
+  PAST_SESSIONS_TAG,
   SessionChangeError,
   updateSession,
 } from "./server";
@@ -165,6 +166,11 @@ export const changeSessionStateAction = async (
       new Date()
     );
     revalidateSession(parsed.data.id);
+    // A finished session joins the cached past sessions on the home page.
+    // Cancelling never touches a finished one, so only finishing expires them.
+    if (parsed.data.action === "finish") {
+      updateTag(PAST_SESSIONS_TAG);
+    }
     return { ok: true, state };
   } catch (error) {
     return toFailure(error);

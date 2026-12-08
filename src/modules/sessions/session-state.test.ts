@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { eq, inArray } from "drizzle-orm";
+import { updateTag } from "next/cache";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { getCurrentUser } from "@/modules/users/server";
@@ -17,10 +18,14 @@ import { resetTestDb, TEST_NOW } from "@/server/db/test-db";
 import { sendEmails } from "@/server/email";
 
 import { changeSessionStateAction } from "./actions";
-import { changeSessionState, getSessionDetail } from "./server";
+import {
+  changeSessionState,
+  getSessionDetail,
+  PAST_SESSIONS_TAG,
+} from "./server";
 
 vi.mock("server-only", () => ({}));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+vi.mock("next/cache", () => ({ revalidatePath: vi.fn(), updateTag: vi.fn() }));
 vi.mock("@/server/email", () => ({ sendEmails: vi.fn() }));
 // after() needs a request; here its task runs at once.
 vi.mock("next/server", () => ({ after: (task: () => unknown) => task() }));
@@ -140,6 +145,20 @@ describe("changeSessionStateAction", () => {
     expect(await changeSessionState("funk-soul-jam", "finish", later)).toBe(
       "FINISHED"
     );
+  });
+
+  it("expires the cached past sessions when a session finishes", async () => {
+    vi.mocked(getCurrentUser).mockResolvedValue(ADMIN);
+    vi.mocked(updateTag).mockClear();
+
+    await changeSessionStateAction({ id: "funk-soul-jam", action: "cancel" });
+    expect(updateTag).not.toHaveBeenCalled();
+
+    // Started three weeks before the seed's "now".
+    expect(
+      await changeSessionStateAction({ id: "beginners-jam", action: "finish" })
+    ).toEqual({ ok: true, state: "FINISHED" });
+    expect(updateTag).toHaveBeenCalledExactlyOnceWith(PAST_SESSIONS_TAG);
   });
 
   it("deletes a draft for good", async () => {

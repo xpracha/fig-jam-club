@@ -7,10 +7,7 @@ import { Setlist } from "@/modules/sessions/components/setlist";
 import { SlotSignUpProvider } from "@/modules/sessions/components/slot-sign-up-provider";
 import { YourSlotsCard } from "@/modules/sessions/components/your-slots-card";
 import { getSignUpAccess } from "@/modules/sessions/lib/sign-up-access";
-import {
-  getSessionDetail,
-  getSessionManagerId,
-} from "@/modules/sessions/server";
+import { getSessionDetail } from "@/modules/sessions/server";
 import { isEditable } from "@/modules/sessions/state";
 import {
   canManageSession,
@@ -41,11 +38,11 @@ const SessionPage = async ({ params }: PageProps<"/sessions/[id]">) => {
   }
 
   const cancelled = session.status === "CANCELLED";
-  // Only its manager and admins edit it (JAM-11); members skip the lookup.
+  // Only its manager and admins edit it (JAM-11).
   const canEdit =
     isEditable(session.status) &&
     canManageSessions(user.role) &&
-    canManageSession(user, (await getSessionManagerId(id)) ?? null);
+    canManageSession(user, session.managerId);
 
   return (
     <SlotSignUpProvider

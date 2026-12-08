@@ -14,7 +14,7 @@ export const ROLE_LABELS: Record<Role, string> = {
 export const ACCOUNT_STATUSES = ["PENDING", "APPROVED"] as const;
 export type AccountStatus = (typeof ACCOUNT_STATUSES)[number];
 
-/** A user as stored (ERD USER + their MEMBER_INSTRUMENT ids). */
+/** A user as stored (ERD USER), as the admin's user lists show them. */
 export interface UserRecord {
   id: string;
   name: string;
@@ -23,6 +23,10 @@ export interface UserRecord {
   role: Role;
   status: AccountStatus;
   createdAt: Date;
+}
+
+/** A user with their MEMBER_INSTRUMENT ids, for the profile. */
+export interface UserProfile extends UserRecord {
   instrumentIds: string[];
 }
 
