@@ -30,6 +30,8 @@ import {
 
 import { removeSuggestionAction } from "../actions";
 import type { RemoveBlock } from "../types";
+import { EditSuggestionDialog } from "./edit-suggestion-dialog";
+import type { EditableSuggestion } from "./edit-suggestion-dialog";
 
 interface SuggestionActionProps {
   songId: string;
@@ -188,18 +190,24 @@ export const DeleteSuggestionButton = ({
   );
 };
 
-interface SuggestionMenuProps extends SuggestionActionProps {
+interface SuggestionMenuProps {
+  song: EditableSuggestion;
+  /** Known genres, offered when editing. */
+  genres: string[];
   removable: boolean;
 }
 
 // SuggestionMenu — manager actions on a suggestion (SONG-9)
 export const SuggestionMenu = ({
+  song,
+  genres,
   removable,
-  ...props
 }: SuggestionMenuProps) => {
-  const { isPending, remove } = useRemoveSuggestion(props);
-  // The dialog lives outside the menu: picking an item closes and unmounts
+  const { title } = song;
+  const { isPending, remove } = useRemoveSuggestion({ songId: song.id, title });
+  // The dialogs live outside the menu: picking an item closes and unmounts
   // the menu, which would take a dialog inside it along.
+  const [editOpen, setEditOpen] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
   return (
     <>
@@ -209,15 +217,16 @@ export const SuggestionMenu = ({
             <Button
               variant="ghost"
               size="icon-sm"
-              aria-label={`Actions for ${props.title}`}
+              aria-label={`Actions for ${title}`}
             />
           }
         >
           <EllipsisVerticalIcon aria-hidden />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="min-w-48">
-          {/* Not implemented yet: edit form for title, artist and genre. */}
-          <DropdownMenuItem disabled>Edit suggestion</DropdownMenuItem>
+          <DropdownMenuItem onClick={() => setEditOpen(true)}>
+            Edit suggestion
+          </DropdownMenuItem>
           {/* Not implemented yet: needs the session it was played at. */}
           <DropdownMenuItem disabled>Mark as played</DropdownMenuItem>
           <DropdownMenuItem
@@ -229,8 +238,14 @@ export const SuggestionMenu = ({
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
+      <EditSuggestionDialog
+        song={song}
+        genres={genres}
+        open={editOpen}
+        onOpenChange={setEditOpen}
+      />
       <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>
-        <ConfirmRemoveContent title={props.title} onConfirm={remove} />
+        <ConfirmRemoveContent title={title} onConfirm={remove} />
       </AlertDialog>
     </>
   );

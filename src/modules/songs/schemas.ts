@@ -119,6 +119,17 @@ export const manualSongSchema = z.object({
 
 export type ManualSongInput = z.infer<typeof manualSongSchema>;
 
+/**
+ * A manager's edit of a suggested song (SONG-9): the same fields as a song
+ * entered by hand. For a music catalog song only the genre is saved (see
+ * editSuggestion in server.ts).
+ */
+export const editSuggestionSchema = manualSongSchema.extend({
+  songId: z.string().min(1),
+});
+
+export type EditSuggestionInput = z.infer<typeof editSuggestionSchema>;
+
 /** A track's id in the music catalog, as the browser sends it. */
 export const catalogTrackIdSchema = z.string().trim().min(1).max(100);
 
