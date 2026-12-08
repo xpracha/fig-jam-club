@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useTransition } from "react";
+import { useState, useTransition } from "react";
 import type { UseFormReturn } from "react-hook-form";
 import { toast } from "sonner";
 
@@ -64,6 +64,9 @@ export const useSessionActions = ({
   const router = useRouter();
   // useTransition resets the pending state even when the action throws.
   const [busy, startChange] = useTransition();
+  // The last action clicked, so only its button shows a spinner.
+  const [running, setRunning] = useState<SessionAction | null>(null);
+  const { isSubmitting } = form.formState;
 
   // transition — runs the state change on the server, then shows it
   const transition = (action: SessionAction, done: string) => {
@@ -92,6 +95,7 @@ export const useSessionActions = ({
   };
 
   const runAction = (action: SessionAction) => {
+    setRunning(action);
     switch (action) {
       case "publish": {
         // Publishing saves first, so an invalid session can't go public.
@@ -129,6 +133,10 @@ export const useSessionActions = ({
 
   return {
     busy,
+    /** The action still running (publish saves first), for its spinner. */
+    pendingAction: busy || isSubmitting ? running : null,
+    /** A plain Save started: the spinner belongs to it, not to an action. */
+    forgetAction: () => setRunning(null),
     // A new session has no state to change until it's saved.
     actions: session.id === null ? [] : availableActions(state),
     handleAction: runAction,

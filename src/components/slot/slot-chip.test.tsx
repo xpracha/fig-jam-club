@@ -71,7 +71,9 @@ describe("SlotChip", () => {
   });
 
   it("shows the button disabled when asked to", () => {
-    render(<SlotChip instrument="Drums" onAction={vi.fn()} actionDisabled />);
+    render(
+      <SlotChip instrument="Drums" onAction={vi.fn()} actionState="disabled" />
+    );
 
     expect(
       screen.getByRole("button", { name: "Sign up: Drums" })

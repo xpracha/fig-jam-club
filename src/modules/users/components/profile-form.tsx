@@ -16,6 +16,8 @@ import {
   FieldSet,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Spinner } from "@/components/ui/spinner";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import type { InstrumentCategory } from "@/modules/instruments/types";
 
 import { updateProfileAction } from "../actions";
@@ -114,33 +116,25 @@ export const ProfileForm = ({
           render={({ field, fieldState }) => (
             <FieldSet data-invalid={fieldState.invalid}>
               <FieldLegend variant="label">Instruments I play</FieldLegend>
-              <div className="flex flex-wrap gap-2">
-                {instruments.map((instrument) => {
-                  const checked = field.value.includes(instrument.id);
-                  return (
-                    <label
-                      key={instrument.id}
-                      className="rounded-control type-tag bg-muted text-muted-foreground has-checked:bg-primary-soft has-checked:text-primary-soft-foreground has-focus-visible:ring-ring/50 inline-flex h-8 cursor-pointer items-center gap-1 px-3 has-focus-visible:ring-3"
-                    >
-                      <input
-                        type="checkbox"
-                        className="sr-only"
-                        checked={checked}
-                        aria-invalid={fieldState.invalid}
-                        onChange={() =>
-                          field.onChange(
-                            checked
-                              ? field.value.filter((id) => id !== instrument.id)
-                              : [...field.value, instrument.id]
-                          )
-                        }
-                      />
-                      {checked && <Check aria-hidden className="size-3" />}
-                      {instrument.name}
-                    </label>
-                  );
-                })}
-              </div>
+              {/* Named by the fieldset; pressed = an instrument the member plays. */}
+              <ToggleGroup
+                multiple
+                value={field.value}
+                onValueChange={(value) => field.onChange(value)}
+              >
+                {instruments.map((instrument) => (
+                  <ToggleGroupItem
+                    key={instrument.id}
+                    value={instrument.id}
+                    aria-invalid={fieldState.invalid}
+                  >
+                    {field.value.includes(instrument.id) && (
+                      <Check aria-hidden data-icon="inline-start" />
+                    )}
+                    {instrument.name}
+                  </ToggleGroupItem>
+                ))}
+              </ToggleGroup>
               <FieldDescription>
                 Shown next to your name in sign-up lists.
               </FieldDescription>
@@ -159,6 +153,9 @@ export const ProfileForm = ({
             Cancel
           </Button>
           <Button type="submit" disabled={isSubmitting}>
+            {isSubmitting ? (
+              <Spinner aria-hidden data-icon="inline-start" />
+            ) : null}
             Save changes
           </Button>
         </Field>
