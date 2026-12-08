@@ -30,6 +30,8 @@ import type { EditableSession } from "./types";
 vi.mock("server-only", () => ({}));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/server/email", () => ({ sendEmails: vi.fn() }));
+// after() needs a request; here its task runs at once.
+vi.mock("next/server", () => ({ after: (task: () => unknown) => task() }));
 vi.mock("@/server/db", async () => {
   const { createTestDb } = await import("@/server/db/test-db");
   return { db: await createTestDb() };

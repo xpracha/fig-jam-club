@@ -13,6 +13,7 @@ import {
 } from "@/server/db/schema";
 import { SEED_VIEWER_ID } from "@/server/db/seed";
 import { resetTestDb } from "@/server/db/test-db";
+import { sendEmails } from "@/server/email";
 
 import {
   deleteOwnAccountAction,
@@ -42,6 +43,9 @@ vi.mock("next/headers", () => ({
 vi.mock("@/server/auth", () => ({
   auth: { api: { getSession: vi.fn(), signOut: vi.fn() } },
 }));
+vi.mock("@/server/email", () => ({ sendEmails: vi.fn() }));
+// after() needs a request; here its task runs at once.
+vi.mock("next/server", () => ({ after: (task: () => unknown) => task() }));
 vi.mock("@/server/db", async () => {
   const { createTestDb } = await import("@/server/db/test-db");
   return { db: await createTestDb() };
@@ -156,13 +160,37 @@ describe("updateProfileAction", () => {
 });
 
 describe("reviewUserAction", () => {
-  it("approves a pending registration", async () => {
+  it("approves a pending registration and emails the person (AUTH-4)", async () => {
+    vi.mocked(sendEmails).mockClear();
+    const petra = await getUserProfile("user-petra");
     expect(
       await reviewUserAction({ userId: "user-petra", decision: "approve" })
     ).toEqual({ ok: true });
     await expect(getUserProfile("user-petra")).resolves.toMatchObject({
       status: "APPROVED",
     });
+    expect(sendEmails).toHaveBeenCalledExactlyOnceWith([
+      expect.objectContaining({
+        to: petra?.email,
+        subject: "Your FI-g Jam Club account is approved",
+      }),
+    ]);
+  });
+
+  it("rejects a pending registration, deletes it and emails the person (AUTH-4)", async () => {
+    vi.mocked(sendEmails).mockClear();
+    const petra = await getUserProfile("user-petra");
+    expect(
+      await reviewUserAction({ userId: "user-petra", decision: "reject" })
+    ).toEqual({ ok: true });
+    await expect(getUserProfile("user-petra")).resolves.toBeUndefined();
+    // The address was read before the account was deleted.
+    expect(sendEmails).toHaveBeenCalledExactlyOnceWith([
+      expect.objectContaining({
+        to: petra?.email,
+        subject: "Your FI-g Jam Club registration was not approved",
+      }),
+    ]);
   });
 
   it("is admin-only", async () => {
@@ -175,10 +203,12 @@ describe("reviewUserAction", () => {
     });
   });
 
-  it("refuses users who are not pending", async () => {
+  it("refuses users who are not pending, without an email", async () => {
+    vi.mocked(sendEmails).mockClear();
     expect(
       await reviewUserAction({ userId: "user-lucie", decision: "reject" })
     ).toEqual({ ok: false, error: "This registration is no longer pending" });
+    expect(sendEmails).not.toHaveBeenCalled();
   });
 });
 

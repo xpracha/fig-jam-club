@@ -1,6 +1,7 @@
 // Session state changes: publish, sign-ups, finish and cancel (section 4).
 import "server-only";
 import { eq } from "drizzle-orm";
+import { after } from "next/server";
 
 import { db } from "@/server/db";
 import type { Tx } from "@/server/db/helpers";
@@ -123,6 +124,7 @@ export const changeSessionState = async (
     }
     return { next: state, emails: [] };
   });
-  await sendEmails(emails);
+  // After the response, so the manager doesn't wait for every email.
+  after(() => sendEmails(emails));
   return next;
 };
