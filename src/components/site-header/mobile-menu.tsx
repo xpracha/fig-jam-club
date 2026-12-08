@@ -10,6 +10,8 @@ import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuLabel,
   DropdownMenuLinkItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
@@ -38,6 +40,19 @@ export const MobileMenuLink = ({ href, children }: MobileMenuLinkProps) => {
     </DropdownMenuLinkItem>
   );
 };
+
+interface MobileMenuGroupProps {
+  label: ReactNode;
+  children?: ReactNode;
+}
+
+/** A labelled group of rows in the mobile menu, e.g. the account's status. */
+export const MobileMenuGroup = ({ label, children }: MobileMenuGroupProps) => (
+  <DropdownMenuGroup>
+    <DropdownMenuLabel>{label}</DropdownMenuLabel>
+    {children}
+  </DropdownMenuGroup>
+);
 
 interface MobileMenuProps {
   /** The same items the desktop navigation shows. */

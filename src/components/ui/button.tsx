@@ -19,7 +19,10 @@ const buttonVariants = cva(
         /** Call to action: "Sign up", "Join session". */
         cta: cn(raised, "bg-cta text-cta-foreground hover:bg-cta/85"),
         /** Neutral secondary action: "Join queue", "Leave queue". */
-        outline: cn(raised, "bg-card text-foreground hover:bg-muted"),
+        outline: cn(
+          raised,
+          "bg-card text-card-foreground hover:bg-muted in-[.surface-inverted]:hover:bg-card/90"
+        ),
         /** Soft danger: "Sign out", "Remove". */
         destructive: cn(
           raised,
