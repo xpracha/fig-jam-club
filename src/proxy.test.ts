@@ -1,10 +1,11 @@
 // @vitest-environment node
+import { unstable_doesMiddlewareMatch } from "next/experimental/testing/server";
 import { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { auth } from "@/server/auth/config";
 
-import { isOpenToPending, proxy } from "./proxy";
+import { config, isOpenToPending, proxy } from "./proxy";
 
 vi.mock("@/server/auth/config", () => ({
   auth: { api: { getSession: vi.fn() } },
@@ -103,4 +104,34 @@ describe("isOpenToPending", () => {
     expect(isOpenToPending("/profiles")).toBe(false);
     expect(isOpenToPending("/sessions")).toBe(false);
   });
+});
+
+const runsOn = (path: string) =>
+  unstable_doesMiddlewareMatch({ config, url: `http://localhost:3000${path}` });
+
+describe("proxy matcher", () => {
+  // A signed-out visitor must reach them to log in or reset a password (AUTH-2).
+  it.each([
+    "/login",
+    "/signup",
+    "/forgot-password",
+    "/reset-password",
+    "/reset-password?token=abc",
+  ])("leaves the auth page %s alone", (path) => {
+    expect(runsOn(path)).toBe(false);
+  });
+
+  it.each(["/api/auth/reset-password/abc", "/favicon.ico", "/logo.svg"])(
+    "leaves %s alone",
+    (path) => {
+      expect(runsOn(path)).toBe(false);
+    }
+  );
+
+  it.each(["/", "/sessions", "/songs", "/profile", "/waiting"])(
+    "runs on the app page %s",
+    (path) => {
+      expect(runsOn(path)).toBe(true);
+    }
+  );
 });

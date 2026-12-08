@@ -18,8 +18,9 @@ export const isOpenToPending = (pathname: string) =>
 // proxy — lets only approved accounts into the app (AUTH-3, #108): a signed-out
 // visitor goes to /login and a pending account to /waiting from every page but
 // the landing (and, for a pending account, its waiting page and profile).
-// /login and /signup are outside the matcher. It only redirects: pages, server
-// actions and API routes check permissions themselves (NFR-4).
+// The auth pages (/login, /signup, /forgot-password, /reset-password) are
+// outside the matcher. It only redirects: pages, server actions and API routes
+// check permissions themselves (NFR-4).
 export const proxy = async (request: NextRequest) => {
   const { pathname } = request.nextUrl;
   if (pathname === "/") {
@@ -44,10 +45,11 @@ export const proxy = async (request: NextRequest) => {
 };
 
 export const config = {
-  // Pages only: not the API (it answers 401 / 403 itself), the auth pages,
-  // Next's own files or static files such as images. The kitchen sink is a
-  // dev-only page (404 in production) and stays open to everyone.
+  // Pages only: not the API (it answers 401 / 403 itself), the auth pages (a
+  // signed-out visitor resets a password there, AUTH-2), Next's own files or
+  // static files such as images. The kitchen sink is a dev-only page (404 in
+  // production) and stays open to everyone.
   matcher: [
-    "/((?!api/|_next/static|_next/image|login|signup|kitchen-sink|favicon\\.ico|.*\\.[a-zA-Z0-9]+$).*)",
+    "/((?!api/|_next/static|_next/image|login|signup|forgot-password|reset-password|kitchen-sink|favicon\\.ico|.*\\.[a-zA-Z0-9]+$).*)",
   ],
 };

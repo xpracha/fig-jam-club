@@ -36,6 +36,21 @@ import {
 // Other modules (songs) still import it from here.
 export type { ActionResult } from "@/lib/action-result";
 
+/**
+ * Emails a verification link to the signed-in account's new address (AUTH-2).
+ * The profile is saved by then, so a failure is only logged.
+ */
+const sendVerificationLink = async (email: string) => {
+  try {
+    await auth.api.sendVerificationEmail({
+      body: { email, callbackURL: "/profile" },
+      headers: await headers(),
+    });
+  } catch (error) {
+    console.error("[auth] verification email", error);
+  }
+};
+
 export const updateProfileAction = async (
   input: unknown
 ): Promise<ActionResult> => {
@@ -61,8 +76,9 @@ export const updateProfileAction = async (
     return emailTaken;
   }
 
+  let saved: { emailChanged: boolean };
   try {
-    await updateUserProfile(user.id, {
+    saved = await updateUserProfile(user.id, {
       ...parsed.data,
       instrumentIds: parsed.data.instrumentIds.filter((id) => known.get(id)),
     });
@@ -71,6 +87,9 @@ export const updateProfileAction = async (
       return emailTaken;
     }
     throw error;
+  }
+  if (saved.emailChanged) {
+    await sendVerificationLink(parsed.data.email);
   }
   revalidatePath("/profile");
   return { ok: true };

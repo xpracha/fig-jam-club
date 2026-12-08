@@ -138,13 +138,20 @@ export const isEmailUniqueViolation = (error: unknown) =>
   error.cause instanceof Error &&
   error.cause.message.includes("UNIQUE constraint failed: user.email");
 
-/** A new email is no longer verified. */
+/**
+ * A new email is no longer verified: emailChanged tells the caller to send a
+ * verification link to it (AUTH-2).
+ */
 export const updateUserProfile = async (
   userId: string,
   { name, surname, email, instrumentIds }: UpdateProfileInput
-): Promise<void> => {
+): Promise<{ emailChanged: boolean }> => {
   const newEmail = email.toLowerCase();
-  await db.transaction(async (tx) => {
+  return await db.transaction(async (tx) => {
+    const before = await tx.query.user.findFirst({
+      columns: { email: true },
+      where: eq(user.id, userId),
+    });
     await tx
       .update(user)
       .set({
@@ -162,6 +169,7 @@ export const updateUserProfile = async (
         .insert(memberInstrument)
         .values(instrumentIds.map((categoryId) => ({ userId, categoryId })));
     }
+    return { emailChanged: before !== undefined && before.email !== newEmail };
   });
 };
 

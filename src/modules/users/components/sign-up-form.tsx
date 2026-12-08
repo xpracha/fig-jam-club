@@ -30,12 +30,18 @@ export const SignUpForm = () => {
   });
 
   const onSubmit = async (values: SignUpInput) => {
-    const { error } = await authClient.signUp.email(values);
+    const { error } = await authClient.signUp.email({
+      ...values,
+      // Where the verification link lands (AUTH-2).
+      callbackURL: "/waiting",
+    });
     if (error) {
       toast.error(error.message ?? "Could not create the account");
       return;
     }
-    router.replace("/sessions");
+    toast.success("Account created. Check your email to verify the address.");
+    // A new account is always pending (AUTH-3).
+    router.replace("/waiting");
     router.refresh();
   };
 

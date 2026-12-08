@@ -8,7 +8,8 @@ const STEPS = [
   "Pick a song and an instrument",
 ];
 
-// Later: redirect away if already signed in.
+// The auth pages. /login and /signup send a signed-in visitor away
+// (RedirectSignedIn); the password pages stay open to everyone (AUTH-2).
 export default function AuthLayout({ children }: { children: ReactNode }) {
   return (
     <div className="grid min-h-svh grid-rows-[auto_1fr] md:grid-cols-[minmax(0,7fr)_minmax(0,9fr)] md:grid-rows-none">
