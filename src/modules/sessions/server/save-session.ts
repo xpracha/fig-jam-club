@@ -1,6 +1,7 @@
 // Creating and saving sessions and their setlists (JAM-1 … JAM-8).
 import "server-only";
 import { and, eq, inArray, sql } from "drizzle-orm";
+import { after } from "next/server";
 
 import { catalogProvider } from "@/modules/songs/catalog/provider";
 import { findOrCreateSong, lookUpSong } from "@/modules/songs/club-songs";
@@ -440,7 +441,8 @@ export const updateSession = async (
     }
     return removed;
   });
-  await sendEmails(setlistChangeEmails(lost));
+  // After the response, so saving doesn't wait for every email.
+  after(() => sendEmails(setlistChangeEmails(lost)));
 };
 
 // signOutListenersOver — lowering the listener capacity signs out the

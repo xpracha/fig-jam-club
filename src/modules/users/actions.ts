@@ -5,11 +5,14 @@
 
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
+import { after } from "next/server";
 
 import type { ActionResult } from "@/lib/action-result";
 import { listCategories } from "@/modules/instruments/server";
 import { auth } from "@/server/auth";
+import { sendEmails } from "@/server/email";
 
+import { reviewedAccountEmail } from "./lib/notifications";
 import { canManageUsers } from "./permissions";
 import {
   deleteUserSchema,
@@ -84,6 +87,7 @@ export const reviewUserAction = async (
   if (!(user && canManageUsers(user.role))) {
     return { ok: false, error: "Unauthorized" };
   }
+  // Read before reviewing: rejecting deletes the account and its email.
   const target = await getUserProfile(parsed.data.userId);
   if (target?.status !== "PENDING") {
     return { ok: false, error: "This registration is no longer pending" };
@@ -91,6 +95,8 @@ export const reviewUserAction = async (
 
   await reviewUser(parsed.data, user.id);
   revalidatePath("/admin/users");
+  // The person learns the decision by email (AUTH-4), sent after the response.
+  after(() => sendEmails([reviewedAccountEmail(target, parsed.data.decision)]));
   return { ok: true };
 };
 
