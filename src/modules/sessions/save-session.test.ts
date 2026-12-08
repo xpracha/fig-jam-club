@@ -13,12 +13,17 @@ import {
   slot,
   song,
   songSuggestion,
+  songVote,
 } from "@/server/db/schema";
-import { resetTestDb } from "@/server/db/test-db";
+import { resetTestDb, TEST_NOW } from "@/server/db/test-db";
 
 import { createSessionAction, updateSessionAction } from "./actions";
 import type { SessionFormInput } from "./schemas";
-import { getEditableSession } from "./server";
+import {
+  changeSessionState,
+  getEditableSession,
+  getSongAgenda,
+} from "./server";
 
 vi.mock("server-only", () => ({}));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
@@ -45,6 +50,7 @@ const FORM: SessionFormInput = {
   instrumentIds: ["vocals", "guitar", "bass"],
   setlist: [
     {
+      source: "song",
       songId: "song-valerie",
       title: "Valerie",
       artist: "Amy Winehouse",
@@ -53,7 +59,7 @@ const FORM: SessionFormInput = {
       slotCount: 3,
     },
     {
-      songId: "new-1",
+      source: "manual",
       title: "Our Own Jam",
       artist: "FI-g House Band",
       genre: "Funk",
@@ -135,7 +141,7 @@ describe("createSessionAction", () => {
       ...FORM,
       setlist: [
         {
-          songId: "new-2",
+          source: "manual",
           title: "valerie",
           artist: "amy winehouse",
           slotCount: 0,
@@ -145,6 +151,74 @@ describe("createSessionAction", () => {
 
     const session = await getEditableSession(id);
     expect(session?.setlist.map((item) => item.id)).toEqual(["song-valerie"]);
+  });
+
+  it("adds a music catalog track with the data looked up on the server, without a suggestion (NFR-2)", async () => {
+    const id = await created({
+      ...FORM,
+      setlist: [
+        {
+          source: "catalog",
+          externalId: "92734438",
+          // What the browser sends is shown only; the server looks it up again.
+          title: "Not the real title",
+          artist: "Nobody",
+          slotCount: 0,
+        },
+      ],
+    });
+
+    const session = await getEditableSession(id);
+    expect(session?.setlist).toEqual([
+      expect.objectContaining({
+        title: "Uptown Funk",
+        artist: "Mark Ronson, Bruno Mars",
+        externalId: "92734438",
+      }),
+    ]);
+    const songId = session?.setlist[0]?.id ?? "";
+    expect(
+      await db.$count(songSuggestion, eq(songSuggestion.songId, songId))
+    ).toBe(0);
+  });
+
+  it("reuses the club's song for a catalog track it already has", async () => {
+    // "Get Lucky" (Deezer 67238735) is the seed's song-get-lucky.
+    const id = await created({
+      ...FORM,
+      setlist: [
+        {
+          source: "catalog",
+          externalId: "67238735",
+          title: "Get Lucky",
+          artist: "Daft Punk",
+          slotCount: 0,
+        },
+      ],
+    });
+
+    const session = await getEditableSession(id);
+    expect(session?.setlist.map((item) => item.id)).toEqual(["song-get-lucky"]);
+    expect(await db.$count(song, eq(song.externalId, "67238735"))).toBe(1);
+  });
+
+  it("refuses a catalog track the catalog doesn't know, saving nothing", async () => {
+    const sessionsBefore = await db.$count(jamSession);
+    expect(
+      await createSessionAction({
+        ...FORM,
+        setlist: [
+          {
+            source: "catalog",
+            externalId: "404",
+            title: "Ghost Track",
+            artist: "Nobody",
+            slotCount: 0,
+          },
+        ],
+      })
+    ).toEqual({ ok: false, error: "“Ghost Track” wasn't found on Deezer" });
+    expect(await db.$count(jamSession)).toBe(sessionsBefore);
   });
 
   it("rejects members and invalid input", async () => {
@@ -200,7 +274,11 @@ const withCapacity = async (listenerCapacity: number) => {
     ...FORM,
     listenerCapacity,
     instrumentIds: before.instrumentIds,
-    setlist: before.setlist.map((item) => ({ ...item, songId: item.id })),
+    setlist: before.setlist.map((item) => ({
+      ...item,
+      source: "song" as const,
+      songId: item.id,
+    })),
   });
 };
 
@@ -223,6 +301,7 @@ describe("updateSessionAction", () => {
       instrumentIds: before.instrumentIds,
       setlist: reordered.map((item) => ({
         ...item,
+        source: "song" as const,
         songId: item.id,
         songKey: item === first ? "Gm" : item.songKey,
       })),
@@ -271,5 +350,89 @@ describe("updateSessionAction", () => {
       ok: false,
       error: "Finished and cancelled sessions can't be edited",
     });
+  });
+});
+
+// TAKE_ON_ME — a suggested song on no setlist, with its author's vote
+const TAKE_ON_ME: SessionFormInput["setlist"][number] = {
+  source: "song",
+  songId: "song-take-on-me",
+  title: "Take On Me",
+  artist: "a-ha",
+  slotCount: 3,
+};
+
+const isSuggested = async (songId: string) =>
+  (await db.$count(songSuggestion, eq(songSuggestion.songId, songId))) === 1;
+
+describe("suggestions of setlist songs (SONG-6)", () => {
+  it("keeps the suggestion of a song on a draft's setlist", async () => {
+    await created({ ...FORM, setlist: [TAKE_ON_ME] });
+
+    expect(await isSuggested("song-take-on-me")).toBe(true);
+    const candidates = await getSongAgenda();
+    expect(candidates.map((candidate) => candidate.id)).toContain(
+      "song-take-on-me"
+    );
+  });
+
+  it("removes the suggestions and votes of the setlist's songs on publishing", async () => {
+    const id = await created({ ...FORM, setlist: [TAKE_ON_ME] });
+    const votesBefore = await db.$count(songVote);
+
+    await changeSessionState(id, "publish", TEST_NOW);
+
+    expect(await isSuggested("song-take-on-me")).toBe(false);
+    // Lucie's own upvote went with it; the song stays as the club's copy.
+    expect(await db.$count(songVote)).toBe(votesBefore - 1);
+    expect(await db.$count(song, eq(song.id, "song-take-on-me"))).toBe(1);
+    // Suggestions on no setlist keep theirs.
+    expect(await isSuggested("song-dreams")).toBe(true);
+    const candidates = await getSongAgenda();
+    expect(candidates.map((candidate) => candidate.id)).not.toContain(
+      "song-take-on-me"
+    );
+  });
+
+  it("removes the suggestion of a song added to a published setlist", async () => {
+    const id = await created();
+    await changeSessionState(id, "publish", TEST_NOW);
+    expect(await isSuggested("song-take-on-me")).toBe(true);
+
+    const result = await updateSessionAction(id, {
+      ...FORM,
+      setlist: [...FORM.setlist, TAKE_ON_ME],
+    });
+
+    expect(result).toEqual({ ok: true, id });
+    expect(await isSuggested("song-take-on-me")).toBe(false);
+  });
+
+  it("keeps the suggestion of a song added to a draft on saving", async () => {
+    const id = await created();
+
+    await updateSessionAction(id, {
+      ...FORM,
+      setlist: [...FORM.setlist, TAKE_ON_ME],
+    });
+
+    expect(await isSuggested("song-take-on-me")).toBe(true);
+  });
+
+  it("keeps the suggestions when a session that already started is saved (SONG-7)", async () => {
+    const past = { ...FORM, startsAt: "2026-01-15T19:00" };
+    const id = await created(past);
+    await db
+      .update(jamSession)
+      .set({ status: "SIGNUPS_CLOSED" })
+      .where(eq(jamSession.id, id));
+
+    const result = await updateSessionAction(id, {
+      ...past,
+      setlist: [...past.setlist, TAKE_ON_ME],
+    });
+
+    expect(result).toEqual({ ok: true, id });
+    expect(await isSuggested("song-take-on-me")).toBe(true);
   });
 });

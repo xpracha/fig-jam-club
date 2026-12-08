@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { suggestSongAction } from "../actions";
 import { createQueryWrapper, stubCatalogSearch } from "../catalog/testing";
+import type { SongState } from "../types";
 import { SuggestSongDialog } from "./suggest-song-dialog";
 
 const push = vi.fn();
@@ -14,16 +15,24 @@ vi.mock("../actions", () => ({ suggestSongAction: vi.fn() }));
 
 const action = vi.mocked(suggestSongAction);
 
-// "Superstition" by Stevie Wonder is already in the catalogue.
-const IN_CATALOGUE = ["2505668"];
+// "Superstition" by Stevie Wonder is on an upcoming setlist; "Mr. Brightside"
+// was played.
+const TRACK_STATES: Record<string, SongState> = {
+  "2505668": { tab: "on-setlist" },
+  "2947340": {
+    tab: "played",
+    lastPlayed: {
+      id: "indie-classics",
+      title: "Indie Classics",
+      startsAt: "2026-10-07T19:00:00+02:00",
+    },
+  },
+};
 
 const openDialog = async () => {
   const user = userEvent.setup();
   render(
-    <SuggestSongDialog
-      catalogTrackIds={IN_CATALOGUE}
-      genres={["Funk", "Rock"]}
-    />,
+    <SuggestSongDialog trackStates={TRACK_STATES} genres={["Funk", "Rock"]} />,
     { wrapper: createQueryWrapper() }
   );
   await user.click(screen.getByRole("button", { name: "Suggest a song" }));
@@ -49,7 +58,7 @@ afterEach(() => {
 });
 
 describe("SuggestSongDialog", () => {
-  it("marks catalog tracks already in the agenda (SONG-3)", async () => {
+  it("marks catalog tracks already on a setlist (SONG-3, SONG-6)", async () => {
     const { user, dialog } = await openDialog();
 
     await user.type(
@@ -68,7 +77,24 @@ describe("SuggestSongDialog", () => {
     });
     const [stevie] = within(results).getAllByRole("listitem");
     expect(stevie).toHaveTextContent("Stevie Wonder · Talking Book");
-    expect(stevie).toHaveTextContent("In agenda");
+    expect(stevie).toHaveTextContent("On setlist");
+  });
+
+  it("offers a played track again, with when it was played", async () => {
+    const { user, dialog } = await openDialog();
+
+    await user.type(
+      within(dialog).getByRole("searchbox", { name: "Search Deezer" }),
+      "brightside"
+    );
+
+    const button = await within(dialog).findByRole("button", {
+      name: "Suggest again Mr. Brightside by The Killers",
+    });
+    expect(button).toBeEnabled();
+    expect(button.closest("li")).toHaveTextContent(
+      "The Killers · Hot Fuss · Played Oct 7, 2026"
+    );
   });
 
   it("suggests a catalog track by its id and closes", async () => {

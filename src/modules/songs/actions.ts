@@ -6,7 +6,6 @@
 import { revalidatePath } from "next/cache";
 
 import type { ActionResult } from "@/lib/action-result";
-import { SessionChangeError } from "@/modules/sessions/server";
 import { canVote } from "@/modules/users/permissions";
 import { getCurrentUser } from "@/modules/users/server";
 
@@ -17,9 +16,11 @@ import { parseAgendaParams, songIdSchema, suggestSongSchema } from "./schemas";
 import {
   addSuggestion,
   getSuggestion,
-  removeSong,
+  removeSuggestion,
+  suggestAgain,
   toggleSongVote,
 } from "./server";
+import type { AddSuggestionResult } from "./server";
 
 // toggleVoteAction — upvote a suggestion, or take the vote back (SONG-4)
 export const toggleVoteAction = async (
@@ -33,8 +34,8 @@ export const toggleVoteAction = async (
   if (!(user && canVote(user.role))) {
     return { ok: false, error: "Only approved members can vote" };
   }
-  // Played songs keep their final votes.
-  if (!(await getSuggestion(parsed.data.songId, user))) {
+  // Only suggestions can be voted on: a song on a setlist or played has none.
+  if (!(await getSuggestion(parsed.data.songId, user, new Date()))) {
     return { ok: false, error: "This song is no longer a suggestion" };
   }
 
@@ -44,8 +45,7 @@ export const toggleVoteAction = async (
 };
 
 // removeSuggestionAction — delete your own suggestion until someone else
-// upvotes it, any off a setlist as a manager, any unplayed as an admin
-// (SONG-1, SONG-9)
+// upvotes it, or any as a manager or admin (SONG-1, SONG-9)
 export const removeSuggestionAction = async (
   input: unknown
 ): Promise<ActionResult> => {
@@ -57,19 +57,15 @@ export const removeSuggestionAction = async (
   if (!user) {
     return { ok: false, error: "Unauthorized" };
   }
-  const suggestion = await getSuggestion(parsed.data.songId, user);
+  const suggestion = await getSuggestion(parsed.data.songId, user, new Date());
   if (!suggestion?.removable) {
     return { ok: false, error: "You can't remove this suggestion" };
   }
 
   try {
-    await removeSong(suggestion.id);
+    await removeSuggestion(suggestion.id);
   } catch (error) {
-    // A rule of the sessions module (a played song) is told as it is; anything
-    // else is logged, and the user gets a message instead of a crash.
-    if (error instanceof SessionChangeError) {
-      return { ok: false, error: error.message };
-    }
+    // Logged; the user gets a message instead of a crash.
     console.error("Removing a song failed", error);
     return { ok: false, error: "The song couldn't be deleted. Try again." };
   }
@@ -81,6 +77,41 @@ export type SuggestSongResult =
   | ActionResult
   /** The song is already in the agenda: where to find it (SONG-3). */
   | { ok: false; error: string; existingHref: SongsRoute };
+
+// toSuggestSongResult — what the user is told about a suggestion
+const toSuggestSongResult = (
+  result: AddSuggestionResult
+): SuggestSongResult => {
+  if (result.ok) {
+    revalidatePath("/songs");
+    return { ok: true };
+  }
+  switch (result.reason) {
+    case "notFound": {
+      return {
+        ok: false,
+        error: `This song wasn't found on ${catalogProvider.name}`,
+      };
+    }
+    case "unavailable": {
+      return {
+        ok: false,
+        error: `${catalogProvider.name} isn't answering. Try again later, or add the song manually.`,
+      };
+    }
+    default: {
+      const { existing, tab } = result;
+      return {
+        ok: false,
+        error:
+          tab === "on-setlist"
+            ? `“${existing.title}” is already on an upcoming setlist`
+            : `“${existing.title}” is already in the song agenda`,
+        existingHref: songsHref(parseAgendaParams({ tab, q: existing.title })),
+      };
+    }
+  }
+};
 
 // suggestSongAction — suggest a music catalog track or a manual song; it starts with
 // the author's upvote (SONG-1 … SONG-3)
@@ -95,29 +126,25 @@ export const suggestSongAction = async (
   if (!(user && canVote(user.role))) {
     return { ok: false, error: "Only approved members can suggest songs" };
   }
+  return toSuggestSongResult(
+    await addSuggestion(parsed.data, user, new Date())
+  );
+};
 
-  const result = await addSuggestion(parsed.data, user);
-  if (!result.ok) {
-    if (result.reason === "notFound") {
-      return {
-        ok: false,
-        error: `This song wasn't found on ${catalogProvider.name}`,
-      };
-    }
-    if (result.reason === "unavailable") {
-      return {
-        ok: false,
-        error: `${catalogProvider.name} isn't answering. Try again later, or add the song manually.`,
-      };
-    }
-    const { existing, tab } = result;
-    return {
-      ok: false,
-      error: `“${existing.title}” is already in the song agenda`,
-      existingHref: songsHref(parseAgendaParams({ tab, q: existing.title })),
-    };
+// suggestAgainAction — suggest a played song again from the Played tab; it
+// starts with the author's upvote (SONG-7)
+export const suggestAgainAction = async (
+  input: unknown
+): Promise<SuggestSongResult> => {
+  const parsed = songIdSchema.safeParse(input);
+  if (!parsed.success) {
+    return { ok: false, error: "Invalid input" };
   }
-
-  revalidatePath("/songs");
-  return { ok: true };
+  const user = await getCurrentUser();
+  if (!(user && canVote(user.role))) {
+    return { ok: false, error: "Only approved members can suggest songs" };
+  }
+  return toSuggestSongResult(
+    await suggestAgain(parsed.data.songId, user, new Date())
+  );
 };

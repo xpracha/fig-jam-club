@@ -6,18 +6,23 @@ import type {
 } from "@/modules/sessions/types";
 import type { CurrentUser } from "@/modules/users/types";
 
-import type { AgendaSong, SongSuggestion } from "../types";
+import type { AgendaSong, OnSetlistSong, SongSuggestion } from "../types";
 import {
   filterSongs,
   findDuplicate,
+  isUpcoming,
   listValues,
+  sortOnSetlist,
   sortPlayed,
   sortSuggestions,
   toAgenda,
+  tookPlace,
 } from "./agenda";
 
 const MEMBER: CurrentUser = { id: "me", name: "Me", role: "member" };
 const MANAGER: CurrentUser = { id: "boss", name: "Boss", role: "manager" };
+/** Friday 4 December 2026, noon. */
+const NOW = new Date("2026-12-04T12:00:00+01:00");
 
 const song = (id: string, overrides: Partial<AgendaSong> = {}): AgendaSong => ({
   id,
@@ -51,12 +56,21 @@ const session = (
     performerIds: [],
   }));
 
+// suggestionRow — the "Suggestions" row of one suggestion for the viewer
+const suggestionRow = (
+  input: AgendaSong,
+  viewer: CurrentUser,
+  setlistSongs: SetlistSongSession[] = []
+) =>
+  toAgenda({ suggestions: [input], songs: [], setlistSongs }, viewer, NOW)
+    .suggestions[0];
+
 // removable — whether the viewer may remove the song
 const removable = (
   input: AgendaSong,
   viewer: CurrentUser,
   setlistSongs: SetlistSongSession[] = []
-) => toAgenda([input], setlistSongs, viewer).suggestions[0]?.removable;
+) => suggestionRow(input, viewer, setlistSongs)?.removable;
 
 // suggestion — a minimal suggestion row for sorting
 const suggestion = (
@@ -68,61 +82,149 @@ const suggestion = (
 
 const ids = (rows: { id: string }[]) => rows.map(({ id }) => id);
 
+// timed — a session's start and state, for the date rules
+const timed = (startsAt: string, status: SessionState) => ({
+  startsAt,
+  status,
+});
+
+// startingAt — a session reference that starts at the given time
+const startingAt = (startsAt: string) => ({
+  id: startsAt,
+  title: "",
+  startsAt,
+});
+
+describe("session dates", () => {
+  const PAST = "2026-12-02T19:00:00+01:00";
+  const NEXT = "2026-12-09T19:00:00+01:00";
+
+  it("counts a published session as played once it started, finished or not", () => {
+    expect(tookPlace(timed(PAST, "FINISHED"), NOW)).toBe(true);
+    expect(tookPlace(timed(PAST, "SIGNUPS_OPEN"), NOW)).toBe(true);
+    expect(tookPlace(timed(PAST, "SIGNUPS_CLOSED"), NOW)).toBe(true);
+    expect(tookPlace(timed(NEXT, "SIGNUPS_OPEN"), NOW)).toBe(false);
+  });
+
+  it("never counts a draft or cancelled session as played", () => {
+    expect(tookPlace(timed(PAST, "DRAFT"), NOW)).toBe(false);
+    expect(tookPlace(timed(PAST, "CANCELLED"), NOW)).toBe(false);
+  });
+
+  it("counts only published sessions that haven't started as upcoming", () => {
+    expect(isUpcoming(timed(NEXT, "SIGNUPS_OPEN"), NOW)).toBe(true);
+    expect(isUpcoming(timed(NEXT, "SIGNUPS_CLOSED"), NOW)).toBe(true);
+    expect(isUpcoming(timed(NEXT, "DRAFT"), NOW)).toBe(false);
+    expect(isUpcoming(timed(NEXT, "CANCELLED"), NOW)).toBe(false);
+    expect(isUpcoming(timed(PAST, "SIGNUPS_OPEN"), NOW)).toBe(false);
+    // The start itself is still upcoming.
+    expect(isUpcoming(timed(NOW.toISOString(), "SIGNUPS_OPEN"), NOW)).toBe(
+      true
+    );
+  });
+});
+
 describe("toAgenda", () => {
   const setlistSongs = [
     ...session("old", "2026-09-01T19:00:00+02:00", "FINISHED", ["1", "2"]),
     ...session("recent", "2026-10-01T19:00:00+02:00", "FINISHED", ["2"]),
-    ...session("next", "2026-12-01T19:00:00+01:00", "SIGNUPS_OPEN", ["1", "3"]),
-    ...session("cancelled", "2026-12-08T19:00:00+01:00", "CANCELLED", ["4"]),
+    // Took place, but nobody marked it finished.
+    ...session("unfinished", "2026-12-02T19:00:00+01:00", "SIGNUPS_CLOSED", [
+      "6",
+    ]),
+    ...session("next", "2026-12-09T19:00:00+01:00", "SIGNUPS_OPEN", ["1", "3"]),
+    ...session("later", "2026-12-16T19:00:00+01:00", "SIGNUPS_OPEN", ["3"]),
+    ...session("cancelled", "2026-11-11T19:00:00+01:00", "CANCELLED", ["4"]),
+    ...session("old-draft", "2026-11-04T19:00:00+01:00", "DRAFT", ["5"]),
+    ...session("draft", "2027-01-27T19:00:00+01:00", "DRAFT", ["7"]),
   ];
-  const songs = ["1", "2", "3", "4", "5"].map((id) => song(id));
-  const agenda = toAgenda(songs, setlistSongs, MEMBER);
+  const songs = ["1", "2", "3", "4", "5", "6", "7"].map((id) => song(id));
+  const agenda = toAgenda(
+    { suggestions: [song("7"), song("8")], songs, setlistSongs },
+    MEMBER,
+    NOW
+  );
 
-  it("keeps songs on an upcoming setlist among suggestions, even if played before", () => {
-    expect(ids(agenda.suggestions)).toEqual(["1", "3", "4", "5"]);
-    expect(agenda.suggestions[0]?.onSetlist).toEqual({
-      id: "next",
-      title: "next",
-      startsAt: "2026-12-01T19:00:00+01:00",
-    });
+  it("lists the stored suggestions, also one on a draft's setlist", () => {
+    expect(ids(agenda.suggestions)).toEqual(["7", "8"]);
   });
 
-  it("does not count cancelled sessions as a setlist", () => {
-    const cancelled = agenda.suggestions.find((row) => row.id === "4");
-    expect(cancelled?.onSetlist).toBeNull();
+  it("lists songs on published upcoming setlists, with every session soonest first", () => {
+    expect(agenda.onSetlist).toEqual([
+      expect.objectContaining({
+        id: "1",
+        sessions: [expect.objectContaining({ id: "next" })],
+      }),
+      expect.objectContaining({
+        id: "3",
+        sessions: [
+          { id: "next", title: "next", startsAt: "2026-12-09T19:00:00+01:00" },
+          {
+            id: "later",
+            title: "later",
+            startsAt: "2026-12-16T19:00:00+01:00",
+          },
+        ],
+      }),
+    ]);
   });
 
-  it("moves played songs to the played list with their latest session", () => {
+  it("lists played songs with their latest session, unfinished ones too", () => {
     expect(agenda.played).toEqual([
+      expect.objectContaining({
+        id: "1",
+        timesPlayed: 1,
+        lastPlayed: expect.objectContaining({ id: "old" }),
+      }),
       expect.objectContaining({
         id: "2",
         timesPlayed: 2,
         lastPlayed: expect.objectContaining({ id: "recent" }),
       }),
+      expect.objectContaining({
+        id: "6",
+        lastPlayed: expect.objectContaining({ id: "unfinished" }),
+      }),
     ]);
   });
 
+  it("tells where else a played song is, or null when it can be suggested again", () => {
+    const alsoIn = new Map(agenda.played.map((row) => [row.id, row.alsoIn]));
+    // "1" is on the next setlist; "2" and "6" are only played.
+    expect(alsoIn.get("1")).toBe("on-setlist");
+    expect(alsoIn.get("2")).toBeNull();
+    const resuggested = toAgenda(
+      { suggestions: [song("2")], songs, setlistSongs },
+      MEMBER,
+      NOW
+    );
+    expect(resuggested.played.find((row) => row.id === "2")?.alsoIn).toBe(
+      "suggestions"
+    );
+  });
+
+  it("puts songs of cancelled sessions and drafts in neither list", () => {
+    for (const id of ["4", "5", "7"]) {
+      expect(ids(agenda.onSetlist), id).not.toContain(id);
+      expect(ids(agenda.played), id).not.toContain(id);
+    }
+  });
+
   it("marks the viewer's votes and own suggestions", () => {
-    const [row] = toAgenda(
-      [
-        song("1", {
-          voterIds: ["me", "x"],
-          suggestedBy: { id: "me", name: "Me", surname: "Self" },
-        }),
-      ],
-      [],
+    const row = suggestionRow(
+      song("1", {
+        voterIds: ["me", "x"],
+        suggestedBy: { id: "me", name: "Me", surname: "Self" },
+      }),
       MEMBER
-    ).suggestions;
+    );
     expect(row).toMatchObject({ votes: 2, voted: true, own: true });
   });
 });
 
-// removeBlock — what stops deleting the song, as the viewer sees it
-const removeBlock = (
-  input: AgendaSong,
-  viewer: CurrentUser,
-  setlistSongs: SetlistSongSession[] = []
-) => toAgenda([input], setlistSongs, viewer).suggestions[0]?.removeBlock;
+// removeBlock — what stops the author deleting the song
+const removeBlock = (input: AgendaSong, viewer: CurrentUser) =>
+  suggestionRow(input, viewer)?.removeBlock;
 
 describe("removeBlock", () => {
   const own = { id: "me", name: "Me", surname: "Self" };
@@ -138,19 +240,6 @@ describe("removeBlock", () => {
     const voted = song("1", { suggestedBy: own, voterIds: ["me", "x"] });
     expect(removeBlock(voted, MEMBER)).toBe("voted");
     expect(removeBlock(voted, MANAGER)).toBe("voted");
-  });
-
-  it("is 'onSetlist' for a song on an upcoming setlist, even with votes", () => {
-    const next = session("next", "2026-12-01T19:00:00+01:00", "SIGNUPS_OPEN", [
-      "1",
-    ]);
-    expect(
-      removeBlock(
-        song("1", { suggestedBy: own, voterIds: ["x"] }),
-        MEMBER,
-        next
-      )
-    ).toBe("onSetlist");
   });
 });
 
@@ -175,37 +264,21 @@ describe("removable", () => {
     expect(removable(song("1"), MEMBER)).toBe(false);
   });
 
-  it("lets managers remove any suggestion", () => {
-    expect(removable(song("1", { voterIds: ["x", "y"] }), MANAGER)).toBe(true);
+  it("lets managers and admins remove any suggestion (SONG-9)", () => {
+    const voted = song("1", { voterIds: ["x", "y"] });
+    expect(removable(voted, MANAGER)).toBe(true);
+    expect(removable(voted, { ...MANAGER, role: "admin" })).toBe(true);
   });
 
-  it("keeps songs on a setlist", () => {
-    const next = session("next", "2026-12-01T19:00:00+01:00", "SIGNUPS_OPEN", [
-      "1",
-    ]);
-    expect(removable(song("1"), MANAGER, next)).toBe(false);
-  });
-
-  it("lets admins remove a song on a setlist too", () => {
-    const next = session("next", "2026-12-01T19:00:00+01:00", "SIGNUPS_OPEN", [
-      "1",
-    ]);
-    const admin = { ...MANAGER, role: "admin" as const };
-    expect(removable(song("1"), admin, next)).toBe(true);
-  });
-
-  it("keeps songs on a draft setlist, even for members who can't see the draft", () => {
+  it("ignores setlists: a suggestion is never on a published one", () => {
     const draft = session("draft", "2027-01-27T19:00:00+01:00", "DRAFT", ["1"]);
+    const played = session("old", "2026-09-01T19:00:00+02:00", "FINISHED", [
+      "1",
+    ]);
     const ownSong = song("1", { suggestedBy: own });
-    const [row] = toAgenda([ownSong], draft, MEMBER).suggestions;
-    expect(row).toMatchObject({
-      removable: false,
-      removeBlock: "onSetlist",
-      onSetlist: null,
-    });
-    expect(
-      toAgenda([ownSong], draft, MANAGER).suggestions[0]?.onSetlist
-    ).toMatchObject({ id: "draft" });
+    expect(removable(ownSong, MEMBER, draft)).toBe(true);
+    // Played before and suggested again.
+    expect(removable(ownSong, MEMBER, played)).toBe(true);
   });
 
   it("does not let guests delete", () => {
@@ -257,20 +330,48 @@ describe("sorting", () => {
     expect(ids(sortSuggestions(rows, "newest"))).toEqual(["3", "1", "2"]);
   });
 
-  it("sorts played songs by the latest session, then by votes", () => {
+  it("sorts played songs by the latest session, then by title", () => {
     const { played } = toAgenda(
-      [
-        song("1", { voterIds: ["a"] }),
-        song("2", { voterIds: ["a", "b"] }),
-        song("3"),
-      ],
-      [
-        ...session("sep", "2026-09-01T19:00:00+02:00", "FINISHED", ["3"]),
-        ...session("oct", "2026-10-01T19:00:00+02:00", "FINISHED", ["1", "2"]),
-      ],
-      MEMBER
+      {
+        suggestions: [],
+        songs: [
+          song("1", { title: "B" }),
+          song("2", { title: "A" }),
+          song("3", { title: "C" }),
+        ],
+        setlistSongs: [
+          ...session("sep", "2026-09-01T19:00:00+02:00", "FINISHED", ["3"]),
+          ...session("oct", "2026-10-01T19:00:00+02:00", "FINISHED", [
+            "1",
+            "2",
+          ]),
+        ],
+      },
+      MEMBER,
+      NOW
     );
     expect(ids(sortPlayed(played, "recent"))).toEqual(["2", "1", "3"]);
+  });
+
+  it("sorts songs on setlists by their next session, then by title", () => {
+    const onSetlist = [
+      {
+        id: "1",
+        title: "B",
+        sessions: [startingAt("2026-12-16T19:00:00+01:00")],
+      },
+      {
+        id: "2",
+        title: "C",
+        sessions: [startingAt("2026-12-09T19:00:00+01:00")],
+      },
+      {
+        id: "3",
+        title: "A",
+        sessions: [startingAt("2026-12-16T19:00:00+01:00")],
+      },
+    ] as OnSetlistSong[];
+    expect(ids(sortOnSetlist(onSetlist, "date"))).toEqual(["2", "3", "1"]);
   });
 });
 

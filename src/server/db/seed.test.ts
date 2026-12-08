@@ -2,7 +2,7 @@
 // Node, not jsdom: the database client needs Node's build of @libsql/client.
 // Checks that the seed data follows the club's rules, so the demo never shows
 // an impossible state.
-import { eq } from "drizzle-orm";
+import { eq, notInArray } from "drizzle-orm";
 import { beforeAll, describe, expect, it } from "vitest";
 
 import { byQueueOrder } from "@/modules/sessions/lib/rows";
@@ -194,6 +194,27 @@ describe("seed data follows the rules", () => {
       .innerJoin(jamSession, eq(jamSession.id, setlistItem.sessionId));
     for (const row of played) {
       expect(row.createdAt.getTime(), row.id).toBeLessThan(
+        row.startsAt.getTime()
+      );
+    }
+  });
+
+  // Publishing removed them (SONG-6); a played song may be suggested again
+  // after the session (SONG-7).
+  it("suggests songs of published setlists only again after they were played", async () => {
+    const rows = await db
+      .select({
+        id: songSuggestion.id,
+        suggestedAt: songSuggestion.suggestedAt,
+        startsAt: jamSession.startsAt,
+      })
+      .from(songSuggestion)
+      .innerJoin(setlistItem, eq(setlistItem.songId, songSuggestion.songId))
+      .innerJoin(jamSession, eq(jamSession.id, setlistItem.sessionId))
+      .where(notInArray(jamSession.status, ["DRAFT", "CANCELLED"] as const));
+    expect(rows.length).toBeGreaterThan(0);
+    for (const row of rows) {
+      expect(row.suggestedAt.getTime(), row.id).toBeGreaterThan(
         row.startsAt.getTime()
       );
     }

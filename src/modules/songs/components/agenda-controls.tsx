@@ -3,7 +3,6 @@
 import { ChevronDownIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
-import type { ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -132,31 +131,5 @@ export const FilterMenu = ({ label, value, options }: FilterMenuProps) => {
         </DropdownMenuGroup>
       </DropdownMenuContent>
     </DropdownMenu>
-  );
-};
-
-interface FilterToggleProps {
-  pressed: boolean;
-  /** Where to go when toggled. */
-  href: SongsRoute;
-  children: ReactNode;
-}
-
-// FilterToggle — on/off filter button, e.g. "Hide songs on setlist"
-export const FilterToggle = ({
-  pressed,
-  href,
-  children,
-}: FilterToggleProps) => {
-  const replace = useReplace();
-  return (
-    <Button
-      variant={pressed ? "default" : "outline"}
-      aria-pressed={pressed}
-      onClick={() => replace(href)}
-      className="w-full min-w-0 sm:w-auto"
-    >
-      <span className="truncate">{children}</span>
-    </Button>
   );
 };

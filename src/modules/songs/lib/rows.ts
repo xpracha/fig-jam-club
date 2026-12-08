@@ -4,7 +4,7 @@ import type {
 } from "@/modules/sessions/types";
 import type { song } from "@/server/db/schema";
 
-import type { AgendaSong, SongPerson } from "../types";
+import type { AgendaSong, ClubSong, SongPerson } from "../types";
 
 // SongRow — a song as stored
 export type SongRow = typeof song.$inferSelect;
@@ -14,18 +14,16 @@ interface VoteRow {
   userId: string;
 }
 
-// CatalogueSongRow — a song with its suggestion's author and voters; no
-// suggestion for a song a manager put straight on a setlist
-export type CatalogueSongRow = SongRow & {
-  suggestion: {
-    suggestedAt: Date;
-    author: SongPerson | null;
-    votes: VoteRow[];
-  } | null;
-};
+// SuggestionRow — a suggestion with its song, author and voters
+export interface SuggestionRow {
+  suggestedAt: Date;
+  song: SongRow;
+  author: SongPerson | null;
+  votes: VoteRow[];
+}
 
-// toCatalogueSong — song row to the song agenda's catalogue entry
-export const toCatalogueSong = (row: CatalogueSongRow): AgendaSong => ({
+// toClubSong — song row to the club's catalogue entry
+export const toClubSong = (row: SongRow): ClubSong => ({
   id: row.id,
   title: row.title,
   artist: row.artist,
@@ -35,9 +33,14 @@ export const toCatalogueSong = (row: CatalogueSongRow): AgendaSong => ({
   externalSource: row.externalSource,
   externalId: row.externalId,
   link: row.link,
-  suggestedBy: row.suggestion?.author ?? null,
-  suggestedAt: (row.suggestion?.suggestedAt ?? row.createdAt).toISOString(),
-  voterIds: row.suggestion?.votes.map((vote) => vote.userId) ?? [],
+});
+
+// toAgendaSong — suggestion row to a suggested song of the agenda
+export const toAgendaSong = (row: SuggestionRow): AgendaSong => ({
+  ...toClubSong(row.song),
+  suggestedBy: row.author,
+  suggestedAt: row.suggestedAt.toISOString(),
+  voterIds: row.votes.map((vote) => vote.userId),
 });
 
 // toSong — song row to a song on a setlist
@@ -48,12 +51,14 @@ export const toSong = (row: SongRow): Song => ({
   coverUrl: row.coverUrl ?? undefined,
   link: row.link ?? undefined,
   genre: row.genre ?? undefined,
+  externalId: row.externalId ?? undefined,
 });
 
-// toVotedSong — song row to a setlist candidate with its suggestion's vote count
-export const toVotedSong = (
-  row: SongRow & { suggestion: { votes: VoteRow[] } | null }
-): SessionAgendaSong => ({
-  ...toSong(row),
-  votes: row.suggestion?.votes.length ?? 0,
+// toVotedSong — suggestion row to a setlist candidate with its vote count
+export const toVotedSong = (row: {
+  song: SongRow;
+  votes: VoteRow[];
+}): SessionAgendaSong => ({
+  ...toSong(row.song),
+  votes: row.votes.length,
 });

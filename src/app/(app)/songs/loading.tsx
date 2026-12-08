@@ -19,8 +19,9 @@ const SongsLoadingPage = () => (
       </p>
     </div>
 
-    <div className="flex gap-7">
+    <div className="flex gap-5 sm:gap-7">
       <Skeleton className="h-7 w-32" />
+      <Skeleton className="h-7 w-28" />
       <Skeleton className="h-7 w-24" />
     </div>
 

@@ -46,6 +46,8 @@ export interface Song {
   /** Optional link for a song added manually (SONG-2). */
   link?: string;
   genre?: string;
+  /** Its music catalog track, if it came from there. */
+  externalId?: string;
 }
 
 /** A song from the songs agenda with its upvotes. */

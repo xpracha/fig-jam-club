@@ -1,10 +1,17 @@
 import type { Route } from "next";
 
-import type { AgendaParams } from "./types";
+import type { AgendaParams, AgendaTab } from "./types";
 
 export type SongsRoute = Route<"/songs" | `/songs?${string}`>;
 
-const DEFAULT_SORT = { suggestions: "votes", played: "recent" } as const;
+const NO_FILTERS = { q: "", genre: null, artist: null };
+
+/** Each tab with its default sort and no filters. */
+const TAB_DEFAULTS: { [T in AgendaTab]: Extract<AgendaParams, { tab: T }> } = {
+  suggestions: { ...NO_FILTERS, tab: "suggestions", sort: "votes" },
+  "on-setlist": { ...NO_FILTERS, tab: "on-setlist", sort: "date" },
+  played: { ...NO_FILTERS, tab: "played", sort: "recent" },
+};
 
 /** Link to the song agenda in the given state; defaults are left out of the URL. */
 export const songsHref = (params: AgendaParams): SongsRoute => {
@@ -15,7 +22,7 @@ export const songsHref = (params: AgendaParams): SongsRoute => {
   if (params.q !== "") {
     search.set("q", params.q);
   }
-  if (params.sort !== DEFAULT_SORT[params.tab]) {
+  if (params.sort !== TAB_DEFAULTS[params.tab].sort) {
     search.set("sort", params.sort);
   }
   if (params.genre !== null) {
@@ -24,24 +31,10 @@ export const songsHref = (params: AgendaParams): SongsRoute => {
   if (params.artist !== null) {
     search.set("artist", params.artist);
   }
-  if (params.tab === "suggestions" && params.hideOnSetlist) {
-    search.set("hide", "1");
-  }
   const query = search.toString();
   return query === "" ? "/songs" : `/songs?${query}`;
 };
 
 /** Link to one tab of the agenda with its default sort and no filters. */
-export const songsTabHref = (tab: AgendaParams["tab"]): SongsRoute =>
-  songsHref(
-    tab === "played"
-      ? { tab, sort: "recent", q: "", genre: null, artist: null }
-      : {
-          tab,
-          sort: "votes",
-          q: "",
-          genre: null,
-          artist: null,
-          hideOnSetlist: false,
-        }
-  );
+export const songsTabHref = (tab: AgendaTab): SongsRoute =>
+  songsHref(TAB_DEFAULTS[tab]);

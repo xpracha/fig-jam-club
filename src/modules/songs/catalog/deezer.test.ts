@@ -69,6 +69,14 @@ describe("deezerCatalog.search", () => {
     ]);
   });
 
+  it("lists a track Deezer sends twice only once", async () => {
+    const OTHER = { ...GET_LUCKY, id: 1, title_short: "Instant Crush" };
+    answer({ "/search": { data: [GET_LUCKY, OTHER, GET_LUCKY] } });
+
+    const results = await deezerCatalog.search("daft punk");
+    expect(results.map((track) => track.externalId)).toEqual(["66609426", "1"]);
+  });
+
   it("asks in English for a limited number of results", async () => {
     const fetch = answer({ "/search": { data: [] } });
     await deezerCatalog.search(" daft punk ");
