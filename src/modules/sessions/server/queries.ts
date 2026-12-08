@@ -122,7 +122,10 @@ export const getSessionDetail = cache(
   async (
     id: string,
     viewer: CurrentUser
-  ): Promise<(SessionDetail & { managerId: string | null }) | null> => {
+  ): Promise<
+    | (SessionDetail & { managerId: string | null; listenerCapacity: number })
+    | null
+  > => {
     const row = await db.query.jamSession.findFirst({
       where: and(eq(jamSession.id, id), hiddenDrafts(viewer)),
       with: withSetlist,
@@ -139,6 +142,7 @@ export const getSessionDetail = cache(
         viewer.id
       ),
       managerId: row.managerId,
+      listenerCapacity: row.listenerCapacity,
     };
   }
 );

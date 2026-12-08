@@ -409,6 +409,26 @@ describe("SessionEditor", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("refuses a manual song already on the setlist with a toast", async () => {
+    const error = vi.spyOn(toast, "error");
+    const user = renderEditor();
+
+    await openAddSong(user, "Add manually");
+    await user.type(screen.getByLabelText("Song title"), "superstition");
+    await user.type(screen.getByLabelText("Artist"), "Stevie Wonder");
+    await user.click(screen.getByRole("button", { name: "Add to setlist" }));
+
+    expect(error).toHaveBeenCalledWith(
+      "superstition is already on the setlist"
+    );
+    // Not added: the form keeps what was typed.
+    expect(screen.getByLabelText("Song title")).toHaveValue("superstition");
+    await closeDialog(user);
+    expect(
+      setlistTitles().filter((title) => /superstition/iu.test(title ?? ""))
+    ).toHaveLength(1);
+  });
+
   it("adds a manual song with a genre, refusing an invalid link", async () => {
     const user = renderEditor();
     const add = () =>

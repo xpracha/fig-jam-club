@@ -36,7 +36,7 @@ const slotChipVariants = cva(
 
 interface SlotChipProps {
   instrument: string;
-  /** Places in the slot; more than one shows "x/y signed up" with an expandable list. */
+  /** Places in the slot, shown as "x/y"; more than one expands to the list of players. */
   capacity?: number;
   /** Signed-up players; mark the viewer with `isViewer`. */
   players?: SlotPerson[];
@@ -63,6 +63,7 @@ const PlayerName = ({ person }: { person: SlotPerson }) => (
       )}
     />
     <span
+      title={[person.name, person.surname].filter(Boolean).join(" ")}
       className={cn(
         "truncate font-semibold",
         person.isViewer && "text-primary"
@@ -103,24 +104,30 @@ export const SlotChip = ({
   const action = onAction ? SLOT_ACTIONS[state] : undefined;
   const [player] = players;
   const freePlaces = Math.max(0, capacity - players.length);
+  const count = `${players.length}/${capacity}`;
 
   return (
     <div
       data-state={state}
       className={cn(slotChipVariants({ state }), className)}
     >
-      <div className="flex h-10 min-w-0 items-center justify-between gap-3 px-3">
-        <span className="font-heading truncate font-bold">{instrument}</span>
+      {/* The instrument and the count always show; names go below, so a long
+        one never hides the instrument. */}
+      <div className="flex h-10 min-w-0 items-center justify-between gap-2 px-3">
+        <span className="font-heading truncate font-bold" title={instrument}>
+          {instrument}
+        </span>
 
         {capacity > 1 ? (
           <button
             type="button"
             aria-expanded={expanded}
             aria-controls={placesId}
+            aria-label={`${count} signed up`}
             onClick={() => setExpanded((open) => !open)}
-            className="focus-ring flex shrink-0 items-center gap-1 self-stretch rounded-sm font-semibold hover:underline"
+            className="focus-ring flex shrink-0 items-center gap-1 self-stretch rounded-sm font-semibold tabular-nums hover:underline"
           >
-            {players.length}/{capacity} signed up
+            {count}
             <ChevronDownIcon
               aria-hidden
               className={cn(
@@ -130,9 +137,18 @@ export const SlotChip = ({
             />
           </button>
         ) : (
-          <SinglePlace player={player} />
+          <span className="shrink-0 font-semibold tabular-nums">
+            {count}
+            <span className="sr-only"> signed up</span>
+          </span>
         )}
       </div>
+
+      {capacity > 1 ? null : (
+        <div className="flex min-w-0 px-3 pb-2">
+          <SinglePlace player={player} />
+        </div>
+      )}
 
       {capacity > 1 && expanded ? (
         <ul

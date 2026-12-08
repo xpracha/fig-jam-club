@@ -19,7 +19,8 @@ export type SignUpResult =
         | "alreadyIn"
         | "otherInstrument"
         | "notPlaying"
-        | "notQueued";
+        | "notQueued"
+        | "listener";
     };
 
 type Failure = Extract<SignUpResult, { ok: false }>;

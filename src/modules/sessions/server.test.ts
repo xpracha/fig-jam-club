@@ -10,7 +10,9 @@ import { jamSession } from "@/server/db/schema";
 import { resetTestDb, TEST_NOW } from "@/server/db/test-db";
 
 import {
+  changeListener,
   changeSlotSignUp,
+  getListenerPlaces,
   getEditableSession,
   getNextSession,
   getPastSessions,
@@ -43,6 +45,13 @@ const ADMIN: CurrentUser = { id: "mock", name: "Demo", role: "admin" };
 const ZUZANA: CurrentUser = {
   id: "user-zuzana",
   name: "Zuzana Nová",
+  role: "member",
+};
+
+// Approved, with no place at the Funk & Soul Jam: Zuzana listens there.
+const ROBERT: CurrentUser = {
+  id: "user-robert",
+  name: "Robert Kříž",
   role: "member",
 };
 
@@ -317,12 +326,12 @@ describe("changeSlotSignUp", () => {
         itemId: "funk-soul-jam-2",
         instrument: "Vocals",
       },
-      ZUZANA
+      ROBERT
     );
 
     expect(result).toEqual({ ok: true });
     const vocals = await slotOf("funk-soul-jam-2", "Vocals");
-    expect(people(vocals?.players)).toEqual(["user-klara", "user-zuzana"]);
+    expect(people(vocals?.players)).toEqual(["user-klara", "user-robert"]);
   });
 
   it("gives the place of a player who signs out to the first substitute", async () => {
@@ -355,12 +364,12 @@ describe("changeSlotSignUp", () => {
         itemId: "funk-soul-jam-1",
         instrument: "Keys",
       },
-      ZUZANA
+      ROBERT
     );
 
     expect(result).toEqual({ ok: true });
     const keys = await slotOf("funk-soul-jam-1", "Keys");
-    expect(people(keys?.queue)).toEqual(["user-hana", "user-zuzana"]);
+    expect(people(keys?.queue)).toEqual(["user-hana", "user-robert"]);
   });
 
   it("takes the user out of a queue", async () => {
@@ -387,7 +396,7 @@ describe("changeSlotSignUp", () => {
         itemId: "funk-soul-jam-1",
         instrument: "Drums",
       },
-      ZUZANA
+      ROBERT
     );
 
     expect(result).toEqual({ ok: false, reason: "full" });
@@ -405,7 +414,7 @@ describe("changeSlotSignUp", () => {
           itemId: "welcome-jam-1",
           instrument: "Vocals",
         },
-        ZUZANA
+        ROBERT
       )
     ).toEqual({ ok: false, reason: "closed" });
   });
@@ -419,8 +428,98 @@ describe("changeSlotSignUp", () => {
           itemId: "movie-soundtracks-1",
           instrument: "Vocals",
         },
-        ZUZANA
+        ROBERT
       )
     ).toEqual({ ok: false, reason: "notFound" });
+  });
+});
+
+// places — the listener places of a session as the user sees them
+const places = (sessionId: string, capacity: number, user: CurrentUser) =>
+  getListenerPlaces(sessionId, capacity, user.id);
+
+describe("changeListener", () => {
+  it("registers a member to listen", async () => {
+    expect(
+      await changeListener({ kind: "join", sessionId: "funk-soul-jam" }, ROBERT)
+    ).toEqual({ ok: true });
+
+    const result = await places("funk-soul-jam", 40, ROBERT);
+    expect(result.viewer).toEqual({ status: "attending" });
+    expect(result.attending).toBe(4);
+  });
+
+  it("puts a member on the waitlist when the room is full", async () => {
+    await changeListener(
+      { kind: "join", sessionId: "acoustic-warm-up" },
+      ROBERT
+    );
+
+    const result = await places("acoustic-warm-up", 3, ROBERT);
+    expect(result.viewer).toEqual({ status: "waitlisted", position: 3 });
+    expect(result).toMatchObject({ attending: 3, waitlisted: 3 });
+  });
+
+  it("moves the first waiting up when a listener leaves (LIST-3)", async () => {
+    const jakub: CurrentUser = {
+      id: "user-jakub",
+      name: "Jakub",
+      role: "member",
+    };
+    expect(
+      await changeListener(
+        { kind: "leave", sessionId: "acoustic-warm-up" },
+        jakub
+      )
+    ).toEqual({ ok: true });
+
+    const viewer = await places("acoustic-warm-up", 3, MEMBER);
+    expect(viewer.viewer).toEqual({ status: "attending" });
+  });
+
+  it("refuses a member who plays at the session (rule 6)", async () => {
+    const klara: CurrentUser = {
+      id: "user-klara",
+      name: "Klára",
+      role: "member",
+    };
+    expect(
+      await changeListener({ kind: "join", sessionId: "funk-soul-jam" }, klara)
+    ).toEqual({ ok: false, reason: "performer" });
+  });
+
+  it("refuses a slot sign-up of a listener (rule 6)", async () => {
+    expect(
+      await changeSlotSignUp(
+        {
+          kind: "signUp",
+          sessionId: "funk-soul-jam",
+          itemId: "funk-soul-jam-2",
+          instrument: "Vocals",
+        },
+        ZUZANA
+      )
+    ).toEqual({ ok: false, reason: "listener" });
+  });
+
+  it("refuses twice and leaving without a place", async () => {
+    expect(
+      await changeListener({ kind: "join", sessionId: "funk-soul-jam" }, ZUZANA)
+    ).toEqual({ ok: false, reason: "alreadyIn" });
+    expect(
+      await changeListener(
+        { kind: "leave", sessionId: "funk-soul-jam" },
+        ROBERT
+      )
+    ).toEqual({ ok: false, reason: "notRegistered" });
+  });
+
+  it("refuses sessions that don't take sign-ups", async () => {
+    expect(
+      await changeListener(
+        { kind: "join", sessionId: "late-night-blues" },
+        ROBERT
+      )
+    ).toEqual({ ok: false, reason: "closed" });
   });
 });

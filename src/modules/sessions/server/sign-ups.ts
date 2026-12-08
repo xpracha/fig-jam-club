@@ -15,6 +15,7 @@ import type { SignUpResult } from "../lib/sign-ups";
 import type { SlotChange, SlotChangeInput } from "../schemas";
 import type { SetlistSlot } from "../types";
 import { withSetlist } from "./constants";
+import { listsAsListener } from "./listeners";
 import { hiddenDrafts } from "./shared";
 
 // toSlotPerson — the user as shown in a slot
@@ -66,6 +67,12 @@ export const changeSlotSignUp = async (
     });
     if (!row) {
       return { ok: false, reason: "notFound" };
+    }
+
+    // A member is a listener or a performer at a session, not both (rule 6).
+    const joins = kind === "signUp" || kind === "joinQueue";
+    if (joins && (await listsAsListener(tx, sessionId, user.id))) {
+      return { ok: false, reason: "listener" };
     }
 
     const session = toSessionDetail(row);

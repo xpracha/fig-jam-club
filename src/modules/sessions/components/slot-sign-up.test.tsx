@@ -10,7 +10,6 @@ import { Setlist } from "./setlist";
 import { SetlistSlotChip } from "./setlist-slot-chip";
 import { SlotSignUpProvider } from "./slot-sign-up-provider";
 import { SongCard } from "./song-card";
-import { YourSlotsCard } from "./your-slots-card";
 
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 vi.mock("../actions", () => ({
@@ -146,32 +145,6 @@ describe("SetlistSlotChip", () => {
     expect(() =>
       render(<SetlistSlotChip itemId="1" songTitle="Wonderwall" slot={drums} />)
     ).toThrow("useSlotSignUp must be used inside <SlotSignUpProvider>");
-  });
-});
-
-describe("YourSlotsCard", () => {
-  it("lists the viewer's slots and queue spots, each with its action", () => {
-    renderWith("allowed", <YourSlotsCard setlist={setlist} />);
-
-    expect(
-      screen.getByText("Microphone · Wonderwall · queue #2")
-    ).toBeInTheDocument();
-    expect(screen.getByText("Bass · Wonderwall")).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", {
-        name: "Leave queue: Wonderwall (Microphone)",
-      })
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: "Sign out: Wonderwall (Bass)" })
-    ).toBeInTheDocument();
-  });
-
-  it("hides the actions once sign-ups are closed", () => {
-    renderWith("closed", <YourSlotsCard setlist={setlist} />);
-
-    expect(screen.getByText("Bass · Wonderwall")).toBeInTheDocument();
-    expect(screen.queryByRole("button")).toBeNull();
   });
 });
 

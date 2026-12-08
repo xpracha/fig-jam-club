@@ -215,4 +215,10 @@ export const slotChangeSchema = z.object({
 });
 
 export type SlotChange = (typeof SLOT_CHANGES)[number];
+
+// listenerChangeSchema — register to listen at a session or stop (LIST-1)
+export const listenerChangeSchema = z.object({
+  kind: z.enum(["join", "leave"]),
+  sessionId: z.string().min(1),
+});
 export type SlotChangeInput = z.infer<typeof slotChangeSchema>;

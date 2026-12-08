@@ -20,12 +20,16 @@ export const useSetlist = (form: UseFormReturn<SessionFormInput>) => {
   const isOnSetlist = (song: SetlistSongPick) =>
     isSongOnSetlist(setlist.fields.map(toSetlistSong), toSetlistSong(song));
 
+  // addSong — appends the song; a duplicate is refused with a toast, and the
+  // false keeps the manual form filled so it can be fixed
   const addSong = (song: SetlistSongPick) => {
     if (isOnSetlist(song)) {
-      return;
+      toast.error(`${song.title} is already on the setlist`);
+      return false;
     }
     setlist.append({ ...song, slots: [] });
     toast.success(`${song.title} added to the setlist`);
+    return true;
   };
 
   const removeSong = (index: number) => {
