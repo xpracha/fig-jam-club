@@ -12,7 +12,7 @@ const SongsLoadingPage = () => (
   >
     <output className="sr-only">Loading songs…</output>
 
-    <AgendaHeader canSuggest={false} trackStates={{}} genres={[]} />
+    <AgendaHeader canSuggest={false} loading trackStates={{}} genres={[]} />
 
     <div className="flex gap-5 sm:gap-7">
       <Skeleton className="h-7 w-32" />

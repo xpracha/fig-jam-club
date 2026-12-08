@@ -94,6 +94,25 @@ describe("AgendaSearch", () => {
     );
   });
 
+  it("shows an outside search for a text it searched before (Show it)", () => {
+    const { rerender } = render(<AgendaSearch params={params} />);
+    const searched = (q: string) => {
+      act(() => vi.advanceTimersByTime(300));
+      rerender(<AgendaSearch params={{ ...params, q }} />);
+    };
+
+    type("Zombie");
+    searched("Zombie");
+    type("");
+    searched("");
+    // "Show it" on a duplicate of Zombie
+    rerender(<AgendaSearch params={{ ...params, q: "Zombie" }} />);
+
+    expect(screen.getByRole("searchbox", { name: "Search" })).toHaveValue(
+      "Zombie"
+    );
+  });
+
   it("drops a pending search when unmounted", () => {
     const { unmount } = render(<AgendaSearch params={params} />);
 

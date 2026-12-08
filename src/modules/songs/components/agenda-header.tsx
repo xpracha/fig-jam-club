@@ -1,9 +1,13 @@
+import { Skeleton } from "@/components/ui/skeleton";
+
 import type { SongState } from "../types";
 import { SuggestSongDialog } from "./suggest-song-dialog";
 
 interface AgendaHeaderProps {
   /** The viewer may suggest songs (members and up). */
   canSuggest: boolean;
+  /** Loading: keeps the place of the "Suggest a song" button. */
+  loading?: boolean;
   /** Where the agenda has each music catalog track, by its id (SONG-3). */
   trackStates: Record<string, SongState>;
   genres: string[];
@@ -12,6 +16,7 @@ interface AgendaHeaderProps {
 // AgendaHeader — page title, intro and the "Suggest a song" action
 export const AgendaHeader = ({
   canSuggest,
+  loading = false,
   trackStates,
   genres,
 }: AgendaHeaderProps) => (
@@ -23,7 +28,8 @@ export const AgendaHeader = ({
         Most-voted songs are picked for setlists first.
       </p>
     </div>
-    {canSuggest ? (
+    {loading ? <Skeleton className="h-10 w-40 shrink-0" /> : null}
+    {canSuggest && !loading ? (
       <SuggestSongDialog trackStates={trackStates} genres={genres} />
     ) : null}
   </div>

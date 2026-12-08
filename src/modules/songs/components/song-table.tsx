@@ -55,6 +55,10 @@ const SortHeaderLink = ({ sort }: { sort: SortLink }) => {
       )}
     >
       {sort.label}
+      {/* aria-sort on the header can't tell Title from Artist. */}
+      {sort.dir ? (
+        <span className="sr-only">, sorted {ARIA_SORT[sort.dir]}</span>
+      ) : null}
       <Icon aria-hidden className="size-3.5" />
     </Link>
   );

@@ -39,7 +39,9 @@ export const AgendaSearch = ({ params }: { params: AgendaParams }) => {
   // The timer runs after this render, so it reads the params from a ref:
   // a filter picked while typing must not be undone by the search.
   const latestParams = useRef(params);
-  // Searches this field put in the URL, to tell them from other navigations.
+  // Searches this field sent and the URL hasn't shown yet, to tell them from
+  // other navigations. Each is forgotten once it arrives, so an outside link
+  // to a text searched earlier still reaches the field.
   const sent = useRef(new Set<string>());
 
   useEffect(() => {
@@ -50,7 +52,7 @@ export const AgendaSearch = ({ params }: { params: AgendaParams }) => {
   // Another navigation changed the search (e.g. "Show it" on a duplicate
   // suggestion): show it in the field, so it can be edited or cleared.
   useEffect(() => {
-    if (sent.current.has(params.q)) {
+    if (sent.current.delete(params.q)) {
       return;
     }
     clearTimeout(timer.current);

@@ -30,9 +30,10 @@ const columns = (params: SuggestionParams): SongTableColumn[] => [
     sorts: [sortLink(params, "genre", "Genre")],
   },
   {
-    label: "Suggested by",
+    // Sorts by when, not by whom: the cell reads "Lucie P. · Oct 20".
+    label: "Suggested",
     className: "hidden lg:table-cell",
-    sorts: [sortLink(params, "suggested", "Suggested by")],
+    sorts: [sortLink(params, "suggested", "Suggested")],
   },
   { label: "Votes", sorts: [sortLink(params, "votes", "Votes")] },
   { label: "Actions", srOnly: true },

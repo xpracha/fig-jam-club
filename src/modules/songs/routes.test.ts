@@ -4,6 +4,11 @@ import { songsHref, sortHref } from "./routes";
 import { parseAgendaParams } from "./schemas";
 
 describe("parseAgendaParams", () => {
+  it("cuts a long search instead of dropping it (Show it on a long title)", () => {
+    const title = "x".repeat(150);
+    expect(parseAgendaParams({ q: title }).q).toBe("x".repeat(100));
+  });
+
   it("defaults to suggestions sorted by votes", () => {
     expect(parseAgendaParams({})).toEqual({
       tab: "suggestions",

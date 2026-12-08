@@ -26,7 +26,13 @@ const agendaSearchSchema = z.object({
   ),
   q: z.preprocess(
     firstValue,
-    z.string().trim().max(MAX_QUERY_LENGTH).catch("")
+    // Cut, not dropped: "Show it" links a duplicate by its title, which may
+    // be longer (manual titles allow 200 characters).
+    z
+      .string()
+      .trim()
+      .transform((q) => q.slice(0, MAX_QUERY_LENGTH))
+      .catch("")
   ),
   sort: text.catch(undefined),
   dir: text.catch(undefined),
