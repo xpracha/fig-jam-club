@@ -8,9 +8,13 @@ import {
 // Each font exposes a CSS variable; globals.css maps them to the
 // semantic --type-* tokens. Swap a font here, nothing else changes.
 
+// Not preloaded: the display face is only on the landing hero (type-display),
+// so the other pages don't download ~50 kB they never use. The hero shows the
+// size-adjusted fallback until Syne arrives.
 const syne = Syne({
   subsets: ["latin", "latin-ext"],
   variable: "--font-syne",
+  preload: false,
 });
 
 const spaceGrotesk = Space_Grotesk({
