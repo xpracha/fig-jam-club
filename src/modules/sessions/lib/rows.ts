@@ -120,7 +120,10 @@ const toSetlistEntry = ({
   ...toSong(song),
   songKey: songKey ?? undefined,
   bpm: tempo ?? undefined,
-  slotCount: slots.length,
+  slots: slots.toSorted(bySlotOrder).map(({ categoryId, capacity }) => ({
+    categoryId,
+    capacity,
+  })),
 });
 
 // toEditableSession — jam session row to the editor's model
@@ -135,12 +138,5 @@ export const toEditableSession = (
   startsAt: toClubLocal(row.startsAt),
   venue: row.venue,
   listenerCapacity: row.listenerCapacity,
-  // Not stored: until slots are set per song (#92), the editor offers the
-  // categories the setlist's slots already use as the slots of new songs.
-  instrumentIds: [
-    ...new Set(
-      row.setlist.flatMap((item) => item.slots.map((s) => s.categoryId))
-    ),
-  ],
   setlist: row.setlist.map(toSetlistEntry),
 });

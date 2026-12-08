@@ -1,23 +1,11 @@
-import { songsHref } from "../routes";
+import { FilterBar } from "@/components/filters/filter-bar";
+import { FilterMenu } from "@/components/filters/filter-menu";
+import { SearchBar } from "@/components/search-bar";
+
 import type { AgendaParams } from "../types";
-import { AgendaSearch, FilterMenu } from "./agenda-controls";
-import type { FilterOption } from "./agenda-controls";
 
-// "All" is the empty value; the URL then leaves the filter out.
-const ALL = "";
-
-const valueOptions = (
-  params: AgendaParams,
-  field: "genre" | "artist",
-  values: string[]
-): FilterOption[] => [
-  { value: ALL, label: "All", href: songsHref({ ...params, [field]: null }) },
-  ...values.map((value) => ({
-    value,
-    label: value,
-    href: songsHref({ ...params, [field]: value }),
-  })),
-];
+const toOptions = (values: string[]) =>
+  values.map((value) => ({ value, label: value }));
 
 interface AgendaToolbarProps {
   params: AgendaParams;
@@ -32,20 +20,18 @@ export const AgendaToolbar = ({
   genres,
   artists,
 }: AgendaToolbarProps) => (
-  <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-    {/* Remount on tab change so the field shows the new tab's (empty) search. */}
-    <AgendaSearch key={params.tab} params={params} />
-    <div className="grid grid-cols-2 gap-3 *:last:odd:col-span-2 sm:flex sm:flex-wrap">
-      <FilterMenu
-        label="Genre"
-        value={params.genre ?? ALL}
-        options={valueOptions(params, "genre", genres)}
+  <FilterBar
+    clearParams={["q", "genre", "artist"]}
+    search={
+      // Remount on tab change so the field shows the new tab's (empty) search.
+      <SearchBar
+        key={params.tab}
+        label="Search"
+        placeholder="Search by title or artist…"
       />
-      <FilterMenu
-        label="Artist"
-        value={params.artist ?? ALL}
-        options={valueOptions(params, "artist", artists)}
-      />
-    </div>
-  </div>
+    }
+  >
+    <FilterMenu label="Genre" param="genre" options={toOptions(genres)} />
+    <FilterMenu label="Artist" param="artist" options={toOptions(artists)} />
+  </FilterBar>
 );

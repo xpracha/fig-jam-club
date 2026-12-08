@@ -9,6 +9,21 @@ import {
 import { hasDuplicateSongs } from "./lib/setlist";
 import type { SetlistSong } from "./lib/setlist";
 
+/**
+ * One instrument slot on a setlist song (JAM-3): a category with how many can
+ * play it. Two guitars are one Guitar slot with capacity 2.
+ */
+export const setlistSlotSchema = z.object({
+  categoryId: z.string().min(1),
+  capacity: z
+    .number({ error: "Enter a number" })
+    .int("Enter a whole number")
+    .min(1, "At least 1")
+    .max(50),
+});
+
+export type SetlistSlotInput = z.infer<typeof setlistSlotSchema>;
+
 // What every setlist item shows, whatever its source.
 const setlistSongFields = {
   title: z.string().trim().min(1).max(200),
@@ -19,7 +34,12 @@ const setlistSongFields = {
   genre: manualSongSchema.shape.genre.optional(),
   songKey: z.string().optional(),
   bpm: z.number().int().positive().optional(),
-  slotCount: z.number().int().min(0),
+  slots: z
+    .array(setlistSlotSchema)
+    .refine(
+      (slots) => new Set(slots.map((s) => s.categoryId)).size === slots.length,
+      "One slot per instrument on a song"
+    ),
 };
 
 /**
@@ -55,7 +75,7 @@ type DistributiveOmit<T, K extends PropertyKey> = T extends unknown
 /** A song picked for the setlist, before the editor adds key, tempo and slots. */
 export type SetlistSongPick = DistributiveOmit<
   SetlistItemInput,
-  "songKey" | "bpm" | "slotCount"
+  "songKey" | "bpm" | "slots"
 >;
 
 // toSetlistSong — what tells a setlist item apart from the others
@@ -80,7 +100,6 @@ export const sessionFormSchema = z.object({
     .int("Enter a whole number")
     .min(0, "Can't be negative")
     .max(500),
-  instrumentIds: z.array(z.string()).min(1, "Offer at least one instrument"),
   setlist: z
     .array(setlistItemSchema)
     .refine(

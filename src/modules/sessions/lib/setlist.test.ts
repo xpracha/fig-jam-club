@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { hasDuplicateSongs, isOnSetlist } from "./setlist";
+import { hasDuplicateSongs, isOnSetlist, withSlots } from "./setlist";
 
 const SUPERSTITION = {
   songId: "song-superstition",
@@ -78,5 +78,22 @@ describe("hasDuplicateSongs", () => {
         { title: "September", artist: "Earth, Wind & Fire" },
       ])
     ).toBe(false);
+  });
+});
+
+describe("withSlots", () => {
+  it("adds the instruments a song lacks and keeps the slots it has", () => {
+    expect(
+      withSlots(
+        [{ categoryId: "guitar", capacity: 2 }],
+        [
+          { categoryId: "guitar", capacity: 1 },
+          { categoryId: "drums", capacity: 1 },
+        ]
+      )
+    ).toEqual([
+      { categoryId: "guitar", capacity: 2 },
+      { categoryId: "drums", capacity: 1 },
+    ]);
   });
 });

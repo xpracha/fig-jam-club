@@ -5,7 +5,7 @@ import { Suspense } from "react";
 import { PageContainer } from "@/components/page-container";
 import { ButtonLink } from "@/components/ui/button-link";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ManagedSessionsFilterForm } from "@/modules/sessions/components/manage/managed-sessions-filters";
+import { ManagedSessionsFilterBar } from "@/modules/sessions/components/manage/managed-sessions-filters";
 import { ManagedSessionsTable } from "@/modules/sessions/components/manage/managed-sessions-table";
 import { NEW_SESSION_HREF } from "@/modules/sessions/routes";
 import { parseManagedSessionsFilters } from "@/modules/sessions/schemas";
@@ -44,7 +44,7 @@ const AdminSessionsContent = async ({
           New session
         </ButtonLink>
       </div>
-      <ManagedSessionsFilterForm filters={filters} />
+      <ManagedSessionsFilterBar />
       <ManagedSessionsTable
         result={result}
         filters={filters}

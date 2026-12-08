@@ -67,7 +67,10 @@ export const CategoryRow = ({
         )}
       </TableHead>
       <TableCell>
-        {category.slotCount} {category.active ? "slots" : "past slots"}
+        {category.playerCount}{" "}
+        {category.playerCount === 1 ? "profile" : "profiles"} ·{" "}
+        {category.slotCount} {category.active ? "" : "past "}
+        {category.slotCount === 1 ? "slot" : "slots"}
       </TableCell>
       <TableCell>
         <div className="flex justify-end gap-2">

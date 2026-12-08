@@ -28,7 +28,6 @@ const NewSessionContent = async () => {
     getSongAgenda(),
     getSongGenres(),
   ]);
-  // Every active instrument is offered by default (JAM-3).
   const session: EditableSession = {
     id: null,
     state: "DRAFT",
@@ -38,7 +37,6 @@ const NewSessionContent = async () => {
     startsAt: "",
     venue: "FI MUNI, Room A217",
     listenerCapacity: 40,
-    instrumentIds: instruments.filter((i) => i.active).map((i) => i.id),
     setlist: [],
   };
 

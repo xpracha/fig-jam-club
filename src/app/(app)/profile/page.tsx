@@ -6,6 +6,7 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { listActiveCategories } from "@/modules/instruments/server";
+import { DeleteAccountCard } from "@/modules/users/components/delete-account-card";
 import { ProfileForm } from "@/modules/users/components/profile-form";
 import { UserStatusBadge } from "@/modules/users/components/user-status-badge";
 import { formatFullName, formatMonthYear } from "@/modules/users/format";
@@ -68,6 +69,8 @@ export default async function ProfilePage() {
           </div>
         </CardContent>
       </Card>
+
+      <DeleteAccountCard />
     </PageContainer>
   );
 }
