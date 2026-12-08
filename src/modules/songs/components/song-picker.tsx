@@ -20,12 +20,14 @@ import {
   Field,
   FieldDescription,
   FieldError,
+  FieldGroup,
   FieldLabel,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import {
   Select,
   SelectContent,
+  SelectGroup,
   SelectItem,
   SelectTrigger,
   SelectValue,
@@ -289,7 +291,7 @@ export const ManualSongForm = ({
 
   return (
     <>
-      <div className="grid gap-3 sm:grid-cols-2">
+      <FieldGroup className="grid sm:grid-cols-2">
         <Controller
           name="title"
           control={form.control}
@@ -332,6 +334,13 @@ export const ManualSongForm = ({
                   <FieldLabel htmlFor={ids.genre}>Genre (optional)</FieldLabel>
                   {/* A Select, not free text, so the genre filter stays tidy. */}
                   <Select
+                    items={[
+                      { value: null, label: "No genre" },
+                      ...genres.map((genre) => ({
+                        value: genre,
+                        label: genre,
+                      })),
+                    ]}
                     value={field.value === "" ? null : field.value}
                     onValueChange={(value) => field.onChange(value ?? "")}
                   >
@@ -344,12 +353,14 @@ export const ManualSongForm = ({
                       <SelectValue placeholder="No genre" />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value={null}>No genre</SelectItem>
-                      {genres.map((genre) => (
-                        <SelectItem key={genre} value={genre}>
-                          {genre}
-                        </SelectItem>
-                      ))}
+                      <SelectGroup>
+                        <SelectItem value={null}>No genre</SelectItem>
+                        {genres.map((genre) => (
+                          <SelectItem key={genre} value={genre}>
+                            {genre}
+                          </SelectItem>
+                        ))}
+                      </SelectGroup>
                     </SelectContent>
                   </Select>
                   {fieldState.invalid && (
@@ -381,7 +392,7 @@ export const ManualSongForm = ({
             />
           </>
         ) : null}
-      </div>
+      </FieldGroup>
       <Button
         type="button"
         variant="cta"

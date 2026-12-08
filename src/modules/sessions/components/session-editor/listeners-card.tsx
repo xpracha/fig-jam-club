@@ -2,7 +2,7 @@
 
 import { Controller, useFormContext } from "react-hook-form";
 
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Field, FieldDescription, FieldError } from "@/components/ui/field";
 import { NumberStepper } from "@/components/ui/number-stepper";
 
@@ -34,9 +34,9 @@ export const ListenersCard = ({
   return (
     <Card>
       <CardHeader>
-        <h2 id="listeners-heading" className="type-heading-md">
-          Listeners
-        </h2>
+        <CardTitle>
+          <h2 id="listeners-heading">Listeners</h2>
+        </CardTitle>
       </CardHeader>
       <CardContent>
         <div className="flex flex-col gap-3">

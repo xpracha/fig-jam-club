@@ -18,6 +18,7 @@ import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
@@ -224,18 +225,20 @@ export const SuggestionMenu = ({
           <EllipsisVerticalIcon aria-hidden />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="min-w-48">
-          <DropdownMenuItem onClick={() => setEditOpen(true)}>
-            Edit suggestion
-          </DropdownMenuItem>
-          {/* Not implemented yet: needs the session it was played at. */}
-          <DropdownMenuItem disabled>Mark as played</DropdownMenuItem>
-          <DropdownMenuItem
-            variant="destructive"
-            disabled={!removable || isPending}
-            onClick={() => setConfirmOpen(true)}
-          >
-            Remove suggestion
-          </DropdownMenuItem>
+          <DropdownMenuGroup>
+            <DropdownMenuItem onClick={() => setEditOpen(true)}>
+              Edit suggestion
+            </DropdownMenuItem>
+            {/* Not implemented yet: needs the session it was played at. */}
+            <DropdownMenuItem disabled>Mark as played</DropdownMenuItem>
+            <DropdownMenuItem
+              variant="destructive"
+              disabled={!removable || isPending}
+              onClick={() => setConfirmOpen(true)}
+            >
+              Remove suggestion
+            </DropdownMenuItem>
+          </DropdownMenuGroup>
         </DropdownMenuContent>
       </DropdownMenu>
       <EditSuggestionDialog

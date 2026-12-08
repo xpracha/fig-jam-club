@@ -14,7 +14,12 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { Field, FieldError, FieldLabel } from "@/components/ui/field";
+import {
+  Field,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+} from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 
 import { songDetailsSchema } from "../../schemas";
@@ -94,7 +99,7 @@ export const EditSongDialog = ({
           The key and tempo the band plays it in. Both are optional.
         </DialogDescription>
         {/* No <form>: the dialog's markup sits inside the session form. */}
-        <div className="grid gap-3 sm:grid-cols-2">
+        <FieldGroup className="grid sm:grid-cols-2">
           <Controller
             name="songKey"
             control={form.control}
@@ -136,7 +141,7 @@ export const EditSongDialog = ({
               </Field>
             )}
           />
-        </div>
+        </FieldGroup>
         <div className="flex justify-end gap-2">
           <Button type="button" variant="ghost" onClick={() => setOpen(false)}>
             Cancel

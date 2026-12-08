@@ -11,11 +11,12 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { Label } from "@/components/ui/label";
+import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { NumberStepper } from "@/components/ui/number-stepper";
 import {
   Select,
   SelectContent,
+  SelectGroup,
   SelectItem,
   SelectTrigger,
   SelectValue,
@@ -80,9 +81,9 @@ export const AddSlotDialog = ({
         <DialogDescription>
           Pick an instrument and how many people can play it in this song.
         </DialogDescription>
-        <div className="flex flex-col gap-4">
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor={selectId}>Instrument</Label>
+        <FieldGroup>
+          <Field>
+            <FieldLabel htmlFor={selectId}>Instrument</FieldLabel>
             <Select
               items={options.map((o) => ({ value: o.id, label: o.name }))}
               value={categoryId}
@@ -92,15 +93,18 @@ export const AddSlotDialog = ({
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                {options.map((option) => (
-                  <SelectItem key={option.id} value={option.id}>
-                    {option.name}
-                  </SelectItem>
-                ))}
+                <SelectGroup>
+                  {options.map((option) => (
+                    <SelectItem key={option.id} value={option.id}>
+                      {option.name}
+                    </SelectItem>
+                  ))}
+                </SelectGroup>
               </SelectContent>
             </Select>
-          </div>
-          <div className="flex items-center justify-between gap-3">
+          </Field>
+          {/* The stepper names itself; the visible text is for sighted users. */}
+          <Field orientation="horizontal" className="justify-between">
             <span className="text-sm font-semibold" aria-hidden>
               Capacity
             </span>
@@ -111,8 +115,8 @@ export const AddSlotDialog = ({
               max={SLOT_CAPACITY_MAX}
               onValueChange={setCapacity}
             />
-          </div>
-        </div>
+          </Field>
+        </FieldGroup>
         <div className="flex justify-end gap-2">
           <Button type="button" variant="ghost" onClick={() => setOpen(false)}>
             Cancel

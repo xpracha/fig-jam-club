@@ -12,6 +12,12 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import {
+  Field,
+  FieldLabel,
+  FieldLegend,
+  FieldSet,
+} from "@/components/ui/field";
 import { NumberStepper } from "@/components/ui/number-stepper";
 
 import { SLOT_CAPACITY_MAX } from "../../schemas";
@@ -85,41 +91,44 @@ export const AddSlotsToAllDialog = ({
           Tick the instruments and set how many people can play each. A song
           that already has a slot for an instrument keeps it as it is.
         </DialogDescription>
-        <ul
-          aria-label="Instruments"
-          className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2"
-        >
-          {instruments.map((instrument) => {
-            const capacity = picked.get(instrument.id);
-            return (
-              <li
-                key={instrument.id}
-                className="col-span-2 grid min-h-8 grid-cols-subgrid items-center"
-              >
-                <label className="flex min-w-0 items-center gap-2 text-sm font-semibold">
-                  <Checkbox
-                    checked={capacity !== undefined}
-                    onCheckedChange={(checked) =>
-                      toggle(instrument.id, checked)
-                    }
-                  />
-                  <span className="truncate">{instrument.name}</span>
-                </label>
-                {capacity === undefined ? (
-                  <span />
-                ) : (
-                  <NumberStepper
-                    label={`${instrument.name} capacity`}
-                    defaultValue={capacity}
-                    min={1}
-                    max={SLOT_CAPACITY_MAX}
-                    onValueChange={(next) => resize(instrument.id, next)}
-                  />
-                )}
-              </li>
-            );
-          })}
-        </ul>
+        <FieldSet>
+          <FieldLegend className="sr-only">Instruments</FieldLegend>
+          <ul className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2">
+            {instruments.map((instrument) => {
+              const capacity = picked.get(instrument.id);
+              return (
+                <li
+                  key={instrument.id}
+                  className="col-span-2 grid min-h-8 grid-cols-subgrid items-center"
+                >
+                  <Field orientation="horizontal" className="min-w-0">
+                    <Checkbox
+                      id={`slot-all-${instrument.id}`}
+                      checked={capacity !== undefined}
+                      onCheckedChange={(checked) =>
+                        toggle(instrument.id, checked)
+                      }
+                    />
+                    <FieldLabel htmlFor={`slot-all-${instrument.id}`}>
+                      <span className="truncate">{instrument.name}</span>
+                    </FieldLabel>
+                  </Field>
+                  {capacity === undefined ? (
+                    <span />
+                  ) : (
+                    <NumberStepper
+                      label={`${instrument.name} capacity`}
+                      defaultValue={capacity}
+                      min={1}
+                      max={SLOT_CAPACITY_MAX}
+                      onValueChange={(next) => resize(instrument.id, next)}
+                    />
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </FieldSet>
         <div className="flex justify-end gap-2">
           <Button type="button" variant="ghost" onClick={() => setOpen(false)}>
             Cancel

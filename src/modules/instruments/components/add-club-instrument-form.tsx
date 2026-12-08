@@ -57,7 +57,7 @@ export const AddClubInstrumentForm = ({
 
   if (categories.length === 0) {
     return (
-      <p className="text-muted-foreground px-5 text-sm">
+      <p className="text-muted-foreground text-sm">
         Every instrument is in the inventory.
       </p>
     );
@@ -68,7 +68,7 @@ export const AddClubInstrumentForm = ({
       id="add-club-instrument-form"
       noValidate
       onSubmit={form.handleSubmit(onSubmit)}
-      className="flex items-start gap-3 px-5"
+      className="flex items-start gap-3"
     >
       <Controller
         name="categoryId"

@@ -42,14 +42,15 @@ export const MobileMenuLink = ({ href, children }: MobileMenuLinkProps) => {
 };
 
 interface MobileMenuGroupProps {
-  label: ReactNode;
+  /** Heading of the group, e.g. the account's status; optional. */
+  label?: ReactNode;
   children?: ReactNode;
 }
 
-/** A labelled group of rows in the mobile menu, e.g. the account's status. */
+/** A group of rows in the mobile menu; every row belongs in one. */
 export const MobileMenuGroup = ({ label, children }: MobileMenuGroupProps) => (
   <DropdownMenuGroup>
-    <DropdownMenuLabel>{label}</DropdownMenuLabel>
+    {label ? <DropdownMenuLabel>{label}</DropdownMenuLabel> : null}
     {children}
   </DropdownMenuGroup>
 );
@@ -57,7 +58,7 @@ export const MobileMenuGroup = ({ label, children }: MobileMenuGroupProps) => (
 interface MobileMenuProps {
   /** The same items the desktop navigation shows. */
   items: NavItem[];
-  /** Extra rows under the links, e.g. Log in and Sign up. */
+  /** Extra groups under the links, e.g. Log in and Sign up. */
   children?: ReactNode;
 }
 
@@ -74,11 +75,15 @@ export const MobileMenu = ({ items, children }: MobileMenuProps) => (
       <MenuIcon aria-hidden />
     </DropdownMenuTrigger>
     <DropdownMenuContent align="end" className="min-w-48">
-      {items.map((item) => (
-        <MobileMenuLink key={item.href} href={item.href}>
-          {item.label}
-        </MobileMenuLink>
-      ))}
+      {items.length > 0 ? (
+        <MobileMenuGroup>
+          {items.map((item) => (
+            <MobileMenuLink key={item.href} href={item.href}>
+              {item.label}
+            </MobileMenuLink>
+          ))}
+        </MobileMenuGroup>
+      ) : null}
       {items.length > 0 && children && <DropdownMenuSeparator />}
       {children}
     </DropdownMenuContent>

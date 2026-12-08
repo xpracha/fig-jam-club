@@ -43,6 +43,7 @@ import {
 import {
   Select,
   SelectContent,
+  SelectGroup,
   SelectItem,
   SelectTrigger,
   SelectValue,
@@ -56,6 +57,11 @@ import { SongPickerDialog } from "@/modules/songs/components/song-picker-dialog"
 import { Row } from "./layout-helpers";
 
 const GENRES = ["Rock", "Funk", "Soul", "Indie"];
+// Select `items` let SelectValue show the label of the chosen value.
+const GENRE_ITEMS = [
+  { value: null, label: "No genre" },
+  ...GENRES.map((genre) => ({ value: genre, label: genre })),
+];
 
 export const OverlayDemos = () => (
   <div className="flex flex-col gap-6">
@@ -145,39 +151,48 @@ export const SelectDemo = () => (
   <Row label="Select">
     <Field className="w-56">
       <FieldLabel htmlFor="ks-select">Genre</FieldLabel>
-      <Select defaultValue={null}>
+      <Select items={GENRE_ITEMS} defaultValue={null}>
         <SelectTrigger id="ks-select">
           <SelectValue placeholder="No genre" />
         </SelectTrigger>
         <SelectContent>
-          <SelectItem value={null}>No genre</SelectItem>
-          {GENRES.map((genre) => (
-            <SelectItem key={genre} value={genre}>
-              {genre}
-            </SelectItem>
-          ))}
+          <SelectGroup>
+            <SelectItem value={null}>No genre</SelectItem>
+            {GENRES.map((genre) => (
+              <SelectItem key={genre} value={genre}>
+                {genre}
+              </SelectItem>
+            ))}
+          </SelectGroup>
         </SelectContent>
       </Select>
     </Field>
     <Field className="w-56" data-invalid>
       <FieldLabel htmlFor="ks-select-invalid">Invalid</FieldLabel>
-      <Select defaultValue={null}>
+      <Select
+        items={[{ value: "guitar", label: "Guitar" }]}
+        defaultValue={null}
+      >
         <SelectTrigger id="ks-select-invalid" aria-invalid>
           <SelectValue placeholder="Pick an instrument" />
         </SelectTrigger>
         <SelectContent>
-          <SelectItem value="guitar">Guitar</SelectItem>
+          <SelectGroup>
+            <SelectItem value="guitar">Guitar</SelectItem>
+          </SelectGroup>
         </SelectContent>
       </Select>
     </Field>
     <Field className="w-56">
       <FieldLabel htmlFor="ks-select-disabled">Disabled</FieldLabel>
-      <Select defaultValue={null} disabled>
+      <Select items={GENRE_ITEMS} defaultValue={null} disabled>
         <SelectTrigger id="ks-select-disabled">
           <SelectValue placeholder="No genre" />
         </SelectTrigger>
         <SelectContent>
-          <SelectItem value={null}>No genre</SelectItem>
+          <SelectGroup>
+            <SelectItem value={null}>No genre</SelectItem>
+          </SelectGroup>
         </SelectContent>
       </Select>
     </Field>
