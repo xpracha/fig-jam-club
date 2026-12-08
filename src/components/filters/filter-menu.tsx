@@ -61,7 +61,8 @@ export const FilterMenu = ({
           render={
             <Button
               variant={variant}
-              className="h-11 min-w-0 justify-between sm:max-w-56"
+              size="control"
+              className="min-w-0 justify-between sm:max-w-56"
             />
           }
         >
@@ -69,7 +70,7 @@ export const FilterMenu = ({
             <span className="shrink-0">{label}:</span>{" "}
             <span className="truncate">{selected?.label ?? allLabel}</span>
           </span>
-          <ChevronDownIcon aria-hidden className="size-3.5" />
+          <ChevronDownIcon aria-hidden data-icon="inline-end" />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start">
           <DropdownMenuGroup>
@@ -96,10 +97,9 @@ export const FilterMenu = ({
         <Button
           type="button"
           variant="default"
-          size="icon"
+          size="icon-control"
           aria-label={`Clear the ${label} filter`}
           onClick={() => apply("")}
-          className="size-11"
         >
           <XIcon aria-hidden />
         </Button>

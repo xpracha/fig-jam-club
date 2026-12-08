@@ -76,7 +76,7 @@ export const AddSlotsToAllDialog = ({
           />
         }
       >
-        <ListPlus aria-hidden />
+        <ListPlus aria-hidden data-icon="inline-start" />
         Add slots to all songs
       </DialogTrigger>
       <DialogContent>

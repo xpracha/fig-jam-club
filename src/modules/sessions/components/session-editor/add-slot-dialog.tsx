@@ -72,7 +72,7 @@ export const AddSlotDialog = ({
           />
         }
       >
-        <Plus aria-hidden />
+        <Plus aria-hidden data-icon="inline-start" />
         Add slot
       </DialogTrigger>
       <DialogContent>

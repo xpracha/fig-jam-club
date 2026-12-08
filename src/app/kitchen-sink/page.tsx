@@ -1,3 +1,4 @@
+import { ChevronDownIcon, PlusIcon, XIcon } from "lucide-react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -47,6 +48,13 @@ import {
 } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyTitle,
+} from "@/components/ui/empty";
+import {
   Field,
   FieldDescription,
   FieldError,
@@ -61,6 +69,7 @@ import {
 import { NumberStepper } from "@/components/ui/number-stepper";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton, SkeletonText } from "@/components/ui/skeleton";
+import { Spinner } from "@/components/ui/spinner";
 import {
   Table,
   TableBody,
@@ -71,6 +80,7 @@ import {
 } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { VoteButton } from "@/components/vote-button";
 import { SessionStateBadge } from "@/modules/sessions/components/session-state-badge";
 import { SessionStatusBadge } from "@/modules/sessions/components/session-status-badge";
@@ -255,12 +265,38 @@ export default function KitchenSinkPage() {
               <Button variant="ghost">Ghost</Button>
               <Button variant="destructive">Sign out</Button>
               <Button variant="link">Link</Button>
+              <Button variant="vote" size="sm" aria-pressed>
+                Vote (pressed)
+              </Button>
             </Row>
             <Row label="Sizes">
               <Button size="sm">Small</Button>
               <Button>Default</Button>
               <Button size="lg">Large</Button>
               <Button disabled>Disabled</Button>
+            </Row>
+            <Row label="Control sizes (level with an Input)">
+              <Input aria-label="Next to a button" className="w-40" />
+              <Button size="control" variant="outline">
+                Control
+              </Button>
+              <Button size="icon-control" variant="outline" aria-label="Clear">
+                <XIcon aria-hidden />
+              </Button>
+            </Row>
+            <Row label="Icons (data-icon trims the padding)">
+              <Button>
+                <PlusIcon aria-hidden data-icon="inline-start" />
+                Add song
+              </Button>
+              <Button variant="outline">
+                Genre: All
+                <ChevronDownIcon aria-hidden data-icon="inline-end" />
+              </Button>
+              <Button disabled>
+                <Spinner data-icon="inline-start" />
+                Saving…
+              </Button>
             </Row>
             <Row label="Button link (a link that looks like a button)">
               <ButtonLink href="/sessions" variant="cta">
@@ -347,6 +383,10 @@ export default function KitchenSinkPage() {
                 <Input id="ks-name" placeholder="Placeholder" />
               </div>
               <div className="grid gap-2">
+                <Label htmlFor="ks-small">Small (inline row edits)</Label>
+                <Input id="ks-small" size="sm" placeholder="h-9" />
+              </div>
+              <div className="grid gap-2">
                 <Label htmlFor="ks-invalid">Invalid</Label>
                 <Input
                   id="ks-invalid"
@@ -407,6 +447,17 @@ export default function KitchenSinkPage() {
                   <NativeSelectOption value="admin">Admin</NativeSelectOption>
                 </NativeSelect>
               </Field>
+              <Row label="Toggle group (several choices)">
+                <ToggleGroup
+                  multiple
+                  defaultValue={["drums"]}
+                  aria-label="Instruments"
+                >
+                  <ToggleGroupItem value="drums">Drums</ToggleGroupItem>
+                  <ToggleGroupItem value="bass">Bass</ToggleGroupItem>
+                  <ToggleGroupItem value="vocals">Vocals</ToggleGroupItem>
+                </ToggleGroup>
+              </Row>
               <Row label="Stepper">
                 <NumberStepper label="Capacity" defaultValue={1} min={1} />
               </Row>
@@ -454,6 +505,9 @@ export default function KitchenSinkPage() {
               <Skeleton className="h-11 w-48" />
               <Skeleton className="h-8 w-16" />
             </Row>
+            <Row label="Spinner">
+              <Spinner />
+            </Row>
             <Row label="Skeleton text (keeps the line height)">
               <p className="type-heading-md">
                 <SkeletonText className="w-40" />
@@ -488,6 +542,21 @@ export default function KitchenSinkPage() {
               <p className="type-body text-muted-foreground">
                 No sessions this month.
               </p>
+            </Labeled>
+            <Labeled label="Empty (a list with nothing in it yet)">
+              <Empty>
+                <EmptyHeader>
+                  <EmptyTitle>No upcoming jams</EmptyTitle>
+                  <EmptyDescription>
+                    You are not signed up for any upcoming session.
+                  </EmptyDescription>
+                </EmptyHeader>
+                <EmptyContent>
+                  <ButtonLink href="/sessions" variant="cta">
+                    Browse sessions
+                  </ButtonLink>
+                </EmptyContent>
+              </Empty>
             </Labeled>
             <p className="text-muted-foreground text-sm">
               The 404 page (NotFoundState) is at the bottom: it is a whole page.

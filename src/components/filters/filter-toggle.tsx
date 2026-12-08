@@ -24,9 +24,9 @@ export const FilterToggle = ({
     <Button
       type="button"
       variant={on ? "default" : "outline"}
+      size="control"
       aria-pressed={on}
       onClick={() => setParams({ [param]: on ? null : value, page: null })}
-      className="h-11"
     >
       {label}
     </Button>

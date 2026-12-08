@@ -83,7 +83,7 @@ export const SuggestSongDialog = ({
       trigger={<Button variant="cta" className="self-start sm:self-auto" />}
       triggerContent={
         <>
-          <PlusIcon aria-hidden />
+          <PlusIcon aria-hidden data-icon="inline-start" />
           Suggest a song
         </>
       }

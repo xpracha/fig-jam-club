@@ -17,7 +17,7 @@ export const PasswordInput = (
       <Button
         type="button"
         variant="outline"
-        className="h-11"
+        size="control"
         aria-pressed={visible}
         aria-controls={props.id}
         onClick={() => setVisible((v) => !v)}

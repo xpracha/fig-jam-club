@@ -124,7 +124,7 @@ export const AddSongDialog = ({
       }
       triggerContent={
         <>
-          <Plus aria-hidden />
+          <Plus aria-hidden data-icon="inline-start" />
           Add song
         </>
       }

@@ -63,7 +63,7 @@ export const RenameCategoryForm = ({
                 required
                 // oxlint-disable-next-line jsx-a11y/no-autofocus -- user just asked to rename this row
                 autoFocus
-                className="h-9"
+                size="sm"
                 onKeyDown={(e) => e.key === "Escape" && onClose()}
               />
               <Button type="button" variant="ghost" size="sm" onClick={onClose}>

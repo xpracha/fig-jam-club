@@ -113,7 +113,7 @@ export const OverlayDemos = () => (
       <DropdownMenu>
         <DropdownMenuTrigger render={<Button variant="outline" />}>
           Genre: All
-          <ChevronDownIcon aria-hidden />
+          <ChevronDownIcon aria-hidden data-icon="inline-end" />
         </DropdownMenuTrigger>
         <DropdownMenuContent>
           <DropdownMenuGroup>

@@ -31,16 +31,31 @@ const buttonVariants = cva(
         /** No chrome — nav items, low-emphasis actions. */
         ghost: "text-foreground hover:bg-muted",
         link: "text-primary underline-offset-4 hover:underline",
+        /** Upvote toggle: outline, punch-coloured while aria-pressed. */
+        vote: cn(
+          raised,
+          "bg-card text-card-foreground hover:bg-muted aria-pressed:bg-punch aria-pressed:text-punch-foreground aria-pressed:hover:bg-punch/90 min-w-14 font-mono [&_svg]:fill-current [&_svg:not([class*='size-'])]:size-2.5"
+        ),
       },
       size: {
-        default: "h-10 px-4 text-sm",
-        sm: "h-8 px-3 text-[13px]",
-        lg: "h-12 px-6 text-base",
+        // An icon marked data-icon="inline-start|inline-end" eats into the padding.
+        default:
+          "h-10 px-4 text-sm has-data-[icon=inline-end]:pr-3 has-data-[icon=inline-start]:pl-3",
+        sm: "h-8 px-3 text-[13px] has-data-[icon=inline-end]:pr-2.5 has-data-[icon=inline-start]:pl-2.5",
+        lg: "h-12 px-6 text-base has-data-[icon=inline-end]:pr-5 has-data-[icon=inline-start]:pl-5",
+        /** Same height as <Input>: buttons next to a text field. */
+        control:
+          "h-11 px-4 text-sm has-data-[icon=inline-end]:pr-3 has-data-[icon=inline-start]:pl-3",
         icon: "size-10",
+        /** Square button next to an <Input> (e.g. "Clear search"). */
+        "icon-control": "size-11",
         "icon-sm": "size-8",
         "icon-xs": "size-6 [&_svg:not([class*='size-'])]:size-3",
       },
     },
+    compoundVariants: [
+      { variant: "vote", size: "sm", className: "gap-1 px-2.5" },
+    ],
     defaultVariants: {
       variant: "default",
       size: "default",
