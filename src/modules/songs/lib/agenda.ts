@@ -152,18 +152,21 @@ export const toAgenda = (
   const suggested = new Set(suggestions.map((song) => song.id));
   // Ranked among all suggestions, so search and filters keep the numbers.
   const rankOf = denseRank(suggestions.map((song) => song.voterIds.length));
+  // Each song's sessions, looked up once for both tabs.
+  const withSessions = songs.map((song) => ({
+    song,
+    ...findSongSessions(song.id, setlistSongs, now),
+  }));
   return {
     suggestions: suggestions.map((song) =>
       toSuggestion(song, viewer, rankOf(song.voterIds.length))
     ),
-    onSetlist: songs.flatMap((song) => {
-      const { upcoming } = findSongSessions(song.id, setlistSongs, now);
-      return upcoming.length > 0
+    onSetlist: withSessions.flatMap(({ song, upcoming }) =>
+      upcoming.length > 0
         ? [{ ...toBase(song), sessions: upcoming.map(toRef) }]
-        : [];
-    }),
-    played: songs.flatMap((song) => {
-      const { upcoming, played } = findSongSessions(song.id, setlistSongs, now);
+        : []
+    ),
+    played: withSessions.flatMap(({ song, upcoming, played }) => {
       const lastPlayed = played.at(-1);
       if (!lastPlayed) {
         return [];

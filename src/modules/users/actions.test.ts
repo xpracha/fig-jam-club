@@ -20,6 +20,7 @@ import {
   deleteUserAction,
   reviewUserAction,
   setUserRoleAction,
+  signOutAction,
   updateProfileAction,
 } from "./actions";
 import {
@@ -429,6 +430,22 @@ describe("deleteOwnAccountAction (AUTH-5)", () => {
     expect(await deleteOwnAccountAction()).toEqual({
       ok: false,
       error: "Unauthorized",
+    });
+  });
+});
+
+describe("signOutAction", () => {
+  it("logs the user out", async () => {
+    expect(await signOutAction()).toEqual({ ok: true });
+    expect(auth.api.signOut).toHaveBeenCalled();
+  });
+
+  it("reports a failed log out", async () => {
+    vi.mocked(auth.api.signOut).mockRejectedValueOnce(new Error("boom"));
+
+    expect(await signOutAction()).toEqual({
+      ok: false,
+      error: "Could not log out",
     });
   });
 });

@@ -38,6 +38,40 @@ const monthLabelFormat = new Intl.DateTimeFormat("en-US", {
   timeZone: "UTC",
 });
 
+// zonedFormat — one Intl.DateTimeFormat per time zone, built on first use:
+// these run in loops and building a formatter is costly.
+const zonedFormat = (
+  locale: string,
+  options: Intl.DateTimeFormatOptions
+): ((timeZone: string) => Intl.DateTimeFormat) => {
+  const byZone = new Map<string, Intl.DateTimeFormat>();
+  return (timeZone) => {
+    let format = byZone.get(timeZone);
+    if (!format) {
+      format = new Intl.DateTimeFormat(locale, { ...options, timeZone });
+      byZone.set(timeZone, format);
+    }
+    return format;
+  };
+};
+
+const isoDateFormat = zonedFormat("en-CA", {
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
+
+const dateTimeFormat = zonedFormat("sv-SE", {
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+});
+
+const offsetFormat = zonedFormat("en-US", { timeZoneName: "longOffset" });
+
 // parseYearMonth — "2026-10" to a YearMonth, null when malformed
 export const parseYearMonth = (value: string | undefined): YearMonth | null => {
   const [yearPart = "", monthPart = "", ...rest] = value?.split("-") ?? [];
@@ -73,13 +107,7 @@ export const addMonths = (
 export const toZonedIsoDate = (
   instant: Date | string,
   timeZone: string
-): string =>
-  new Intl.DateTimeFormat("en-CA", {
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    timeZone,
-  }).format(new Date(instant));
+): string => isoDateFormat(timeZone).format(new Date(instant));
 
 // toZonedDateTime — the wall-clock time of an instant in a time zone, as a
 // datetime-local value "YYYY-MM-DDTHH:mm"
@@ -87,23 +115,13 @@ export const toZonedDateTime = (
   instant: Date | string,
   timeZone: string
 ): string =>
-  new Intl.DateTimeFormat("sv-SE", {
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23",
-    timeZone,
-  })
-    .format(new Date(instant))
-    .replace(" ", "T");
+  dateTimeFormat(timeZone).format(new Date(instant)).replace(" ", "T");
 
 // zoneOffsetMinutes — how many minutes the time zone is ahead of UTC at an
 // instant, as Intl names it ("GMT+02:00", or "GMT" for UTC itself)
 const zoneOffsetMinutes = (instant: number, timeZone: string): number => {
   const name =
-    new Intl.DateTimeFormat("en-US", { timeZone, timeZoneName: "longOffset" })
+    offsetFormat(timeZone)
       .formatToParts(instant)
       .find((part) => part.type === "timeZoneName")?.value ?? "GMT";
   // "GMT" alone is UTC; otherwise "GMT±HH:MM".

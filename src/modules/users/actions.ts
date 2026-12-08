@@ -172,6 +172,19 @@ export const deleteOwnAccountAction = async (): Promise<ActionResult> => {
   return { ok: true };
 };
 
+/**
+ * Logs the current user out. A server action, so pages don't ship the
+ * better-auth React client just for the "Log out" menu item.
+ */
+export const signOutAction = async (): Promise<ActionResult> => {
+  try {
+    await auth.api.signOut({ headers: await headers() });
+  } catch {
+    return { ok: false, error: "Could not log out" };
+  }
+  return { ok: true };
+};
+
 /** Deletes another user's account, for admins only (ADM-2). */
 export const deleteUserAction = async (
   input: unknown
