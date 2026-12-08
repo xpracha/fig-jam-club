@@ -32,7 +32,14 @@ vi.mock("@/modules/users/server", async (importOriginal) => ({
 }));
 
 const MEMBER: CurrentUser = { id: "mock", name: "Demo", role: "member" };
-const MANAGER: CurrentUser = { id: "mock", name: "Demo", role: "manager" };
+// Tomáš manages most seeded sessions, the drafts included; Hana manages others.
+const MANAGER: CurrentUser = {
+  id: "user-tomas",
+  name: "Tomáš",
+  role: "manager",
+};
+const HANA: CurrentUser = { id: "user-hana", name: "Hana", role: "manager" };
+const ADMIN: CurrentUser = { id: "mock", name: "Demo", role: "admin" };
 const ZUZANA: CurrentUser = {
   id: "user-zuzana",
   name: "Zuzana Nová",
@@ -57,6 +64,10 @@ beforeEach(async () => {
   vi.mocked(getCurrentUser).mockResolvedValue(MANAGER);
 });
 
+// upcoming — ids of the next sessions the viewer sees
+const upcoming = async (viewer: CurrentUser) =>
+  ids(await getUpcomingSessions({ now: TEST_NOW, limit: 10, viewer }));
+
 describe("getUpcomingSessions", () => {
   it("lists the next sessions without drafts or cancelled ones", async () => {
     const sessions = await getUpcomingSessions({
@@ -75,13 +86,10 @@ describe("getUpcomingSessions", () => {
     ]);
   });
 
-  it("shows drafts to managers", async () => {
-    const sessions = await getUpcomingSessions({
-      now: TEST_NOW,
-      limit: 10,
-      viewer: MANAGER,
-    });
-    expect(ids(sessions)).toContain("movie-soundtracks");
+  it("shows drafts to their manager and admins only (JAM-11)", async () => {
+    expect(await upcoming(MANAGER)).toContain("movie-soundtracks");
+    expect(await upcoming(ADMIN)).toContain("movie-soundtracks");
+    expect(await upcoming(HANA)).not.toContain("movie-soundtracks");
   });
 });
 
@@ -97,12 +105,18 @@ describe("getSessionsInMonth", () => {
     ]);
   });
 
-  it("shows drafts to managers only", async () => {
+  it("shows drafts to their manager and admins only (JAM-11)", async () => {
     const january = { year: 2027, month: 1 };
     expect(ids(await getSessionsInMonth(january, MEMBER))).not.toContain(
       "movie-soundtracks"
     );
+    expect(ids(await getSessionsInMonth(january, HANA))).not.toContain(
+      "movie-soundtracks"
+    );
     expect(ids(await getSessionsInMonth(january, MANAGER))).toContain(
+      "movie-soundtracks"
+    );
+    expect(ids(await getSessionsInMonth(january, ADMIN))).toContain(
       "movie-soundtracks"
     );
   });
@@ -162,8 +176,9 @@ describe("getSessionDetail", () => {
     ]);
   });
 
-  it("hides drafts from members", async () => {
+  it("hides drafts from members and other managers", async () => {
     expect(await getSessionDetail("movie-soundtracks", MEMBER)).toBeNull();
+    expect(await getSessionDetail("movie-soundtracks", HANA)).toBeNull();
     expect(await getSessionDetail("movie-soundtracks", MANAGER)).toMatchObject({
       id: "movie-soundtracks",
       status: "DRAFT",
@@ -269,6 +284,16 @@ describe("getEditableSession", () => {
   it("is for managers only", async () => {
     vi.mocked(getCurrentUser).mockResolvedValue(MEMBER);
     expect(await getEditableSession("funk-soul-jam")).toBeUndefined();
+  });
+
+  it("is only for the session's manager and admins (JAM-11)", async () => {
+    vi.mocked(getCurrentUser).mockResolvedValue(HANA);
+    expect(await getEditableSession("funk-soul-jam")).toBeUndefined();
+
+    vi.mocked(getCurrentUser).mockResolvedValue(ADMIN);
+    expect(await getEditableSession("funk-soul-jam")).toMatchObject({
+      id: "funk-soul-jam",
+    });
   });
 });
 

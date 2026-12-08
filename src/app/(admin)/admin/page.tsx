@@ -1,17 +1,14 @@
 import { notFound, redirect } from "next/navigation";
 
-import { canManageSessions, canManageUsers } from "@/modules/users/permissions";
+import { canOpenAdmin } from "@/modules/users/permissions";
 import { getCurrentUser } from "@/modules/users/server";
 
-// Admins land on users (approving pending accounts is the most urgent),
-// managers on sessions, the only admin page they may open.
+// Admins land on users (approving pending accounts is the most urgent). The
+// admin section is admins only; managers have My sessions (JAM-11).
 export default async function AdminPage() {
   const user = await getCurrentUser();
-  if (user && canManageUsers(user.role)) {
-    redirect("/admin/users");
+  if (!canOpenAdmin(user?.role)) {
+    notFound();
   }
-  if (user && canManageSessions(user.role)) {
-    redirect("/admin/sessions");
-  }
-  notFound();
+  redirect("/admin/users");
 }

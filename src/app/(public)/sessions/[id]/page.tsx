@@ -6,9 +6,15 @@ import { Setlist } from "@/modules/sessions/components/setlist";
 import { SlotSignUpProvider } from "@/modules/sessions/components/slot-sign-up-provider";
 import { YourSlotsCard } from "@/modules/sessions/components/your-slots-card";
 import { getSignUpAccess } from "@/modules/sessions/lib/sign-up-access";
-import { getSessionDetail } from "@/modules/sessions/server";
+import {
+  getSessionDetail,
+  getSessionManagerId,
+} from "@/modules/sessions/server";
 import { isEditable } from "@/modules/sessions/state";
-import { canManageSessions } from "@/modules/users/permissions";
+import {
+  canManageSession,
+  canManageSessions,
+} from "@/modules/users/permissions";
 import { getCurrentUser } from "@/modules/users/server";
 
 export const generateMetadata = async ({
@@ -34,7 +40,11 @@ const SessionPage = async ({ params }: PageProps<"/sessions/[id]">) => {
   }
 
   const cancelled = session.status === "CANCELLED";
-  const canEdit = canManageSessions(user?.role) && isEditable(session.status);
+  // Only its manager and admins edit it (JAM-11); members skip the lookup.
+  const canEdit =
+    isEditable(session.status) &&
+    canManageSessions(user?.role) &&
+    canManageSession(user, (await getSessionManagerId(id)) ?? null);
 
   return (
     <SlotSignUpProvider
