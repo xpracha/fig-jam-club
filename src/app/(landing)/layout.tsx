@@ -1,9 +1,9 @@
 import type { ReactNode } from "react";
 
 import { SiteFooter } from "@/components/site-footer";
-import { PublicHeader } from "@/modules/users/components/app-header";
+import { AppHeader } from "@/modules/users/components/app-header";
 
-// Layout for the landing page (/) only: like (public), but the header sits on
+// Layout for the landing page (/) only: like (app), but the header sits on
 // the brand colour so it blends into the hero below it.
 export default function LandingLayout({ children }: { children: ReactNode }) {
   return (
@@ -14,7 +14,7 @@ export default function LandingLayout({ children }: { children: ReactNode }) {
       >
         Skip to content
       </a>
-      <PublicHeader tone="inverted" showDashboard />
+      <AppHeader tone="inverted" showDashboard />
       {children}
       <SiteFooter />
     </div>

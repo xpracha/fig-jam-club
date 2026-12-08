@@ -81,13 +81,14 @@ const UserMobileMenu = async ({
   );
 };
 
-interface PublicHeaderProps {
+interface AppHeaderProps {
   /** "inverted" = light text on the brand colour (landing hero). */
   tone?: "default" | "inverted";
   showDashboard?: boolean;
 }
 
-export const PublicHeader = ({ tone, showDashboard }: PublicHeaderProps) => (
+// AppHeader — the site header for every page, signed in or out
+export const AppHeader = ({ tone, showDashboard }: AppHeaderProps) => (
   <SiteHeader
     tone={tone}
     nav={
@@ -106,26 +107,6 @@ export const PublicHeader = ({ tone, showDashboard }: PublicHeaderProps) => (
           signedOutItems={PUBLIC_NAV}
           showDashboard={showDashboard}
         />
-      </Suspense>
-    }
-  />
-);
-
-export const AppHeader = () => (
-  <SiteHeader
-    nav={
-      <Suspense>
-        <UserNav />
-      </Suspense>
-    }
-    actions={
-      <Suspense>
-        <UserActions />
-      </Suspense>
-    }
-    menu={
-      <Suspense>
-        <UserMobileMenu />
       </Suspense>
     }
   />
