@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 
+import { PageContainer } from "@/components/page-container";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
@@ -29,7 +30,7 @@ export default async function ProfilePage() {
   }
 
   return (
-    <main className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-10 sm:px-6">
+    <PageContainer>
       <div className="flex items-center gap-3">
         <h1 className="type-heading-xl">Profile</h1>
         {profile.status === "APPROVED" ? (
@@ -70,6 +71,6 @@ export default async function ProfilePage() {
       </Card>
 
       <DeleteAccountCard />
-    </main>
+    </PageContainer>
   );
 }

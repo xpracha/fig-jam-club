@@ -1,3 +1,4 @@
+import { PageContainer } from "@/components/page-container";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AgendaHeader } from "@/modules/songs/components/agenda-header";
 import { SongTableSkeleton } from "@/modules/songs/components/song-table";
@@ -6,10 +7,7 @@ const FILTER_PLACEHOLDERS = 2;
 
 // SongsLoadingPage — skeleton of the song agenda
 const SongsLoadingPage = () => (
-  <main
-    aria-busy
-    className="mx-auto flex w-full max-w-6xl flex-col gap-8 px-4 py-10 sm:px-6"
-  >
+  <PageContainer aria-busy className="gap-8">
     <output className="sr-only">Loading songs…</output>
 
     <AgendaHeader canSuggest={false} loading trackStates={{}} genres={[]} />
@@ -31,7 +29,7 @@ const SongsLoadingPage = () => (
       </div>
       <SongTableSkeleton />
     </div>
-  </main>
+  </PageContainer>
 );
 
 export default SongsLoadingPage;

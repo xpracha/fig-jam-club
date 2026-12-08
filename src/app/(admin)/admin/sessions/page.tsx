@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
+import { PageContainer } from "@/components/page-container";
 import { ButtonLink } from "@/components/ui/button-link";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ManagedSessionsFilterBar } from "@/modules/sessions/components/manage/managed-sessions-filters";
@@ -56,7 +57,7 @@ const AdminSessionsContent = async ({
 // Where admins manage every jam session (#55, JAM-11).
 export default function AdminSessionsPage(props: AdminSessionsPageProps) {
   return (
-    <main className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-10 sm:px-6">
+    <PageContainer>
       <Suspense
         fallback={
           <>
@@ -68,6 +69,6 @@ export default function AdminSessionsPage(props: AdminSessionsPageProps) {
       >
         <AdminSessionsContent {...props} />
       </Suspense>
-    </main>
+    </PageContainer>
   );
 }

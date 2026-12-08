@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
+import { PageContainer } from "@/components/page-container";
 import { ClubInventory } from "@/modules/instruments/components/club-inventory";
 import { InstrumentCategories } from "@/modules/instruments/components/instrument-categories";
 import {
@@ -25,7 +26,7 @@ export default async function AdminInstrumentsPage() {
   ]);
 
   return (
-    <main className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-10 sm:px-6">
+    <PageContainer>
       <div className="flex max-w-2xl flex-col gap-3">
         <h1 className="type-heading-xl">Instrument inventory</h1>
         <p className="text-muted-foreground">
@@ -39,6 +40,6 @@ export default async function AdminInstrumentsPage() {
         <InstrumentCategories categories={categories} />
         <ClubInventory items={inventory} categories={categories} />
       </div>
-    </main>
+    </PageContainer>
   );
 }
