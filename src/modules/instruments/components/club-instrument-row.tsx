@@ -104,7 +104,8 @@ export const ClubInstrumentRow = ({ item }: { item: ClubInstrument }) => {
                   required
                   // oxlint-disable-next-line jsx-a11y/no-autofocus -- user just asked to edit this row
                   autoFocus
-                  className="h-9 w-20"
+                  size="sm"
+                  className="w-20"
                   value={Number.isNaN(field.value) ? "" : field.value}
                   onChange={(e) =>
                     field.onChange(e.currentTarget.valueAsNumber)

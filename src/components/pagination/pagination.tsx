@@ -89,12 +89,12 @@ export const Pagination = ({
     <nav aria-label="Pagination" className="flex flex-wrap items-center gap-2">
       {page > 1 ? (
         <PageControl target={page - 1} label="Previous page" {...navigation}>
-          <ChevronLeftIcon aria-hidden />
+          <ChevronLeftIcon aria-hidden data-icon="inline-start" />
           Previous
         </PageControl>
       ) : (
         <Button type="button" variant="outline" size="sm" disabled>
-          <ChevronLeftIcon aria-hidden />
+          <ChevronLeftIcon aria-hidden data-icon="inline-start" />
           Previous
         </Button>
       )}
@@ -126,12 +126,12 @@ export const Pagination = ({
       {page < pageCount ? (
         <PageControl target={page + 1} label="Next page" {...navigation}>
           Next
-          <ChevronRightIcon aria-hidden />
+          <ChevronRightIcon aria-hidden data-icon="inline-end" />
         </PageControl>
       ) : (
         <Button type="button" variant="outline" size="sm" disabled>
           Next
-          <ChevronRightIcon aria-hidden />
+          <ChevronRightIcon aria-hidden data-icon="inline-end" />
         </Button>
       )}
     </nav>

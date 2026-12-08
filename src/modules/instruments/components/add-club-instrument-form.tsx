@@ -133,8 +133,8 @@ export const AddClubInstrumentForm = ({
         <FieldLabel aria-hidden className="invisible">
           Add
         </FieldLabel>
-        <Button type="submit" className="h-11" disabled={isSubmitting}>
-          <Plus aria-hidden />
+        <Button type="submit" size="control" disabled={isSubmitting}>
+          <Plus aria-hidden data-icon="inline-start" />
           Add
         </Button>
       </Field>

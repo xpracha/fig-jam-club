@@ -1,10 +1,12 @@
-import { cn } from "cn";
 import { Triangle } from "lucide-react";
 import type { ComponentProps } from "react";
 
-import { buttonVariants } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 
-type VoteButtonProps = Omit<ComponentProps<"button">, "children"> & {
+type VoteButtonProps = Omit<
+  ComponentProps<typeof Button>,
+  "children" | "variant" | "size"
+> & {
   count: number;
   /** Whether the viewer has already upvoted. */
   voted: boolean;
@@ -12,27 +14,19 @@ type VoteButtonProps = Omit<ComponentProps<"button">, "children"> & {
 
 /**
  * Upvote toggle for the song agenda (SONG-4).
- * Built on the outline button; the "voted" look comes from aria-pressed,
- * so styling and accessibility share one source of truth.
+ * The "vote" button variant colours it from aria-pressed, so styling and
+ * accessibility share one source of truth.
  */
-export const VoteButton = ({
-  count,
-  voted,
-  className,
-  ...props
-}: VoteButtonProps) => (
-  <button
+export const VoteButton = ({ count, voted, ...props }: VoteButtonProps) => (
+  <Button
     type="button"
+    variant="vote"
+    size="sm"
     aria-pressed={voted}
     aria-label={`Upvote (${count} votes)`}
-    className={cn(
-      buttonVariants({ variant: "outline", size: "sm" }),
-      "aria-pressed:bg-punch aria-pressed:text-punch-foreground aria-pressed:hover:bg-punch/90 min-w-14 gap-1 px-2.5 font-mono",
-      className
-    )}
     {...props}
   >
-    <Triangle className="size-2.5! fill-current" aria-hidden />
+    <Triangle aria-hidden data-icon="inline-start" />
     {count}
-  </button>
+  </Button>
 );

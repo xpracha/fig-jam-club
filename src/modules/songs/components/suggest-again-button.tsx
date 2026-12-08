@@ -51,7 +51,7 @@ export const SuggestAgainButton = ({
       onClick={suggest}
       aria-label={`Suggest ${title} again`}
     >
-      <RotateCcwIcon aria-hidden />
+      <RotateCcwIcon aria-hidden data-icon="inline-start" />
       Suggest again
     </Button>
   );

@@ -22,8 +22,8 @@ export const ClearFilters = ({ params }: ClearFiltersProps) => {
     <Button
       type="button"
       variant="ghost"
+      size="control"
       onClick={() => setParams({ ...cleared, page: null })}
-      className="h-11"
     >
       Clear filters
     </Button>

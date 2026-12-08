@@ -47,7 +47,7 @@ export const SessionHeader = ({
             variant="outline"
             size="sm"
           >
-            <PencilIcon aria-hidden />
+            <PencilIcon aria-hidden data-icon="inline-start" />
             Edit
           </ButtonLink>
         )}

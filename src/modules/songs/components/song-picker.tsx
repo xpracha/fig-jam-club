@@ -85,7 +85,7 @@ export const SongPickRow = ({
         onClick={onPick}
         aria-label={`${actionLabel} ${title} by ${artist}`}
       >
-        <Plus aria-hidden />
+        <Plus aria-hidden data-icon="inline-start" />
         {actionLabel}
       </Button>
     )}
@@ -392,7 +392,7 @@ export const ManualSongForm = ({
           void submit();
         }}
       >
-        <Plus aria-hidden />
+        <Plus aria-hidden data-icon="inline-start" />
         {submitLabel}
       </Button>
     </>

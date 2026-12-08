@@ -61,6 +61,15 @@ const SelectContent = ({
   </SelectPrimitive.Portal>
 );
 
+/** Groups options; every SelectItem belongs in one. */
+const SelectGroup = ({ className, ...props }: SelectPrimitive.Group.Props) => (
+  <SelectPrimitive.Group
+    data-slot="select-group"
+    className={cn("scroll-my-1", className)}
+    {...props}
+  />
+);
+
 const SelectItem = ({
   className,
   children,
@@ -81,4 +90,11 @@ const SelectItem = ({
   </SelectPrimitive.Item>
 );
 
-export { Select, SelectContent, SelectItem, SelectTrigger, SelectValue };
+export {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+};

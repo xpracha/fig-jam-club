@@ -91,10 +91,9 @@ export const SearchBar = ({
             <Button
               type="button"
               variant="outline"
-              size="icon"
+              size="icon-control"
               aria-label="Clear search"
               onClick={clear}
-              className="size-11 shrink-0"
             >
               <XIcon aria-hidden />
             </Button>
