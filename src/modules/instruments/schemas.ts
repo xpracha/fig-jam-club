@@ -1,35 +1,25 @@
 import { z } from "zod";
 
-export const INSTRUMENT_NAME_MAX = 50;
-export const INSTRUMENT_QUANTITY_MAX = 99;
+export const CATEGORY_NAME_MAX = 50;
 
 const name = z
   .string()
   .trim()
   .min(1, "Name is required")
-  .max(INSTRUMENT_NAME_MAX);
+  .max(CATEGORY_NAME_MAX);
 
-export const addInstrumentSchema = z.object({
-  name,
-  quantityAvailable: z
-    .number({ error: "Enter how many the club has" })
-    .int("Enter a whole number")
-    .min(1, "The club needs at least 1")
-    .max(INSTRUMENT_QUANTITY_MAX),
-});
+export const addCategorySchema = z.object({ name });
 
-export const renameInstrumentSchema = z.object({
+export const renameCategorySchema = z.object({
   id: z.string().min(1),
   name,
 });
 
-export const setInstrumentActiveSchema = z.object({
+export const setCategoryActiveSchema = z.object({
   id: z.string().min(1),
   active: z.boolean(),
 });
 
-export type AddInstrumentInput = z.infer<typeof addInstrumentSchema>;
-export type RenameInstrumentInput = z.infer<typeof renameInstrumentSchema>;
-export type SetInstrumentActiveInput = z.infer<
-  typeof setInstrumentActiveSchema
->;
+export type AddCategoryInput = z.infer<typeof addCategorySchema>;
+export type RenameCategoryInput = z.infer<typeof renameCategorySchema>;
+export type SetCategoryActiveInput = z.infer<typeof setCategoryActiveSchema>;

@@ -5,8 +5,6 @@ import { user } from "./auth";
 // oxlint-disable-next-line import/no-cycle -- relations point both ways by design
 import { listenerRegistration } from "./listener-registration";
 // oxlint-disable-next-line import/no-cycle -- relations point both ways by design
-import { sessionInstrument } from "./session-instrument";
-// oxlint-disable-next-line import/no-cycle -- relations point both ways by design
 import { setlistItem } from "./setlist-item";
 
 // JAM_SESSION in docs/erd (JAM-1). Not called "session": Better Auth owns that table.
@@ -43,7 +41,6 @@ export const jamSession = sqliteTable("jam_session", {
 });
 
 export const jamSessionRelations = relations(jamSession, ({ many }) => ({
-  instruments: many(sessionInstrument),
   listeners: many(listenerRegistration),
   setlist: many(setlistItem),
 }));

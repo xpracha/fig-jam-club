@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "36c21edd-b0be-4e99-9024-ae9dce440fad",
+  "id": "e675909f-d86f-48e9-a16e-4ee87eb266bb",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "tables": {
     "account": {
@@ -342,7 +342,21 @@
           "isUnique": true
         }
       },
-      "foreignKeys": {},
+      "foreignKeys": {
+        "user_approved_by_user_id_fk": {
+          "name": "user_approved_by_user_id_fk",
+          "tableFrom": "user",
+          "tableTo": "user",
+          "columnsFrom": [
+            "approved_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "checkConstraints": {}
@@ -409,8 +423,66 @@
       "uniqueConstraints": {},
       "checkConstraints": {}
     },
-    "instrument": {
-      "name": "instrument",
+    "club_instrument": {
+      "name": "club_instrument",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "category_id": {
+          "name": "category_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "quantity": {
+          "name": "quantity",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "club_instrument_category_unique": {
+          "name": "club_instrument_category_unique",
+          "columns": [
+            "category_id"
+          ],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {
+        "club_instrument_category_id_instrument_category_id_fk": {
+          "name": "club_instrument_category_id_instrument_category_id_fk",
+          "tableFrom": "club_instrument",
+          "tableTo": "instrument_category",
+          "columnsFrom": [
+            "category_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "club_instrument_quantity_min": {
+          "name": "club_instrument_quantity_min",
+          "value": "\"club_instrument\".\"quantity\" >= 1"
+        }
+      }
+    },
+    "instrument_category": {
+      "name": "instrument_category",
       "columns": {
         "id": {
           "name": "id",
@@ -426,13 +498,6 @@
           "notNull": true,
           "autoincrement": false
         },
-        "quantity_available": {
-          "name": "quantity_available",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
         "active": {
           "name": "active",
           "type": "integer",
@@ -443,8 +508,8 @@
         }
       },
       "indexes": {
-        "instrument_name_unique": {
-          "name": "instrument_name_unique",
+        "instrument_category_name_unique": {
+          "name": "instrument_category_name_unique",
           "columns": [
             "lower(\"name\")"
           ],
@@ -466,8 +531,8 @@
           "notNull": true,
           "autoincrement": false
         },
-        "instrument_id": {
-          "name": "instrument_id",
+        "category_id": {
+          "name": "category_id",
           "type": "text",
           "primaryKey": false,
           "notNull": true,
@@ -489,12 +554,12 @@
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
-        "member_instrument_instrument_id_instrument_id_fk": {
-          "name": "member_instrument_instrument_id_instrument_id_fk",
+        "member_instrument_category_id_instrument_category_id_fk": {
+          "name": "member_instrument_category_id_instrument_category_id_fk",
           "tableFrom": "member_instrument",
-          "tableTo": "instrument",
+          "tableTo": "instrument_category",
           "columnsFrom": [
-            "instrument_id"
+            "category_id"
           ],
           "columnsTo": [
             "id"
@@ -504,12 +569,12 @@
         }
       },
       "compositePrimaryKeys": {
-        "member_instrument_user_id_instrument_id_pk": {
+        "member_instrument_user_id_category_id_pk": {
           "columns": [
             "user_id",
-            "instrument_id"
+            "category_id"
           ],
-          "name": "member_instrument_user_id_instrument_id_pk"
+          "name": "member_instrument_user_id_category_id_pk"
         }
       },
       "uniqueConstraints": {},
@@ -560,29 +625,22 @@
           "notNull": false,
           "autoincrement": false
         },
-        "preview_url": {
-          "name": "preview_url",
+        "external_source": {
+          "name": "external_source",
           "type": "text",
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false
         },
-        "deezer_id": {
-          "name": "deezer_id",
-          "type": "integer",
+        "external_id": {
+          "name": "external_id",
+          "type": "text",
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false
         },
         "link": {
           "name": "link",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "suggested_by": {
-          "name": "suggested_by",
           "type": "text",
           "primaryKey": false,
           "notNull": false,
@@ -597,18 +655,78 @@
         }
       },
       "indexes": {
-        "song_deezer_id_unique": {
-          "name": "song_deezer_id_unique",
+        "song_external_unique": {
+          "name": "song_external_unique",
           "columns": [
-            "deezer_id"
+            "external_source",
+            "external_id"
+          ],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "song_suggestion": {
+      "name": "song_suggestion",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "song_id": {
+          "name": "song_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "suggested_by": {
+          "name": "suggested_by",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "suggested_at": {
+          "name": "suggested_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "song_suggestion_song_unique": {
+          "name": "song_suggestion_song_unique",
+          "columns": [
+            "song_id"
           ],
           "isUnique": true
         }
       },
       "foreignKeys": {
-        "song_suggested_by_user_id_fk": {
-          "name": "song_suggested_by_user_id_fk",
-          "tableFrom": "song",
+        "song_suggestion_song_id_song_id_fk": {
+          "name": "song_suggestion_song_id_song_id_fk",
+          "tableFrom": "song_suggestion",
+          "tableTo": "song",
+          "columnsFrom": [
+            "song_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "song_suggestion_suggested_by_user_id_fk": {
+          "name": "song_suggestion_suggested_by_user_id_fk",
+          "tableFrom": "song_suggestion",
           "tableTo": "user",
           "columnsFrom": [
             "suggested_by"
@@ -634,8 +752,8 @@
           "notNull": true,
           "autoincrement": false
         },
-        "song_id": {
-          "name": "song_id",
+        "suggestion_id": {
+          "name": "suggestion_id",
           "type": "text",
           "primaryKey": false,
           "notNull": true,
@@ -664,12 +782,12 @@
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
-        "song_vote_song_id_song_id_fk": {
-          "name": "song_vote_song_id_song_id_fk",
+        "song_vote_suggestion_id_song_suggestion_id_fk": {
+          "name": "song_vote_suggestion_id_song_suggestion_id_fk",
           "tableFrom": "song_vote",
-          "tableTo": "song",
+          "tableTo": "song_suggestion",
           "columnsFrom": [
-            "song_id"
+            "suggestion_id"
           ],
           "columnsTo": [
             "id"
@@ -679,12 +797,12 @@
         }
       },
       "compositePrimaryKeys": {
-        "song_vote_user_id_song_id_pk": {
+        "song_vote_user_id_suggestion_id_pk": {
           "columns": [
             "user_id",
-            "song_id"
+            "suggestion_id"
           ],
-          "name": "song_vote_user_id_song_id_pk"
+          "name": "song_vote_user_id_suggestion_id_pk"
         }
       },
       "uniqueConstraints": {},
@@ -799,65 +917,6 @@
       "uniqueConstraints": {},
       "checkConstraints": {}
     },
-    "session_instrument": {
-      "name": "session_instrument",
-      "columns": {
-        "session_id": {
-          "name": "session_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "instrument_id": {
-          "name": "instrument_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "session_instrument_session_id_jam_session_id_fk": {
-          "name": "session_instrument_session_id_jam_session_id_fk",
-          "tableFrom": "session_instrument",
-          "tableTo": "jam_session",
-          "columnsFrom": [
-            "session_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "session_instrument_instrument_id_instrument_id_fk": {
-          "name": "session_instrument_instrument_id_instrument_id_fk",
-          "tableFrom": "session_instrument",
-          "tableTo": "instrument",
-          "columnsFrom": [
-            "instrument_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "session_instrument_session_id_instrument_id_pk": {
-          "columns": [
-            "session_id",
-            "instrument_id"
-          ],
-          "name": "session_instrument_session_id_instrument_id_pk"
-        }
-      },
-      "uniqueConstraints": {},
-      "checkConstraints": {}
-    },
     "setlist_item": {
       "name": "setlist_item",
       "columns": {
@@ -911,7 +970,24 @@
           "autoincrement": false
         }
       },
-      "indexes": {},
+      "indexes": {
+        "setlist_item_session_song_unique": {
+          "name": "setlist_item_session_song_unique",
+          "columns": [
+            "session_id",
+            "song_id"
+          ],
+          "isUnique": true
+        },
+        "setlist_item_session_position_unique": {
+          "name": "setlist_item_session_position_unique",
+          "columns": [
+            "session_id",
+            "position"
+          ],
+          "isUnique": true
+        }
+      },
       "foreignKeys": {
         "setlist_item_session_id_jam_session_id_fk": {
           "name": "setlist_item_session_id_jam_session_id_fk",
@@ -961,8 +1037,8 @@
           "notNull": true,
           "autoincrement": false
         },
-        "instrument_id": {
-          "name": "instrument_id",
+        "category_id": {
+          "name": "category_id",
           "type": "text",
           "primaryKey": false,
           "notNull": true,
@@ -977,7 +1053,16 @@
           "default": 1
         }
       },
-      "indexes": {},
+      "indexes": {
+        "slot_setlist_item_category_unique": {
+          "name": "slot_setlist_item_category_unique",
+          "columns": [
+            "setlist_item_id",
+            "category_id"
+          ],
+          "isUnique": true
+        }
+      },
       "foreignKeys": {
         "slot_setlist_item_id_setlist_item_id_fk": {
           "name": "slot_setlist_item_id_setlist_item_id_fk",
@@ -992,12 +1077,12 @@
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
-        "slot_instrument_id_instrument_id_fk": {
-          "name": "slot_instrument_id_instrument_id_fk",
+        "slot_category_id_instrument_category_id_fk": {
+          "name": "slot_category_id_instrument_category_id_fk",
           "tableFrom": "slot",
-          "tableTo": "instrument",
+          "tableTo": "instrument_category",
           "columnsFrom": [
-            "instrument_id"
+            "category_id"
           ],
           "columnsTo": [
             "id"
@@ -1008,7 +1093,12 @@
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
-      "checkConstraints": {}
+      "checkConstraints": {
+        "slot_capacity_min": {
+          "name": "slot_capacity_min",
+          "value": "\"slot\".\"capacity\" >= 1"
+        }
+      }
     },
     "performer_signup": {
       "name": "performer_signup",
@@ -1029,13 +1119,6 @@
         },
         "user_id": {
           "name": "user_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "status": {
-          "name": "status",
           "type": "text",
           "primaryKey": false,
           "notNull": true,
@@ -1115,13 +1198,6 @@
           "notNull": true,
           "autoincrement": false
         },
-        "status": {
-          "name": "status",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
         "position": {
           "name": "position",
           "type": "integer",
@@ -1188,7 +1264,7 @@
   },
   "internal": {
     "indexes": {
-      "instrument_name_unique": {
+      "instrument_category_name_unique": {
         "columns": {
           "lower(\"name\")": {
             "isExpression": true

@@ -1,12 +1,12 @@
-export interface Instrument {
+/** An instrument category (INSTRUMENT_CATEGORY in docs/erd) with how many slots use it. */
+export interface InstrumentCategory {
   id: string;
   name: string;
   active: boolean;
-  quantityAvailable: number;
   slotCount: number;
 }
 
-/** An instrument on the admin inventory page. */
-export interface InventoryInstrument extends Instrument {
+/** A category on the admin page, with how many profiles list it. */
+export interface InstrumentCategoryWithUsage extends InstrumentCategory {
   playerCount: number;
 }

@@ -11,8 +11,9 @@ import { user } from "./auth";
 import { jamSession } from "./jam-session";
 
 // LISTENER_REGISTRATION in docs/erd: a member coming to listen, or waiting for
-// a place when the room is full (LIST-1 … LIST-3). Only read so far; RSVP actions
-// come later and must run in a transaction (NFR-3).
+// a place when the room is full (LIST-1 … LIST-3). Attending or waitlisted is
+// derived, not stored: ordered by position, the first
+// jam_session.listener_capacity attend. Changes run in a transaction (NFR-3).
 export const listenerRegistration = sqliteTable(
   "listener_registration",
   {
@@ -23,8 +24,8 @@ export const listenerRegistration = sqliteTable(
     userId: text("user_id")
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
-    status: text("status", { enum: ["ATTENDING", "WAITLISTED"] }).notNull(),
-    // Order on the waitlist; the first one gets the next free place (LIST-3).
+    // Order within the session. Only the rank counts; whoever moves up within
+    // the listener capacity attends (LIST-3).
     position: integer("position").notNull(),
     createdAt: integer("created_at", { mode: "timestamp_ms" })
       .notNull()

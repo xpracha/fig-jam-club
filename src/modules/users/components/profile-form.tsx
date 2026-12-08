@@ -16,7 +16,7 @@ import {
   FieldSet,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import type { Instrument } from "@/modules/instruments/types";
+import type { InstrumentCategory } from "@/modules/instruments/types";
 
 import { updateProfileAction } from "../actions";
 import { updateProfileSchema } from "../schemas";
@@ -24,7 +24,7 @@ import type { UpdateProfileInput } from "../schemas";
 
 interface ProfileFormProps {
   defaultValues: UpdateProfileInput;
-  instruments: Pick<Instrument, "id" | "name">[];
+  instruments: Pick<InstrumentCategory, "id" | "name">[];
 }
 
 export const ProfileForm = ({

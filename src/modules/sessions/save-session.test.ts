@@ -1,12 +1,19 @@
 // @vitest-environment node
-import { eq } from "drizzle-orm";
+import { asc, eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { getCurrentUser } from "@/modules/users/server";
 import type * as UsersServer from "@/modules/users/server";
 import type { CurrentUser } from "@/modules/users/types";
 import { db } from "@/server/db";
-import { jamSession, slot, song } from "@/server/db/schema";
+import {
+  jamSession,
+  listenerRegistration,
+  setlistItem,
+  slot,
+  song,
+  songSuggestion,
+} from "@/server/db/schema";
 import { resetTestDb } from "@/server/db/test-db";
 
 import { createSessionAction, updateSessionAction } from "./actions";
@@ -107,18 +114,20 @@ describe("createSessionAction", () => {
     ]);
   });
 
-  it("adds a manual song to the catalogue, without an author", async () => {
+  it("adds a manual song to the catalogue, without a suggestion", async () => {
     await created();
 
     const [added] = await db
       .select()
       .from(song)
       .where(eq(song.title, "Our Own Jam"));
-    expect(added).toMatchObject({
-      artist: "FI-g House Band",
-      genre: "Funk",
-      suggestedBy: null,
-    });
+    expect(added).toMatchObject({ artist: "FI-g House Band", genre: "Funk" });
+    expect(
+      await db.$count(
+        songSuggestion,
+        eq(songSuggestion.songId, added?.id ?? "")
+      )
+    ).toBe(0);
   });
 
   it("reuses a catalogue song entered manually again", async () => {
@@ -168,6 +177,33 @@ describe("createSessionAction", () => {
   });
 });
 
+// Acoustic Warm-up has room for 3: Jakub, Eva and Ninka attend, the viewer
+// and Matej wait.
+const listenersOf = async (sessionId: string) => {
+  const rows = await db
+    .select({ userId: listenerRegistration.userId })
+    .from(listenerRegistration)
+    .where(eq(listenerRegistration.sessionId, sessionId))
+    .orderBy(
+      asc(listenerRegistration.position),
+      asc(listenerRegistration.createdAt)
+    );
+  return rows.map(({ userId }) => userId);
+};
+
+const withCapacity = async (listenerCapacity: number) => {
+  const before = await getEditableSession("acoustic-warm-up");
+  if (!before) {
+    throw new Error("seed session missing");
+  }
+  return updateSessionAction("acoustic-warm-up", {
+    ...FORM,
+    listenerCapacity,
+    instrumentIds: before.instrumentIds,
+    setlist: before.setlist.map((item) => ({ ...item, songId: item.id })),
+  });
+};
+
 describe("updateSessionAction", () => {
   it("saves details, order, key and tempo, and keeps existing slots", async () => {
     const before = await getEditableSession("funk-soul-jam");
@@ -201,6 +237,32 @@ describe("updateSessionAction", () => {
     expect(after?.setlist[1]?.songKey).toBe("Gm");
     // Same slots (and their sign-ups) as before.
     expect(await db.select().from(slot)).toEqual(slotsBefore);
+    // Positions are rewritten without gaps (the unique index allows no clash
+    // on the way there).
+    const positions = await db
+      .select({ position: setlistItem.position })
+      .from(setlistItem)
+      .where(eq(setlistItem.sessionId, "funk-soul-jam"))
+      .orderBy(asc(setlistItem.position));
+    expect(positions.map(({ position }) => position)).toEqual(
+      reordered.map((_, index) => index + 1)
+    );
+  });
+
+  it("signs out the listeners over a lowered capacity; the waitlist keeps its place", async () => {
+    expect(await withCapacity(2)).toEqual({ ok: true, id: "acoustic-warm-up" });
+    expect(await listenersOf("acoustic-warm-up")).toEqual([
+      "user-jakub",
+      "user-eva",
+      "mock",
+      "user-matej",
+    ]);
+  });
+
+  it("signs nobody out when the capacity goes up", async () => {
+    const before = await listenersOf("acoustic-warm-up");
+    expect(await withCapacity(4)).toEqual({ ok: true, id: "acoustic-warm-up" });
+    expect(await listenersOf("acoustic-warm-up")).toEqual(before);
   });
 
   it("refuses to edit a finished session", async () => {

@@ -1,11 +1,16 @@
 // @vitest-environment node
 // Node, not jsdom: the database client needs Node's build of @libsql/client.
-import { and, eq, isNotNull } from "drizzle-orm";
+import { eq, isNotNull } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { CurrentUser } from "@/modules/users/types";
 import { db } from "@/server/db";
-import { setlistItem, song, songVote } from "@/server/db/schema";
+import {
+  setlistItem,
+  song,
+  songSuggestion,
+  songVote,
+} from "@/server/db/schema";
 import { resetTestDb } from "@/server/db/test-db";
 import { sendEmails } from "@/server/email";
 
@@ -105,6 +110,27 @@ describe("addSuggestion", () => {
     });
   });
 
+  it("reuses a song the club kept without a suggestion, instead of copying it", async () => {
+    // "Somebody's Watching Me" is only the club's copy: its suggestion was deleted.
+    const result = await addSuggestion(
+      manual({ title: "somebody's watching me", artist: "ROCKWELL" }),
+      MEMBER
+    );
+
+    expect(result).toMatchObject({
+      ok: true,
+      song: {
+        id: "song-somebodys-watching-me",
+        suggestedBy: { id: "user-lucie" },
+        voterIds: ["user-lucie"],
+      },
+    });
+    expect(await db.$count(song, eq(song.artist, "Rockwell"))).toBe(1);
+    expect(await votesOf("song-somebodys-watching-me")).toEqual([
+      { userId: "user-lucie" },
+    ]);
+  });
+
   it("gives a new song an id no other song has", async () => {
     const existing = await db.select({ id: song.id }).from(song);
     const taken = new Set(existing.map(({ id }) => id));
@@ -193,10 +219,14 @@ describe("addSuggestion", () => {
 });
 
 describe("getCatalogueTrackIds", () => {
-  it("lists the catalog track ids of the catalogue, without manual songs", async () => {
+  it("lists the catalog track ids of the agenda, without manual or kept-only songs", async () => {
     const ids = await getCatalogueTrackIds();
     expect(ids).toContain("67238735");
-    expect(ids).toHaveLength(await db.$count(song, isNotNull(song.externalId)));
+    // "Somebody's Watching Me" is kept only as the club's copy: it can be suggested again.
+    expect(ids).not.toContain("1484703292");
+    expect(ids).toHaveLength(
+      (await db.$count(song, isNotNull(song.externalId))) - 1
+    );
   });
 });
 
@@ -208,11 +238,18 @@ describe("getSongGenres", () => {
   });
 });
 
-const hasVoted = async (songId: string, userId: string) =>
-  (await db.$count(
-    songVote,
-    and(eq(songVote.songId, songId), eq(songVote.userId, userId))
-  )) === 1;
+// votesOf — the song's upvotes, through its suggestion
+const votesOf = (songId: string) =>
+  db
+    .select({ userId: songVote.userId })
+    .from(songVote)
+    .innerJoin(songSuggestion, eq(songSuggestion.id, songVote.suggestionId))
+    .where(eq(songSuggestion.songId, songId));
+
+const hasVoted = async (songId: string, userId: string) => {
+  const votes = await votesOf(songId);
+  return votes.some((vote) => vote.userId === userId);
+};
 
 describe("toggleSongVote", () => {
   it("adds a vote, and takes it back on the second call (SONG-4)", async () => {
@@ -222,6 +259,29 @@ describe("toggleSongVote", () => {
     expect(await hasVoted("song-espresso", "user-lucie")).toBe(true);
     await toggleSongVote("song-espresso", "user-lucie");
     expect(await hasVoted("song-espresso", "user-lucie")).toBe(false);
+  });
+});
+
+// suggestionOf — the suggestion of "Get Lucky", put straight on a setlist
+const suggestionOf = () =>
+  db
+    .select({ suggestedBy: songSuggestion.suggestedBy })
+    .from(songSuggestion)
+    .where(eq(songSuggestion.songId, "song-get-lucky"));
+
+describe("toggleSongVote on a setlist pick", () => {
+  it("gives the song a suggestion without an author on its first vote", async () => {
+    // No suggestion yet.
+    expect(await suggestionOf()).toEqual([]);
+
+    await toggleSongVote("song-get-lucky", "user-lucie");
+    expect(await suggestionOf()).toEqual([{ suggestedBy: null }]);
+    expect(await hasVoted("song-get-lucky", "user-lucie")).toBe(true);
+
+    // Taking the vote back keeps the suggestion.
+    await toggleSongVote("song-get-lucky", "user-lucie");
+    expect(await hasVoted("song-get-lucky", "user-lucie")).toBe(false);
+    expect(await suggestionOf()).toHaveLength(1);
   });
 });
 
@@ -257,13 +317,14 @@ describe("removeSong", () => {
     });
   });
 
-  it("deletes the song together with its votes", async () => {
+  it("deletes the suggestion with its votes and keeps the song", async () => {
     // "Dreams" has four votes.
     await removeSong("song-dreams");
-    expect(await db.$count(song, eq(song.id, "song-dreams"))).toBe(0);
-    expect(await db.$count(songVote, eq(songVote.songId, "song-dreams"))).toBe(
-      0
-    );
+    expect(await db.$count(song, eq(song.id, "song-dreams"))).toBe(1);
+    expect(
+      await db.$count(songSuggestion, eq(songSuggestion.songId, "song-dreams"))
+    ).toBe(0);
+    expect(await votesOf("song-dreams")).toEqual([]);
   });
 });
 

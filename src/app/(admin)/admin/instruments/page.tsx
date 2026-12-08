@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
-import { InstrumentInventory } from "@/modules/instruments/components/instrument-inventory";
-import { listInventory } from "@/modules/instruments/server";
+import { InstrumentCategories } from "@/modules/instruments/components/instrument-categories";
+import { listCategoriesWithUsage } from "@/modules/instruments/server";
 import { canManageInstruments } from "@/modules/users/permissions";
 import { getCurrentUser } from "@/modules/users/server";
 
@@ -15,7 +15,7 @@ export default async function AdminInstrumentsPage() {
   if (!(user && canManageInstruments(user.role))) {
     notFound();
   }
-  const instruments = await listInventory();
+  const categories = await listCategoriesWithUsage();
 
   return (
     <main className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-10 sm:px-6">
@@ -27,7 +27,7 @@ export default async function AdminInstrumentsPage() {
           profile, but past sessions keep it.
         </p>
       </div>
-      <InstrumentInventory instruments={instruments} />
+      <InstrumentCategories categories={categories} />
     </main>
   );
 }

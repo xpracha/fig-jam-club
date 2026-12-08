@@ -8,7 +8,7 @@ import { changeSessionState } from "@/modules/sessions/server";
 import { getCurrentUser } from "@/modules/users/server";
 import type { CurrentUser } from "@/modules/users/types";
 import { db } from "@/server/db";
-import { setlistItem, song } from "@/server/db/schema";
+import { setlistItem, song, songSuggestion } from "@/server/db/schema";
 import { resetTestDb, TEST_NOW } from "@/server/db/test-db";
 import { sendEmails } from "@/server/email";
 
@@ -138,8 +138,9 @@ describe("suggestSongAction", () => {
 const putOnSetlist = (songId: string, sessionId: string) =>
   db.insert(setlistItem).values({ songId, sessionId, position: 99 });
 
-const songExists = async (id: string) =>
-  (await db.$count(song, eq(song.id, id))) === 1;
+// isSuggested — the song still has its suggestion (the song row always stays)
+const isSuggested = async (songId: string) =>
+  (await db.$count(songSuggestion, eq(songSuggestion.songId, songId))) === 1;
 
 describe("removeSuggestionAction", () => {
   it("refuses a member's own song on an upcoming setlist, checked on the server (NFR-4)", async () => {
@@ -153,7 +154,7 @@ describe("removeSuggestionAction", () => {
     expect(await removeSuggestionAction({ songId: "song-take-on-me" })).toEqual(
       { ok: false, error: "You can't remove this suggestion" }
     );
-    expect(await songExists("song-take-on-me")).toBe(true);
+    expect(await isSuggested("song-take-on-me")).toBe(true);
   });
 
   it("lets a member delete their song once its session is cancelled", async () => {
@@ -163,7 +164,7 @@ describe("removeSuggestionAction", () => {
     expect(await removeSuggestionAction({ songId: "song-take-on-me" })).toEqual(
       { ok: true }
     );
-    expect(await songExists("song-take-on-me")).toBe(false);
+    expect(await isSuggested("song-take-on-me")).toBe(false);
   });
 
   it("deletes a song still on an old cancelled session's setlist, without a foreign key error", async () => {
@@ -183,7 +184,7 @@ describe("removeSuggestionAction", () => {
     expect(
       await removeSuggestionAction({ songId: "song-superstition" })
     ).toMatchObject({ ok: false });
-    expect(await songExists("song-superstition")).toBe(true);
+    expect(await isSuggested("song-superstition")).toBe(true);
   });
 
   it("lets an admin delete a song on an upcoming setlist, telling the impact first (JAM-8)", async () => {
@@ -199,7 +200,7 @@ describe("removeSuggestionAction", () => {
     expect(
       await removeSuggestionAction({ songId: "song-superstition" })
     ).toEqual({ ok: true });
-    expect(await songExists("song-superstition")).toBe(false);
+    expect(await isSuggested("song-superstition")).toBe(false);
     // One email per performer of the session, sent after the commit.
     const emails = vi.mocked(sendEmails).mock.calls.flatMap(([batch]) => batch);
     expect(emails).toHaveLength(people);
@@ -216,7 +217,7 @@ describe("removeSuggestionAction", () => {
       ok: false,
       error: "You can't remove this suggestion",
     });
-    expect(await songExists("song-valerie")).toBe(true);
+    expect(await isSuggested("song-valerie")).toBe(true);
   });
 
   it("returns an error instead of crashing when the database fails", async () => {

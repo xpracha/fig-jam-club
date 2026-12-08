@@ -12,12 +12,9 @@ export const ROLE_LABELS: Record<Role, string> = {
 export const ASSIGNABLE_ROLES = ["member", "manager", "admin"] as const;
 export type AssignableRole = (typeof ASSIGNABLE_ROLES)[number];
 
-export const ACCOUNT_STATUSES = [
-  "PENDING",
-  "APPROVED",
-  "REJECTED",
-  "BLOCKED",
-] as const;
+// The user.account_status enum. There is no rejected status: rejecting
+// deletes the account (AUTH-4).
+export const ACCOUNT_STATUSES = ["PENDING", "APPROVED"] as const;
 export type AccountStatus = (typeof ACCOUNT_STATUSES)[number];
 
 /** A user as stored (ERD USER + their MEMBER_INSTRUMENT ids). */

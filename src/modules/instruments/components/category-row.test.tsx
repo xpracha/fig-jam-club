@@ -2,30 +2,29 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { setInstrumentActiveAction } from "../actions";
-import type { InventoryInstrument } from "../types";
-import { InstrumentsTable } from "./instruments-table";
+import { setCategoryActiveAction } from "../actions";
+import type { InstrumentCategoryWithUsage } from "../types";
+import { CategoriesTable } from "./categories-table";
 
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 vi.mock("../actions", () => ({
-  setInstrumentActiveAction: vi.fn(),
-  renameInstrumentAction: vi.fn(),
+  setCategoryActiveAction: vi.fn(),
+  renameCategoryAction: vi.fn(),
 }));
 
-const action = vi.mocked(setInstrumentActiveAction);
+const action = vi.mocked(setCategoryActiveAction);
 
-const BASS: InventoryInstrument = {
+const BASS: InstrumentCategoryWithUsage = {
   id: "bass",
   name: "Bass",
   active: true,
-  quantityAvailable: 1,
   slotCount: 20,
   playerCount: 3,
 };
 
-const renderTable = (instrument: InventoryInstrument = BASS) => {
+const renderTable = (category: InstrumentCategoryWithUsage = BASS) => {
   const user = userEvent.setup();
-  render(<InstrumentsTable instruments={[instrument]} labelledBy="t" />);
+  render(<CategoriesTable categories={[category]} labelledBy="t" />);
   return user;
 };
 
@@ -41,7 +40,7 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-describe("InstrumentRow", () => {
+describe("CategoryRow", () => {
   it("warns how many profiles lose the instrument before removing it", async () => {
     const user = renderTable();
 

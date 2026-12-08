@@ -5,7 +5,7 @@ import { and, asc, eq, gte, notInArray, sql } from "drizzle-orm";
 import { toSessionSummary } from "@/modules/sessions/lib/rows";
 import { db } from "@/server/db";
 import {
-  instrument,
+  instrumentCategory,
   jamSession,
   performerSignup,
   setlistItem,
@@ -15,8 +15,10 @@ import {
 
 import type { MyJam, MySignup } from "./types";
 
-// queuePositionSql — 1 for the next substitute in line, counted within the slot
-const queuePositionSql = sql<number>`(select count(*) from performer_signup q where q.slot_id = ${performerSignup.slotId} and q.status = 'SUBSTITUTE' and q.position < ${performerSignup.position}) + 1`;
+// rankSql — 1-based place of the sign-up in its slot, in the same order as
+// byQueueOrder (position, then created_at). The first `capacity` places play,
+// the rest are substitutes; the status is not stored.
+const rankSql = sql<number>`(select count(*) from performer_signup q where q.slot_id = ${performerSignup.slotId} and (q.position < ${performerSignup.position} or (q.position = ${performerSignup.position} and q.created_at < ${performerSignup.createdAt}))) + 1`;
 
 // listMyJams — upcoming sessions the user plays in or waits for, soonest
 // first, with their sign-ups in setlist order. Drafts and cancelled sessions
@@ -29,17 +31,17 @@ export const listMyJams = async (
     .select({
       session: jamSession,
       signupId: performerSignup.id,
-      status: performerSignup.status,
-      queuePosition: queuePositionSql,
+      rank: rankSql,
+      capacity: slot.capacity,
       itemId: setlistItem.id,
       songTitle: song.title,
       artist: song.artist,
       coverUrl: song.coverUrl,
-      instrument: instrument.name,
+      instrument: instrumentCategory.name,
     })
     .from(performerSignup)
     .innerJoin(slot, eq(slot.id, performerSignup.slotId))
-    .innerJoin(instrument, eq(instrument.id, slot.instrumentId))
+    .innerJoin(instrumentCategory, eq(instrumentCategory.id, slot.categoryId))
     .innerJoin(setlistItem, eq(setlistItem.id, slot.setlistItemId))
     .innerJoin(song, eq(song.id, setlistItem.songId))
     .innerJoin(jamSession, eq(jamSession.id, setlistItem.sessionId))
@@ -54,7 +56,7 @@ export const listMyJams = async (
       asc(jamSession.startsAt),
       asc(jamSession.id),
       asc(setlistItem.position),
-      asc(instrument.name)
+      asc(instrumentCategory.name)
     );
 
   const jams = new Map<string, MyJam>();
@@ -67,13 +69,14 @@ export const listMyJams = async (
       coverUrl: row.coverUrl ?? undefined,
       instrument: row.instrument,
     };
+    const rank = Number(row.rank);
     const signup: MySignup =
-      row.status === "PLAYING"
+      rank <= row.capacity
         ? { ...base, status: "playing" }
         : {
             ...base,
             status: "substitute",
-            queuePosition: Number(row.queuePosition),
+            queuePosition: rank - row.capacity,
           };
     const jam = jams.get(row.session.id);
     if (jam) {

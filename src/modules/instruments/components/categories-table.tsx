@@ -6,23 +6,22 @@ import {
   TableRow,
 } from "@/components/ui/table";
 
-import type { InventoryInstrument } from "../types";
-import { InstrumentRow } from "./instrument-row";
+import type { InstrumentCategoryWithUsage } from "../types";
+import { CategoryRow } from "./category-row";
 
 interface InstrumentsTableProps {
-  instruments: InventoryInstrument[];
+  categories: InstrumentCategoryWithUsage[];
   labelledBy: string;
 }
 
-export const InstrumentsTable = ({
-  instruments,
+export const CategoriesTable = ({
+  categories,
   labelledBy,
 }: InstrumentsTableProps) => (
   <Table aria-labelledby={labelledBy}>
     <TableHeader>
       <TableRow>
         <TableHead scope="col">Name</TableHead>
-        <TableHead scope="col">Quantity</TableHead>
         <TableHead scope="col">Used in</TableHead>
         <TableHead scope="col">
           <span className="sr-only">Actions</span>
@@ -30,8 +29,8 @@ export const InstrumentsTable = ({
       </TableRow>
     </TableHeader>
     <TableBody>
-      {instruments.map((instrument) => (
-        <InstrumentRow key={instrument.id} instrument={instrument} />
+      {categories.map((category) => (
+        <CategoryRow key={category.id} category={category} />
       ))}
     </TableBody>
   </Table>

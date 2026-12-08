@@ -3,7 +3,7 @@ import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { db } from "@/server/db";
-import { jamSession, performerSignup } from "@/server/db/schema";
+import { jamSession, performerSignup, slot } from "@/server/db/schema";
 import { SEED_VIEWER_ID } from "@/server/db/seed";
 import { resetTestDb, TEST_NOW } from "@/server/db/test-db";
 
@@ -16,6 +16,18 @@ vi.mock("@/server/db", async () => {
 });
 
 const myJams = () => listMyJams(SEED_VIEWER_ID, TEST_NOW);
+
+// moveViewer — puts the viewer's Get Lucky guitar sign-up at position 1
+const moveViewer = (createdAt: Date) =>
+  db
+    .update(performerSignup)
+    .set({ position: 1, createdAt })
+    .where(eq(performerSignup.id, "funk-soul-jam-3-guitar-mock"));
+
+const viewerSignup = async () => {
+  const [funk] = await myJams();
+  return funk?.signups[1];
+};
 
 beforeEach(async () => {
   await resetTestDb(db as Parameters<typeof resetTestDb>[0]);
@@ -61,6 +73,32 @@ describe("listMyJams", () => {
       status: "substitute",
       queuePosition: 1,
     });
+  });
+
+  it("breaks a tie in position by who signed up first", async () => {
+    // Get Lucky guitar: Adam plays, Maximilián (1) and the viewer (2) wait.
+
+    await moveViewer(new Date(0));
+    expect(await viewerSignup()).toMatchObject({
+      status: "substitute",
+      queuePosition: 1,
+    });
+
+    await moveViewer(new Date(TEST_NOW));
+    expect(await viewerSignup()).toMatchObject({
+      status: "substitute",
+      queuePosition: 2,
+    });
+  });
+
+  it("lets a substitute play when the slot's capacity goes up", async () => {
+    await db
+      .update(slot)
+      .set({ capacity: 3 })
+      .where(eq(slot.id, "funk-soul-jam-3-guitar"));
+
+    const [funk] = await myJams();
+    expect(funk?.signups[1]).toMatchObject({ status: "playing" });
   });
 
   it("leaves out drafts and cancelled sessions", async () => {

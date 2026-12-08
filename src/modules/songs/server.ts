@@ -1,6 +1,6 @@
 // Queries and business logic for the songs module. Server-only: never import this from a client component.
 import "server-only";
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray, notInArray, or } from "drizzle-orm";
 
 import { removedSongEmails } from "@/modules/sessions/lib/notifications";
 import {
@@ -10,7 +10,10 @@ import {
 import type { CurrentUser } from "@/modules/users/types";
 import { db } from "@/server/db";
 import {
+  jamSession,
+  setlistItem,
   song,
+  songSuggestion,
   songVote,
   // `userTable`: `user` is the signed-in user in addSuggestion.
   user as userTable,
@@ -37,13 +40,35 @@ import type {
   SongSuggestion,
 } from "./types";
 
-// getCatalogue — every song with its author and voters, in one query (not one per song).
-// The club's catalogue is small, so the agenda logic in lib/agenda.ts runs on it in memory.
+// songOnSetlistIds — songs on the setlist of a session that isn't cancelled
+const songOnSetlistIds = db
+  .select({ songId: setlistItem.songId })
+  .from(setlistItem)
+  .innerJoin(jamSession, eq(jamSession.id, setlistItem.sessionId))
+  .where(notInArray(jamSession.status, ["CANCELLED"]));
+
+// getCatalogue — the songs of the agenda: every suggestion, and every song on
+// a setlist that isn't cancelled (a manager's pick, or a played song), with
+// the suggestion's author and voters, in one query (not one per song). Songs
+// kept only as the club's copy are left out. The club's catalogue is small, so
+// the agenda logic in lib/agenda.ts runs on it in memory.
+// Until #88 a song without a suggestion still shows as a "Setlist pick".
 const getCatalogue = async (): Promise<AgendaSong[]> => {
   const rows = await db.query.song.findMany({
+    where: or(
+      inArray(
+        song.id,
+        db.select({ songId: songSuggestion.songId }).from(songSuggestion)
+      ),
+      inArray(song.id, songOnSetlistIds)
+    ),
     with: {
-      author: { columns: { id: true, name: true, surname: true } },
-      votes: { columns: { userId: true } },
+      suggestion: {
+        with: {
+          author: { columns: { id: true, name: true, surname: true } },
+          votes: { columns: { userId: true } },
+        },
+      },
     },
   });
   return rows.map(toCatalogueSong);
@@ -96,22 +121,46 @@ export const getSuggestion = async (
   return suggestions.find((suggestion) => suggestion.id === songId) ?? null;
 };
 
-// toggleSongVote — adds or takes back the user's vote (SONG-4)
+// toggleSongVote — adds or takes back the user's vote on the song's
+// suggestion (SONG-4). Until #88 a setlist pick can be voted on too: its first
+// vote gives it a suggestion without an author.
 export const toggleSongVote = async (
   songId: string,
   userId: string
 ): Promise<void> => {
-  // Taking the vote back deletes it; if there was nothing to delete, vote.
-  const removed = await db
-    .delete(songVote)
-    .where(and(eq(songVote.songId, songId), eq(songVote.userId, userId)))
-    .returning({ songId: songVote.songId });
-  if (removed.length === 0) {
-    await db.insert(songVote).values({ songId, userId }).onConflictDoNothing();
-  }
+  await db.transaction(async (tx) => {
+    await tx
+      .insert(songSuggestion)
+      .values({ songId, suggestedBy: null })
+      .onConflictDoNothing({ target: songSuggestion.songId });
+    const [suggestion] = await tx
+      .select({ id: songSuggestion.id })
+      .from(songSuggestion)
+      .where(eq(songSuggestion.songId, songId));
+    if (!suggestion) {
+      return;
+    }
+    // Taking the vote back deletes it; if there was nothing to delete, vote.
+    const removed = await tx
+      .delete(songVote)
+      .where(
+        and(
+          eq(songVote.suggestionId, suggestion.id),
+          eq(songVote.userId, userId)
+        )
+      )
+      .returning({ userId: songVote.userId });
+    if (removed.length === 0) {
+      await tx
+        .insert(songVote)
+        .values({ suggestionId: suggestion.id, userId })
+        .onConflictDoNothing();
+    }
+  });
 };
 
-// removeSong — deletes a suggestion from the catalogue (SONG-1, SONG-9).
+// removeSong — deletes the song's suggestion (SONG-1, SONG-9); the song itself
+// stays as the club's copy (NFR-2).
 // It comes off its setlists first, in the same transaction: for authors and
 // managers there are none left (the action refuses a song on a setlist); an
 // admin takes it off upcoming and draft ones, and its performers are signed
@@ -121,21 +170,20 @@ export const removeSong = async (songId: string): Promise<void> => {
   const lost = await db.transaction(async (tx) => {
     const released = await removeSongFromSetlists(tx, songId);
     // Its votes go with it (ON DELETE CASCADE).
-    await tx.delete(song).where(eq(song.id, songId));
+    await tx.delete(songSuggestion).where(eq(songSuggestion.songId, songId));
     return released;
   });
   await sendEmails(removedSongEmails(lost));
 };
 
 // getCatalogueTrackIds — ids of the music catalog tracks already in the
-// club's catalogue, marked in the "Suggest a song" search instead of offered (SONG-3)
+// song agenda, marked in the "Suggest a song" search instead of offered (SONG-3)
 export const getCatalogueTrackIds = async (): Promise<string[]> => {
-  const rows = await db
-    .select({ externalId: song.externalId })
-    .from(song)
-    .where(eq(song.externalSource, catalogProvider.source));
-  return rows.flatMap(({ externalId }) =>
-    externalId === null ? [] : [externalId]
+  const catalogue = await getCatalogue();
+  return catalogue.flatMap(({ externalSource, externalId }) =>
+    externalSource === catalogProvider.source && externalId !== null
+      ? [externalId]
+      : []
   );
 };
 
@@ -211,13 +259,44 @@ export const addSuggestion = async (
     return { ok: false, reason: "duplicate", existing, tab };
   }
 
-  // The song and the author's upvote are saved together or not at all.
+  // A song the club kept without a suggestion is reused, not copied again.
+  const kept = findDuplicate(
+    await db
+      .select({
+        id: song.id,
+        title: song.title,
+        artist: song.artist,
+        externalSource: song.externalSource,
+        externalId: song.externalId,
+      })
+      .from(song),
+    newSong
+  );
+
+  // The song, its suggestion and the author's upvote are saved together or
+  // not at all (NFR-3).
   const added = await db.transaction(async (tx) => {
-    const [row] = await tx
-      .insert(song)
-      .values({ ...newSong, suggestedBy: user.id })
+    let songId = kept?.id;
+    if (!songId) {
+      const [inserted] = await tx
+        .insert(song)
+        .values(newSong)
+        .returning({ id: song.id });
+      songId = inserted?.id;
+    }
+    if (!songId) {
+      throw new Error("The song wasn't saved");
+    }
+    const [suggestion] = await tx
+      .insert(songSuggestion)
+      .values({ songId, suggestedBy: user.id })
       .returning();
-    await tx.insert(songVote).values({ songId: row.id, userId: user.id });
+    if (!suggestion) {
+      throw new Error("The suggestion wasn't saved");
+    }
+    await tx
+      .insert(songVote)
+      .values({ suggestionId: suggestion.id, userId: user.id });
     const [author] = await tx
       .select({
         id: userTable.id,
@@ -226,15 +305,15 @@ export const addSuggestion = async (
       })
       .from(userTable)
       .where(eq(userTable.id, user.id));
-    return { row, author };
+    return { songId, suggestion, author };
   });
   return {
     ok: true,
     song: {
       ...newSong,
-      id: added.row.id,
+      id: added.songId,
       suggestedBy: added.author ?? null,
-      suggestedAt: added.row.createdAt.toISOString(),
+      suggestedAt: added.suggestion.suggestedAt.toISOString(),
       voterIds: [user.id],
     },
   };
