@@ -58,7 +58,7 @@ afterEach(() => {
 });
 
 describe("SuggestSongDialog", () => {
-  it("marks catalog tracks already in the agenda (SONG-3)", async () => {
+  it("marks catalog tracks already on a setlist (SONG-3, SONG-6)", async () => {
     const { user, dialog } = await openDialog();
 
     await user.type(
@@ -77,7 +77,7 @@ describe("SuggestSongDialog", () => {
     });
     const [stevie] = within(results).getAllByRole("listitem");
     expect(stevie).toHaveTextContent("Stevie Wonder · Talking Book");
-    expect(stevie).toHaveTextContent("In agenda");
+    expect(stevie).toHaveTextContent("On setlist");
   });
 
   it("offers a played track again, with when it was played", async () => {

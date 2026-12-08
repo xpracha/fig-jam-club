@@ -407,4 +407,32 @@ describe("suggestions of setlist songs (SONG-6)", () => {
     expect(result).toEqual({ ok: true, id });
     expect(await isSuggested("song-take-on-me")).toBe(false);
   });
+
+  it("keeps the suggestion of a song added to a draft on saving", async () => {
+    const id = await created();
+
+    await updateSessionAction(id, {
+      ...FORM,
+      setlist: [...FORM.setlist, TAKE_ON_ME],
+    });
+
+    expect(await isSuggested("song-take-on-me")).toBe(true);
+  });
+
+  it("keeps the suggestions when a session that already started is saved (SONG-7)", async () => {
+    const past = { ...FORM, startsAt: "2026-01-15T19:00" };
+    const id = await created(past);
+    await db
+      .update(jamSession)
+      .set({ status: "SIGNUPS_CLOSED" })
+      .where(eq(jamSession.id, id));
+
+    const result = await updateSessionAction(id, {
+      ...past,
+      setlist: [...past.setlist, TAKE_ON_ME],
+    });
+
+    expect(result).toEqual({ ok: true, id });
+    expect(await isSuggested("song-take-on-me")).toBe(true);
+  });
 });

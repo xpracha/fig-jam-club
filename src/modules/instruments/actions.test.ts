@@ -6,6 +6,7 @@ import { updateProfileAction } from "@/modules/users/actions";
 import {
   countPlayersByCategory,
   getCurrentUser,
+  getSignedInUser,
   getUserProfile,
 } from "@/modules/users/server";
 import type * as UsersServer from "@/modules/users/server";
@@ -32,6 +33,7 @@ vi.mock("@/server/db", async () => {
 vi.mock("@/modules/users/server", async (importOriginal) => ({
   ...(await importOriginal<typeof UsersServer>()),
   getCurrentUser: vi.fn(),
+  getSignedInUser: vi.fn(),
 }));
 
 const ADMIN: CurrentUser = { id: SEED_VIEWER_ID, name: "Demo", role: "admin" };
@@ -41,8 +43,12 @@ const MANAGER: CurrentUser = {
   role: "manager",
 };
 
-const loggedInAs = (user: CurrentUser | undefined) =>
+const loggedInAs = (user: CurrentUser | undefined) => {
   vi.mocked(getCurrentUser).mockResolvedValue(user);
+  vi.mocked(getSignedInUser).mockResolvedValue(
+    user && { ...user, status: "APPROVED" }
+  );
+};
 
 beforeEach(async () => {
   await resetTestDb(db);

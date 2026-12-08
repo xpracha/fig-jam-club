@@ -18,13 +18,5 @@ export const SignUpNotice = () => {
       </p>
     );
   }
-  if (access === "guest") {
-    return (
-      <p className="text-muted-foreground text-sm">
-        Your account isn&apos;t approved yet. You can sign up for slots once an
-        admin approves it.
-      </p>
-    );
-  }
   return null;
 };

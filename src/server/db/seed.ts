@@ -10,7 +10,7 @@ import type { LibSQLDatabase } from "drizzle-orm/libsql";
 import { toZonedIsoDate } from "@/lib/calendar";
 import { CLUB_TIME_ZONE } from "@/modules/sessions/format";
 import type { SessionState } from "@/modules/sessions/types";
-import type { AccountStatus, AssignableRole } from "@/modules/users/types";
+import type { AccountStatus, Role } from "@/modules/users/types";
 
 import * as schema from "./schema";
 
@@ -61,7 +61,7 @@ interface SeedUser {
   surname: string;
   email: string;
   /** Default "member". */
-  role?: AssignableRole;
+  role?: Role;
   /** Default "APPROVED". */
   status?: AccountStatus;
   instruments?: string[];

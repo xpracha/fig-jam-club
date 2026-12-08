@@ -12,8 +12,13 @@ import { SiteHeader } from "@/components/site-header/site-header";
 import { ButtonLink } from "@/components/ui/button-link";
 
 import { getAppNav } from "../app-nav";
-import { getCurrentUser } from "../server";
+import { getSignedInUser } from "../server";
+import type { SignedInUser } from "../types";
 import { UserMenu } from "./user-menu";
+
+// roleOf — the role whose links the header shows; a pending account has none
+const roleOf = (user: SignedInUser) =>
+  user.status === "APPROVED" ? user.role : undefined;
 
 interface UserNavProps {
   signedOutItems?: NavItem[];
@@ -21,9 +26,9 @@ interface UserNavProps {
 
 // UserNav — role-based main navigation for the current user
 const UserNav = async ({ signedOutItems }: UserNavProps) => {
-  const user = await getCurrentUser();
+  const user = await getSignedInUser();
   if (user) {
-    return <MainNavigation items={getAppNav(user.role)} />;
+    return <MainNavigation items={getAppNav(roleOf(user))} />;
   }
   return signedOutItems ? <MainNavigation items={signedOutItems} /> : null;
 };
@@ -35,7 +40,7 @@ interface UserActionsProps {
 // UserActions — right-hand header actions for the current user. On phones
 // only the avatar menu stays; the rest is in the hamburger menu (UserMobileMenu).
 const UserActions = async ({ showDashboard = false }: UserActionsProps) => {
-  const user = await getCurrentUser();
+  const user = await getSignedInUser();
   if (!user) {
     return (
       <div className="hidden items-center gap-2 sm:flex">
@@ -46,7 +51,7 @@ const UserActions = async ({ showDashboard = false }: UserActionsProps) => {
 
   return (
     <>
-      {showDashboard && (
+      {showDashboard && user.status === "APPROVED" && (
         <ButtonLink href="/songs" variant="cta" className="hidden sm:flex">
           Dashboard
         </ButtonLink>
@@ -62,7 +67,7 @@ const UserMobileMenu = async ({
   signedOutItems,
   showDashboard = false,
 }: UserNavProps & UserActionsProps) => {
-  const user = await getCurrentUser();
+  const user = await getSignedInUser();
   if (!user) {
     return (
       <MobileMenu items={signedOutItems ?? []}>
@@ -73,21 +78,22 @@ const UserMobileMenu = async ({
   }
 
   return (
-    <MobileMenu items={getAppNav(user.role)}>
-      {showDashboard && (
+    <MobileMenu items={getAppNav(roleOf(user))}>
+      {showDashboard && user.status === "APPROVED" && (
         <MobileMenuLink href="/songs">Dashboard</MobileMenuLink>
       )}
     </MobileMenu>
   );
 };
 
-interface PublicHeaderProps {
+interface AppHeaderProps {
   /** "inverted" = light text on the brand colour (landing hero). */
   tone?: "default" | "inverted";
   showDashboard?: boolean;
 }
 
-export const PublicHeader = ({ tone, showDashboard }: PublicHeaderProps) => (
+// AppHeader — the site header for every page, signed in or out
+export const AppHeader = ({ tone, showDashboard }: AppHeaderProps) => (
   <SiteHeader
     tone={tone}
     nav={
@@ -106,26 +112,6 @@ export const PublicHeader = ({ tone, showDashboard }: PublicHeaderProps) => (
           signedOutItems={PUBLIC_NAV}
           showDashboard={showDashboard}
         />
-      </Suspense>
-    }
-  />
-);
-
-export const AppHeader = () => (
-  <SiteHeader
-    nav={
-      <Suspense>
-        <UserNav />
-      </Suspense>
-    }
-    actions={
-      <Suspense>
-        <UserActions />
-      </Suspense>
-    }
-    menu={
-      <Suspense>
-        <UserMobileMenu />
       </Suspense>
     }
   />

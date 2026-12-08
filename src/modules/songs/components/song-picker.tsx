@@ -105,7 +105,8 @@ interface CatalogSearchProps {
   isPicked: (track: CatalogTrack) => boolean;
   onPick: (track: CatalogTrack) => void;
   actionLabel: string;
-  pickedLabel: string;
+  /** Shown instead of the button on a picked track; may depend on the track. */
+  pickedLabel: string | ((track: CatalogTrack) => string);
   /** A note for some tracks, e.g. played songs offered again (SONG-7). */
   noteFor?: (track: CatalogTrack) => TrackNote | null;
   disabled?: boolean;
@@ -178,7 +179,11 @@ export const CatalogSearch = ({
                 coverUrl={track.coverUrl}
                 picked={isPicked(track)}
                 actionLabel={note?.actionLabel ?? actionLabel}
-                pickedLabel={pickedLabel}
+                pickedLabel={
+                  typeof pickedLabel === "function"
+                    ? pickedLabel(track)
+                    : pickedLabel
+                }
                 disabled={disabled}
                 onPick={() => onPick(track)}
               />

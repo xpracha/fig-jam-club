@@ -12,7 +12,7 @@ interface SongVoteButtonProps {
   title: string;
   votes: number;
   voted: boolean;
-  /** Guests can see the votes but not vote (AUTH-3). */
+  /** Without a role (signed out) the votes show, but voting is off (SONG-4). */
   disabled?: boolean;
 }
 

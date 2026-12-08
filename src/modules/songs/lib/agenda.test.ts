@@ -60,7 +60,7 @@ const session = (
 // suggestionRow — the "Suggestions" row of one suggestion for the viewer
 const suggestionRow = (
   input: AgendaSong,
-  viewer: CurrentUser,
+  viewer: CurrentUser | undefined,
   setlistSongs: SetlistSongSession[] = []
 ) =>
   toAgenda({ suggestions: [input], songs: [], setlistSongs }, viewer, NOW)
@@ -69,7 +69,7 @@ const suggestionRow = (
 // removable — whether the viewer may remove the song
 const removable = (
   input: AgendaSong,
-  viewer: CurrentUser,
+  viewer: CurrentUser | undefined,
   setlistSongs: SetlistSongSession[] = []
 ) => suggestionRow(input, viewer, setlistSongs)?.removable;
 
@@ -349,10 +349,8 @@ describe("removable", () => {
     expect(removable(ownSong, MEMBER, played)).toBe(true);
   });
 
-  it("does not let guests delete", () => {
-    expect(
-      removable(song("1", { suggestedBy: own }), { ...MEMBER, role: "guest" })
-    ).toBe(false);
+  it("does not let a viewer without a role delete", () => {
+    expect(removable(song("1", { suggestedBy: own }), undefined)).toBe(false);
   });
 });
 

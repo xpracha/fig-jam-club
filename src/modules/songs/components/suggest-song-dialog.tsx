@@ -119,7 +119,11 @@ export const SuggestSongDialog = ({
                 })
               }
               actionLabel="Suggest"
-              pickedLabel="In agenda"
+              pickedLabel={(track) =>
+                trackStates[track.externalId]?.tab === "on-setlist"
+                  ? "On setlist"
+                  : "In agenda"
+              }
               disabled={isPending}
             />
           </TabsContent>

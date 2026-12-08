@@ -5,7 +5,6 @@ import { getSignUpAccess } from "./sign-up-access";
 describe("getSignUpAccess", () => {
   it.each([
     [undefined, "signedOut"],
-    ["guest", "guest"],
     ["member", "allowed"],
     ["manager", "allowed"],
     ["admin", "allowed"],
@@ -17,7 +16,7 @@ describe("getSignUpAccess", () => {
     "%s → closed for everyone",
     (status) => {
       expect(getSignUpAccess(undefined, status)).toBe("closed");
-      expect(getSignUpAccess("guest", status)).toBe("closed");
+      expect(getSignUpAccess("member", status)).toBe("closed");
       expect(getSignUpAccess("admin", status)).toBe("closed");
     }
   );

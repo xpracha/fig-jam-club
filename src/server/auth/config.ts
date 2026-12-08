@@ -33,7 +33,8 @@ export const auth = betterAuth({
         defaultValue: "member",
         input: false,
       },
-      // Anyone not APPROVED is treated as a guest (see effectiveRole).
+      // A PENDING account has no role yet and sees only the waiting page and
+      // its profile (AUTH-3, src/proxy.ts).
       // There is no rejected status: rejecting deletes the account (AUTH-4).
       accountStatus: {
         type: ["PENDING", "APPROVED"],
