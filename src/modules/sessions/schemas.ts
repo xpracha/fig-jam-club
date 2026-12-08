@@ -9,6 +9,12 @@ import {
 import { hasDuplicateSongs } from "./lib/setlist";
 import type { SetlistSong } from "./lib/setlist";
 
+/** The most players one slot can take. */
+export const SLOT_CAPACITY_MAX = 50;
+
+/** The most listeners a session can take. */
+export const LISTENER_CAPACITY_MAX = 500;
+
 /**
  * One instrument slot on a setlist song (JAM-3): a category with how many can
  * play it. Two guitars are one Guitar slot with capacity 2.
@@ -19,7 +25,7 @@ export const setlistSlotSchema = z.object({
     .number({ error: "Enter a number" })
     .int("Enter a whole number")
     .min(1, "At least 1")
-    .max(50),
+    .max(SLOT_CAPACITY_MAX),
 });
 
 export type SetlistSlotInput = z.infer<typeof setlistSlotSchema>;
@@ -67,6 +73,21 @@ const setlistItemSchema = z.discriminatedUnion("source", [
 
 export type SetlistItemInput = z.infer<typeof setlistItemSchema>;
 
+/** The Edit song dialog (JAM-5): key and tempo as typed, "" when left empty. */
+export const songDetailsSchema = z.object({
+  songKey: z.string().trim().max(12, "At most 12 characters"),
+  bpm: z
+    .string()
+    .trim()
+    .regex(/^\d*$/u, "Enter a whole number")
+    .refine(
+      (bpm) => bpm === "" || (Number(bpm) >= 20 && Number(bpm) <= 400),
+      "Between 20 and 400 BPM"
+    ),
+});
+
+export type SongDetailsInput = z.infer<typeof songDetailsSchema>;
+
 // Omit for each member of a union, keeping it a discriminated union.
 type DistributiveOmit<T, K extends PropertyKey> = T extends unknown
   ? Omit<T, K>
@@ -99,7 +120,7 @@ export const sessionFormSchema = z.object({
     .number({ error: "Enter a number" })
     .int("Enter a whole number")
     .min(0, "Can't be negative")
-    .max(500),
+    .max(LISTENER_CAPACITY_MAX),
   setlist: z
     .array(setlistItemSchema)
     .refine(

@@ -1,6 +1,17 @@
 // Read queries of the sessions module.
 import "server-only";
-import { and, asc, desc, eq, gte, lt, ne, notInArray, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  gte,
+  lt,
+  ne,
+  notInArray,
+  sql,
+} from "drizzle-orm";
 import { cacheLife, cacheTag } from "next/cache";
 import { cache } from "react";
 
@@ -12,7 +23,11 @@ import {
 import { getCurrentUser } from "@/modules/users/server";
 import type { CurrentUser } from "@/modules/users/types";
 import { db } from "@/server/db";
-import { jamSession, setlistItem } from "@/server/db/schema";
+import {
+  jamSession,
+  listenerRegistration,
+  setlistItem,
+} from "@/server/db/schema";
 
 import { selectInMonth, toPastSession, toUpcomingSession } from "../lib/list";
 import {
@@ -46,9 +61,14 @@ export const getEditableSession = async (
   });
 
   // Someone else's session looks like a missing one (JAM-11).
-  return row && canManageSession(currentUser, row.managerId)
-    ? toEditableSession(row)
-    : undefined;
+  if (!(row && canManageSession(currentUser, row.managerId))) {
+    return undefined;
+  }
+  const [listeners] = await db
+    .select({ total: count() })
+    .from(listenerRegistration)
+    .where(eq(listenerRegistration.sessionId, id));
+  return toEditableSession(row, listeners?.total ?? 0);
 };
 
 /**

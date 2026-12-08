@@ -11,6 +11,7 @@ export const MOCK_EDITABLE_SESSIONS: EditableSession[] = [
     startsAt: "2026-12-09T19:00",
     venue: "FI MUNI, Room A217",
     listenerCapacity: 40,
+    listenerCount: 0,
     setlist: [
       {
         id: "superstition",
@@ -62,6 +63,7 @@ export const MOCK_EDITABLE_SESSIONS: EditableSession[] = [
     startsAt: "2026-10-28T19:00",
     venue: "FI MUNI, Room A217",
     listenerCapacity: 40,
+    listenerCount: 43,
     setlist: [
       {
         id: "wonderwall",
@@ -70,8 +72,8 @@ export const MOCK_EDITABLE_SESSIONS: EditableSession[] = [
         songKey: "F#m",
         bpm: 87,
         slots: [
-          { categoryId: "vocals", capacity: 1 },
-          { categoryId: "guitar", capacity: 1 },
+          { categoryId: "vocals", capacity: 1, signedUp: 1 },
+          { categoryId: "guitar", capacity: 1, signedUp: 1 },
           { categoryId: "bass", capacity: 1 },
           { categoryId: "drums", capacity: 1 },
         ],

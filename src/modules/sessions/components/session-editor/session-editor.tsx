@@ -13,6 +13,14 @@ import {
 import { toast } from "sonner";
 
 import { PageBreadcrumbs } from "@/components/page-breadcrumbs";
+import {
+  AlertDialog,
+  AlertDialogClose,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 
 import {
@@ -21,6 +29,7 @@ import {
   updateSessionAction,
 } from "../../actions";
 import { isOnSetlist as isSongOnSetlist, withSlots } from "../../lib/setlist";
+import { countSignOuts, formatSignOuts } from "../../lib/sign-outs";
 import { MY_SESSIONS_HREF, sessionEditHref, sessionHref } from "../../routes";
 import { sessionFormSchema, toSetlistSong } from "../../schemas";
 import type {
@@ -42,8 +51,9 @@ import type {
   SessionState,
 } from "../../types";
 import { SessionStateBadge } from "../session-state-badge";
-import { AddSongPanel } from "./add-song-panel";
+import { AddSongDialog } from "./add-song-dialog";
 import { CancelSessionButton } from "./cancel-session-button";
+import { ListenersCard } from "./listeners-card";
 import { SessionDetailsFields } from "./session-details-fields";
 import { SetlistEditor } from "./setlist-editor";
 
@@ -89,10 +99,11 @@ const toFormValues = (session: EditableSession): SessionFormInput => ({
   startsAt: session.startsAt,
   venue: session.venue,
   listenerCapacity: session.listenerCapacity,
-  setlist: session.setlist.map(({ id, ...song }) => ({
+  setlist: session.setlist.map(({ id, slots, ...song }) => ({
     source: "song" as const,
     songId: id,
     ...song,
+    slots: slots.map(({ categoryId, capacity }) => ({ categoryId, capacity })),
   })),
 });
 
@@ -112,6 +123,12 @@ export const SessionEditor = ({
   const [busy, startChange] = useTransition();
   const editable = isEditable(state);
   const isNew = session.id === null;
+  const published = !isNew && state !== "DRAFT";
+  // A save that would sign people out, waiting for the manager to confirm.
+  const [unconfirmed, setUnconfirmed] = useState<{
+    values: SessionFormInput;
+    who: string;
+  } | null>(null);
   const form = useForm<SessionFormInput>({
     resolver: zodResolver(sessionFormSchema),
     defaultValues: toFormValues(session),
@@ -175,10 +192,22 @@ export const SessionEditor = ({
     return true;
   };
 
-  const save = form.handleSubmit(async (values) => {
+  const saveNow = async (values: SessionFormInput) => {
     if (await persist(values)) {
       toast.success("Session saved");
     }
+  };
+
+  // A published session asks first when the save signs people out (JAM-8, LIST-2).
+  const save = form.handleSubmit(async (values) => {
+    const who = published
+      ? formatSignOuts(countSignOuts(session, values))
+      : null;
+    if (who) {
+      setUnconfirmed({ values, who });
+      return;
+    }
+    await saveNow(values);
   });
 
   // transition — runs the state change on the server, then shows it
@@ -325,28 +354,68 @@ export const SessionEditor = ({
         <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
           <div className="flex flex-col gap-6">
             <SessionDetailsFields />
+            <ListenersCard
+              savedCapacity={session.listenerCapacity}
+              registered={session.listenerCount}
+              published={published}
+              disabled={!editable}
+            />
           </div>
           <div className="flex flex-col gap-6">
-            {editable ? (
-              <AddSongPanel
-                agenda={agenda}
-                isOnSetlist={isOnSetlist}
-                onAdd={addSong}
-                genres={genres}
-              />
-            ) : null}
             <SetlistEditor
               items={setlist.fields}
               instruments={instruments}
               onMove={(from, to) => setlist.move(from, to)}
               onRemove={removeSong}
               onAddSlotsToAll={addSlotsToAll}
+              addSong={
+                <AddSongDialog
+                  agenda={agenda}
+                  isOnSetlist={isOnSetlist}
+                  onAdd={addSong}
+                  genres={genres}
+                />
+              }
               disabled={!editable}
               error={form.formState.errors.setlist?.root?.message}
             />
           </div>
         </div>
       </form>
+      <AlertDialog
+        open={unconfirmed !== null}
+        onOpenChange={(open) => {
+          if (!open) {
+            setUnconfirmed(null);
+          }
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogTitle>Sign people out?</AlertDialogTitle>
+          <AlertDialogDescription>
+            Saving will sign out {unconfirmed?.who}: their songs, slots or
+            places are removed or lowered. Players are notified by email.
+          </AlertDialogDescription>
+          <AlertDialogFooter>
+            <AlertDialogClose
+              render={<Button type="button" variant="outline" />}
+            >
+              Keep editing
+            </AlertDialogClose>
+            <AlertDialogClose
+              render={<Button type="button" variant="destructive" />}
+              onClick={() => {
+                if (unconfirmed) {
+                  const { values } = unconfirmed;
+                  startChange(() => saveNow(values));
+                }
+              }}
+            >
+              Save and sign out
+            </AlertDialogClose>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </FormProvider>
   );
 };

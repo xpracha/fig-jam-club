@@ -22,6 +22,7 @@ import { resetTestDb, TEST_NOW } from "@/server/db/test-db";
 import { sendEmails } from "@/server/email";
 
 import { createSessionAction, updateSessionAction } from "./actions";
+import { countSignOuts } from "./lib/sign-outs";
 import type { SessionFormInput } from "./schemas";
 import { changeSessionState, getEditableSession } from "./server";
 import type { EditableSession } from "./types";
@@ -121,8 +122,8 @@ describe("createSessionAction", () => {
         songKey: "Eb",
         bpm: 120,
         slots: [
-          { categoryId: "vocals", capacity: 2 },
-          { categoryId: "guitar", capacity: 1 },
+          { categoryId: "vocals", capacity: 2, signedUp: 0 },
+          { categoryId: "guitar", capacity: 1, signedUp: 0 },
         ],
       }),
       expect.objectContaining({ title: "Our Own Jam", slots: [] }),
@@ -577,7 +578,9 @@ const queueOf = async (songId: string, categoryId: string) => {
 // slotsOf — a Funk & Soul Jam song's slots as the editor loads them
 const slotsOf = async (songId: string) => {
   const session = await getEditableSession("funk-soul-jam");
-  return session?.setlist.find((item) => item.id === songId)?.slots;
+  return session?.setlist
+    .find((item) => item.id === songId)
+    ?.slots.map(({ categoryId, capacity }) => ({ categoryId, capacity }));
 };
 
 const sentEmails = () =>
@@ -746,5 +749,26 @@ describe("slot sign-outs after sign-ups opened (JAM-8)", () => {
         .map((email) => email.to)
         .toSorted()
     ).toEqual(["hana.s@mail.muni.cz", "lucie.p@mail.muni.cz"].toSorted());
+  });
+
+  it("signs out as many players as the editor warned about", async () => {
+    const before = await getEditableSession("funk-soul-jam");
+    if (!before) {
+      throw new Error("seed session missing");
+    }
+    const lowered = withSlot(
+      withSlot(formOf(before), "song-superstition", "drums", 1),
+      "song-superstition",
+      "keys",
+      null
+    );
+    const count = await db.$count(performerSignup);
+
+    await updateSessionAction("funk-soul-jam", lowered);
+
+    expect(count - (await db.$count(performerSignup))).toBe(
+      countSignOuts(before, lowered).players
+    );
+    expect(countSignOuts(before, lowered).players).toBeGreaterThan(0);
   });
 });
