@@ -6,8 +6,8 @@ import { Suspense } from "react";
 import { listCategories } from "@/modules/instruments/server";
 import { SessionEditor } from "@/modules/sessions/components/session-editor/session-editor";
 import { SessionEditorSkeleton } from "@/modules/sessions/components/session-editor/session-editor-skeleton";
-import { getEditableSession, getSongAgenda } from "@/modules/sessions/server";
-import { getSongGenres } from "@/modules/songs/server";
+import { getEditableSession } from "@/modules/sessions/server";
+import { getSongAgenda, getSongGenres } from "@/modules/songs/server";
 import { canManageSessions } from "@/modules/users/permissions";
 import { getCurrentUser } from "@/modules/users/server";
 
