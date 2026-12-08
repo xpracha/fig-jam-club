@@ -28,9 +28,9 @@ export default function MyJamsPage() {
       <div className="flex flex-col gap-2">
         <h1 className="type-heading-xl">My jams</h1>
         <p className="text-muted-foreground max-w-xl text-sm">
-          Upcoming sessions you are signed up to play in, including substitute
-          queues. You can sign out of a slot or leave a queue while sign-ups are
-          open.
+          Upcoming sessions you are signed up to play in or listen to, including
+          substitute queues and the listener waitlist. You can give up a place
+          while sign-ups are open.
         </p>
       </div>
 

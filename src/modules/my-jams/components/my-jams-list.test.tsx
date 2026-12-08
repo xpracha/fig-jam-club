@@ -2,12 +2,16 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { changeSlotAction } from "@/modules/sessions/actions";
+import {
+  changeListenerAction,
+  changeSlotAction,
+} from "@/modules/sessions/actions";
 
 import type { MyJam } from "../types";
 import { MyJamsList } from "./my-jams-list";
 
 vi.mock("@/modules/sessions/actions", () => ({
+  changeListenerAction: vi.fn(),
   changeSlotAction: vi.fn(),
 }));
 
@@ -75,13 +79,28 @@ const withoutWonderwall = JAMS.map((jam) => ({
 const signOutButton = (name: string) =>
   screen.getByRole("button", { name: `Sign out: ${name}` });
 
-const confirm = async (user: ReturnType<typeof userEvent.setup>) => {
+const confirm = async (
+  user: ReturnType<typeof userEvent.setup>,
+  action = "Sign out"
+) => {
   const dialog = await screen.findByRole("alertdialog");
-  await user.click(within(dialog).getByRole("button", { name: "Sign out" }));
+  await user.click(within(dialog).getByRole("button", { name: action }));
+};
+
+const LISTENING: MyJam = {
+  id: "acoustic-warm-up",
+  title: "Acoustic Warm-up",
+  startsAt: "2026-12-09T16:00:00.000Z",
+  venue: "FI MUNI, Room A217",
+  venueShort: "A217",
+  status: "SIGNUPS_OPEN",
+  signups: [],
+  listener: { status: "waitlisted", position: 2 },
 };
 
 beforeEach(() => {
   vi.mocked(changeSlotAction).mockReset().mockResolvedValue({ ok: true });
+  vi.mocked(changeListenerAction).mockReset().mockResolvedValue({ ok: true });
 });
 
 describe("MyJamsList", () => {
@@ -213,5 +232,52 @@ describe("MyJamsList", () => {
     expect(changeSlotAction).toHaveBeenCalledOnce();
     // Back once the refused action ends.
     expect(await screen.findByText("Wonderwall")).toBeInTheDocument();
+  });
+
+  it("shows a session the member comes to listen to", () => {
+    render(<MyJamsList jams={[LISTENING, ...JAMS]} />);
+
+    const acoustic = screen.getByRole("region", { name: "Acoustic Warm-up" });
+    expect(
+      within(acoustic).getByText("You're #2 on the listener waitlist")
+    ).toBeInTheDocument();
+    expect(within(acoustic).queryByText(/slots?$/u)).not.toBeInTheDocument();
+  });
+
+  it("gives up the listener place, hiding the session at once", async () => {
+    const { promise, resolve } = Promise.withResolvers<{ ok: true }>();
+    vi.mocked(changeListenerAction).mockReturnValue(promise);
+    const user = userEvent.setup();
+    render(
+      <MyJamsList
+        jams={[{ ...LISTENING, listener: { status: "attending" } }, ...JAMS]}
+      />
+    );
+
+    await user.click(
+      screen.getByRole("button", { name: "Not coming: Acoustic Warm-up" })
+    );
+    await confirm(user, "Not coming");
+
+    expect(changeListenerAction).toHaveBeenCalledWith({
+      kind: "leave",
+      sessionId: "acoustic-warm-up",
+    });
+    expect(changeSlotAction).not.toHaveBeenCalled();
+    await vi.waitFor(() =>
+      expect(
+        screen.queryByRole("region", { name: "Acoustic Warm-up" })
+      ).not.toBeInTheDocument()
+    );
+    // React entangles pending actions across tests, so let it finish.
+    resolve({ ok: true });
+  });
+
+  it("can't leave the listener waitlist once sign-ups are closed", () => {
+    render(<MyJamsList jams={[{ ...LISTENING, status: "SIGNUPS_CLOSED" }]} />);
+
+    expect(
+      screen.getByRole("button", { name: "Leave waitlist: Acoustic Warm-up" })
+    ).toBeDisabled();
   });
 });
