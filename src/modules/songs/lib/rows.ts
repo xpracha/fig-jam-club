@@ -48,6 +48,7 @@ export const toSong = (row: SongRow): Song => ({
   coverUrl: row.coverUrl ?? undefined,
   link: row.link ?? undefined,
   genre: row.genre ?? undefined,
+  externalId: row.externalId ?? undefined,
 });
 
 // toVotedSong — song row to a setlist candidate with its suggestion's vote count

@@ -20,8 +20,11 @@ import { cache } from "react";
 
 import type { SlotPerson } from "@/components/slot/slot-state";
 import type { YearMonth } from "@/lib/calendar";
-import { findDuplicate } from "@/modules/songs/lib/agenda";
+import { catalogProvider } from "@/modules/songs/catalog/provider";
+import { findOrCreateSong, lookUpSong } from "@/modules/songs/club-songs";
+import type { NewSong } from "@/modules/songs/club-songs";
 import { toVotedSong } from "@/modules/songs/lib/rows";
+import type { SuggestSongInput } from "@/modules/songs/schemas";
 import {
   canManageSessions,
   canSeeAllSessions,
@@ -273,9 +276,6 @@ export class SessionChangeError extends Error {
   override name = "SessionChangeError";
 }
 
-/** Song ids the editor gives songs added manually until they are saved. */
-const isNewSongId = (songId: string) => songId.startsWith("new-");
-
 // toSessionValues — the form's session details as a jam_session row
 const toSessionValues = (input: SessionFormInput) => ({
   title: input.title,
@@ -314,61 +314,83 @@ const lostSignups = async (
   return rows;
 };
 
-// catalogueSongIds — the catalogue id of every setlist song, in order. Songs
-// added manually are added to the catalogue, unless they're already there
-// (SONG-2, SONG-3); agenda songs must still exist.
-const catalogueSongIds = async (
-  tx: Tx,
+// lookUpSetlistSongs — the setlist's music catalog tracks (looked up on the
+// server, NFR-2) and manual songs, in setlist order; null for songs the club
+// already has. Runs before the save's transaction, so the catalog isn't
+// asked while the database is locked.
+const lookUpSetlistSongs = (
   setlist: SessionFormInput["setlist"]
-): Promise<string[]> => {
-  const catalogue = await tx
-    .select({
-      id: song.id,
-      title: song.title,
-      artist: song.artist,
-      externalSource: song.externalSource,
-      externalId: song.externalId,
-    })
-    .from(song);
-  const missing = setlist.find(
-    (item) =>
-      !isNewSongId(item.songId) &&
-      !catalogue.some((row) => row.id === item.songId)
-  );
-  if (missing) {
-    throw new SessionChangeError(
-      `“${missing.title}” is no longer in the song agenda`
-    );
-  }
-
-  const known = (item: SessionFormInput["setlist"][number]) =>
-    isNewSongId(item.songId)
-      ? findDuplicate(catalogue, {
-          externalSource: null,
-          externalId: null,
-          ...item,
-        })?.id
-      : item.songId;
-  const toAdd = setlist.filter((item) => known(item) === undefined);
-  // SQLite returns inserted rows in insertion order.
-  const added =
-    toAdd.length === 0
-      ? []
-      : await tx
-          .insert(song)
-          .values(
-            toAdd.map((item) => ({
+): Promise<(NewSong | null)[]> =>
+  Promise.all(
+    setlist.map(async (item) => {
+      if (item.source === "song") {
+        return null;
+      }
+      const input: SuggestSongInput =
+        item.source === "catalog"
+          ? { source: "catalog", externalId: item.externalId }
+          : {
+              source: "manual",
               title: item.title,
               artist: item.artist,
-              genre: item.genre || null,
-              // Put straight on a setlist: a song without a suggestion.
-              link: item.link || null,
-            }))
-          )
-          .returning({ id: song.id });
-  return setlist.map(
-    (item) => known(item) ?? (added[toAdd.indexOf(item)] as { id: string }).id
+              link: item.link ?? "",
+              genre: item.genre ?? "",
+            };
+      const found = await lookUpSong(input).catch((error: unknown) => {
+        console.error("Music catalog lookup failed", error);
+        throw new SessionChangeError(
+          `${catalogProvider.name} isn't answering. Try again later, or add the song manually.`
+        );
+      });
+      if (!found) {
+        throw new SessionChangeError(
+          `“${item.title}” wasn't found on ${catalogProvider.name}`
+        );
+      }
+      return found;
+    })
   );
+
+// resolveSetlistSongs — the club's song id of every setlist song, in order.
+// Songs the club already has must still exist; catalog tracks and manual songs
+// are found in the club's songs or added there, without a suggestion (JAM-2,
+// SONG-3). One at a time, so the same new song twice gets one id.
+const resolveSetlistSongs = async (
+  tx: Tx,
+  setlist: SessionFormInput["setlist"],
+  lookedUp: (NewSong | null)[]
+): Promise<string[]> => {
+  const knownIds = setlist.flatMap((item) =>
+    item.source === "song" ? [item.songId] : []
+  );
+  const stored =
+    knownIds.length === 0
+      ? []
+      : await tx
+          .select({ id: song.id })
+          .from(song)
+          .where(inArray(song.id, knownIds));
+  const missing = setlist.find(
+    (item) =>
+      item.source === "song" && !stored.some((row) => row.id === item.songId)
+  );
+  if (missing) {
+    throw new SessionChangeError(`“${missing.title}” no longer exists`);
+  }
+
+  const songIds: string[] = [];
+  for (const [index, item] of setlist.entries()) {
+    const newSong = lookedUp[index];
+    if (item.source === "song") {
+      songIds.push(item.songId);
+    } else if (newSong) {
+      // oxlint-disable-next-line no-await-in-loop -- one at a time, see above
+      songIds.push(await findOrCreateSong(tx, newSong));
+    } else {
+      throw new Error(`“${item.title}” wasn't looked up`);
+    }
+  }
+  return songIds;
 };
 
 // saveSetlist — makes the session's setlist match the form. Items still on it
@@ -378,9 +400,10 @@ const catalogueSongIds = async (
 const saveSetlist = async (
   tx: Tx,
   sessionId: string,
-  input: SessionFormInput
+  input: SessionFormInput,
+  lookedUp: (NewSong | null)[]
 ): Promise<LostSignup[]> => {
-  const songIds = await catalogueSongIds(tx, input.setlist);
+  const songIds = await resolveSetlistSongs(tx, input.setlist, lookedUp);
   if (new Set(songIds).size !== songIds.length) {
     throw new SessionChangeError("A song can be on the setlist only once");
   }
@@ -483,11 +506,12 @@ const knownUserId = async (tx: Tx, userId: string | undefined) => {
 };
 
 // createSession — a new draft with its instruments and setlist (JAM-1)
-export const createSession = (
+export const createSession = async (
   input: SessionFormInput,
   managerId: string | undefined
-): Promise<string> =>
-  db.transaction(async (tx) => {
+): Promise<string> => {
+  const lookedUp = await lookUpSetlistSongs(input.setlist);
+  return db.transaction(async (tx) => {
     const [row] = await tx
       .insert(jamSession)
       .values({
@@ -497,9 +521,10 @@ export const createSession = (
       })
       .returning({ id: jamSession.id });
     const { id } = row as { id: string };
-    await saveSetlist(tx, id, input);
+    await saveSetlist(tx, id, input, lookedUp);
     return id;
   });
+};
 
 // updateSession — saves the editor; performers of removed songs are told,
 // unless the session is still a draft (JAM-8)
@@ -507,6 +532,7 @@ export const updateSession = async (
   id: string,
   input: SessionFormInput
 ): Promise<void> => {
+  const lookedUp = await lookUpSetlistSongs(input.setlist);
   const lost = await db.transaction(async (tx) => {
     const [current] = await tx
       .select({
@@ -533,7 +559,7 @@ export const updateSession = async (
       input.listenerCapacity,
       current.listenerCapacity
     );
-    const removed = await saveSetlist(tx, id, input);
+    const removed = await saveSetlist(tx, id, input, lookedUp);
     return current.status === "DRAFT" ? [] : removed;
   });
   await sendEmails(removedSongEmails(lost));

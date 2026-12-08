@@ -21,7 +21,7 @@ import {
 import { sendEmails } from "@/server/email";
 
 import { catalogProvider } from "./catalog/provider";
-import { musicCatalog } from "./catalog/server";
+import { findOrCreateSong, lookUpSong } from "./club-songs";
 import {
   filterSongs,
   findDuplicate,
@@ -196,32 +196,6 @@ export const getSongGenres = async (): Promise<string[]> => {
     .toSorted((a, b) => a.localeCompare(b));
 };
 
-/** The new song without what the catalogue adds (id, author, votes). */
-type NewSong = Omit<
-  AgendaSong,
-  "id" | "suggestedBy" | "suggestedAt" | "voterIds"
->;
-
-// toNewSong — a music catalog track looked up by id (NFR-2) or a manual song (SONG-2)
-const toNewSong = async (input: SuggestSongInput): Promise<NewSong | null> => {
-  if (input.source === "manual") {
-    return {
-      title: input.title,
-      artist: input.artist,
-      album: null,
-      genre: input.genre || null,
-      coverUrl: null,
-      externalSource: null,
-      externalId: null,
-      link: input.link || null,
-    };
-  }
-  const track = await musicCatalog.getTrack(input.externalId);
-  return track
-    ? { ...track, externalSource: catalogProvider.source, link: null }
-    : null;
-};
-
 export type AddSuggestionResult =
   | { ok: true; song: AgendaSong }
   | { ok: false; reason: "notFound" }
@@ -235,7 +209,7 @@ export const addSuggestion = async (
   input: SuggestSongInput,
   user: CurrentUser
 ): Promise<AddSuggestionResult> => {
-  const newSong = await toNewSong(input).catch((error: unknown) => {
+  const newSong = await lookUpSong(input).catch((error: unknown) => {
     console.error("Music catalog lookup failed", error);
     return "unavailable" as const;
   });
@@ -259,34 +233,11 @@ export const addSuggestion = async (
     return { ok: false, reason: "duplicate", existing, tab };
   }
 
-  // A song the club kept without a suggestion is reused, not copied again.
-  const kept = findDuplicate(
-    await db
-      .select({
-        id: song.id,
-        title: song.title,
-        artist: song.artist,
-        externalSource: song.externalSource,
-        externalId: song.externalId,
-      })
-      .from(song),
-    newSong
-  );
-
-  // The song, its suggestion and the author's upvote are saved together or
-  // not at all (NFR-3).
+  // The song (reused when the club already has it, e.g. kept from a deleted
+  // suggestion or a setlist), its suggestion and the author's upvote are saved
+  // together or not at all (NFR-3).
   const added = await db.transaction(async (tx) => {
-    let songId = kept?.id;
-    if (!songId) {
-      const [inserted] = await tx
-        .insert(song)
-        .values(newSong)
-        .returning({ id: song.id });
-      songId = inserted?.id;
-    }
-    if (!songId) {
-      throw new Error("The song wasn't saved");
-    }
+    const songId = await findOrCreateSong(tx, newSong);
     const [suggestion] = await tx
       .insert(songSuggestion)
       .values({ songId, suggestedBy: user.id })

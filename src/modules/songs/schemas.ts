@@ -89,6 +89,9 @@ export const manualSongSchema = z.object({
 
 export type ManualSongInput = z.infer<typeof manualSongSchema>;
 
+/** A track's id in the music catalog, as the browser sends it. */
+export const catalogTrackIdSchema = z.string().trim().min(1).max(100);
+
 /**
  * A new suggestion: a music catalog track by its id there (the server looks it
  * up, NFR-2) or a manual song.
@@ -96,7 +99,7 @@ export type ManualSongInput = z.infer<typeof manualSongSchema>;
 export const suggestSongSchema = z.discriminatedUnion("source", [
   z.object({
     source: z.literal("catalog"),
-    externalId: z.string().trim().min(1).max(100),
+    externalId: catalogTrackIdSchema,
   }),
   manualSongSchema.extend({ source: z.literal("manual") }),
 ]);

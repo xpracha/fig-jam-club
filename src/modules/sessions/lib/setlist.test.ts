@@ -3,20 +3,36 @@ import { describe, expect, it } from "vitest";
 import { hasDuplicateSongs, isOnSetlist } from "./setlist";
 
 const SUPERSTITION = {
-  id: "superstition",
+  songId: "song-superstition",
+  externalId: "2505668",
   title: "Superstition",
   artist: "Stevie Wonder",
 };
 
 describe("isOnSetlist", () => {
-  it("matches the same id", () => {
-    expect(isOnSetlist([SUPERSTITION], { ...SUPERSTITION })).toBe(true);
-  });
-
-  it("matches the same song under another id, ignoring case and accents", () => {
+  it("matches the same club song", () => {
     expect(
       isOnSetlist([SUPERSTITION], {
-        id: "deezer-3000102",
+        songId: "song-superstition",
+        title: "Superstition (renamed)",
+        artist: "Stevie Wonder",
+      })
+    ).toBe(true);
+  });
+
+  it("matches the same music catalog track under another title", () => {
+    expect(
+      isOnSetlist([SUPERSTITION], {
+        externalId: "2505668",
+        title: "Superstition (Single Version)",
+        artist: "Stevie Wonder",
+      })
+    ).toBe(true);
+  });
+
+  it("matches the same title and artist, ignoring case and accents", () => {
+    expect(
+      isOnSetlist([SUPERSTITION], {
         title: " superstition ",
         artist: "Stévie Wonder",
       })
@@ -26,14 +42,14 @@ describe("isOnSetlist", () => {
   it("keeps a different version or artist apart", () => {
     expect(
       isOnSetlist([SUPERSTITION], {
-        id: "deezer-3100001",
+        externalId: "3100001",
         title: "Superstition (Live)",
         artist: "Stevie Wonder",
       })
     ).toBe(false);
     expect(
       isOnSetlist([SUPERSTITION], {
-        id: "deezer-3100002",
+        externalId: "3100002",
         title: "Superstition",
         artist: "Jeff Beck",
       })
@@ -42,12 +58,12 @@ describe("isOnSetlist", () => {
 });
 
 describe("hasDuplicateSongs", () => {
-  it("finds an agenda song added again from Deezer", () => {
+  it("finds an agenda song added again from the music catalog", () => {
     expect(
       hasDuplicateSongs([
         SUPERSTITION,
         {
-          id: "deezer-3000102",
+          externalId: "2505668",
           title: "Superstition",
           artist: "Stevie Wonder",
         },
@@ -59,7 +75,7 @@ describe("hasDuplicateSongs", () => {
     expect(
       hasDuplicateSongs([
         SUPERSTITION,
-        { id: "september", title: "September", artist: "Earth, Wind & Fire" },
+        { title: "September", artist: "Earth, Wind & Fire" },
       ])
     ).toBe(false);
   });

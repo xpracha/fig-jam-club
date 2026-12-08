@@ -10,27 +10,49 @@ import {
   SongPickRow,
 } from "@/modules/songs/components/song-picker";
 
-import type { AgendaSong, Song } from "../../types";
+import type { SetlistSongPick } from "../../schemas";
+import type { AgendaSong } from "../../types";
 
 interface AddSongPanelProps {
   /** Songs agenda, most-voted first. */
   agenda: AgendaSong[];
-  isOnSetlist: (song: Song) => boolean;
-  onAdd: (song: Song) => void;
+  isOnSetlist: (song: SetlistSongPick) => boolean;
+  onAdd: (song: SetlistSongPick) => void;
   /** Genres to choose from for a manually added song. */
   genres?: string[];
   disabled?: boolean;
 }
 
-// Setlist songs found in the music catalog keep a stable id until the session is saved.
+// fromAgenda — an agenda song: the club already has it
+const fromAgenda = ({
+  id,
+  title,
+  artist,
+  coverUrl,
+  genre,
+  link,
+  externalId,
+}: AgendaSong): SetlistSongPick => ({
+  source: "song",
+  songId: id,
+  externalId,
+  title,
+  artist,
+  coverUrl,
+  genre,
+  link,
+});
+
+// fromCatalog — a music catalog track; the server looks it up again on save (NFR-2)
 const fromCatalog = ({
   externalId,
   title,
   artist,
   coverUrl,
   genre,
-}: CatalogTrack): Song => ({
-  id: `${catalogProvider.source}-${externalId}`,
+}: CatalogTrack): SetlistSongPick => ({
+  source: "catalog",
+  externalId,
   title,
   artist,
   coverUrl: coverUrl ?? undefined,
@@ -72,12 +94,12 @@ export const AddSongPanel = ({
                 artist={song.artist}
                 detail={`${song.artist} · ${song.votes} votes`}
                 coverUrl={song.coverUrl}
-                picked={isOnSetlist(song)}
+                picked={isOnSetlist(fromAgenda(song))}
                 actionLabel="Add"
                 pickedLabel="Added"
                 primary={index === 0}
                 disabled={disabled}
-                onPick={() => onAdd(song)}
+                onPick={() => onAdd(fromAgenda(song))}
               />
             ))}
           </ul>
@@ -99,9 +121,7 @@ export const AddSongPanel = ({
             genres={genres}
             submitLabel="Add to setlist"
             disabled={disabled}
-            onSubmit={(values) =>
-              onAdd({ id: `new-${crypto.randomUUID()}`, ...values })
-            }
+            onSubmit={(values) => onAdd({ source: "manual", ...values })}
           />
         </TabsContent>
       </Tabs>
