@@ -149,6 +149,30 @@ describe("SessionEditor", () => {
     expect(screen.getByText("No slots yet")).toBeVisible();
   });
 
+  it("closes the add-slot dialog on Cancel without adding a slot", async () => {
+    const user = renderEditor();
+
+    await user.click(
+      screen.getByRole("button", { name: "Add slot to Superstition" })
+    );
+    const dialog = await screen.findByRole("dialog");
+    await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    const values = vi.mocked(updateSessionAction).mock.lastCall?.[1] as
+      | SessionFormInput
+      | undefined;
+    const superstition = values?.setlist.find(
+      (item) => item.title === "Superstition"
+    );
+    expect(superstition?.slots).toEqual(
+      DRAFT.setlist.find((item) => item.title === "Superstition")?.slots
+    );
+  });
+
   it("adds a slot from the dialog, offering only active instruments the song lacks", async () => {
     const user = renderEditor();
 

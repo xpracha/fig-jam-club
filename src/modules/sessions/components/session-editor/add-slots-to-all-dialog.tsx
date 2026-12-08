@@ -7,8 +7,10 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   Dialog,
+  DialogClose,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
@@ -129,14 +131,14 @@ export const AddSlotsToAllDialog = ({
             })}
           </ul>
         </FieldSet>
-        <div className="flex justify-end gap-2">
-          <Button type="button" variant="ghost" onClick={() => setOpen(false)}>
+        <DialogFooter>
+          <DialogClose render={<Button type="button" variant="ghost" />}>
             Cancel
-          </Button>
+          </DialogClose>
           <Button type="button" disabled={picked.size === 0} onClick={add}>
             Add to all songs
           </Button>
-        </div>
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   );
