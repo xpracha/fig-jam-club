@@ -3,7 +3,7 @@
 // implement MusicCatalog; ./server.ts picks the one in use. Browser-safe.
 import { z } from "zod";
 
-/** A track found in the music catalog, with the fields the club copies into its catalogue. */
+/** A track found in the music catalog, with the fields the club copies into its own song. */
 export const catalogTrackSchema = z.object({
   /** The track's id in the music catalog. */
   externalId: z.string(),

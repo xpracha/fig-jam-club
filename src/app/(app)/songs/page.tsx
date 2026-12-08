@@ -11,7 +11,7 @@ import { SuggestionsTable } from "@/modules/songs/components/suggestions-table";
 import { parseAgendaParams } from "@/modules/songs/schemas";
 import {
   getAgendaTab,
-  getCatalogueTrackStates,
+  getAgendaTrackStates,
   getSongGenres,
 } from "@/modules/songs/server";
 import type { AgendaParams } from "@/modules/songs/types";
@@ -33,7 +33,7 @@ const SongsPage = async ({ searchParams }: PageProps<"/songs">) => {
   const agenda = await getAgendaTab(params, user, now);
   const viewerCanVote = canVote(user?.role);
   const [trackStates, genres] = viewerCanVote
-    ? await Promise.all([getCatalogueTrackStates(now), getSongGenres()])
+    ? await Promise.all([getAgendaTrackStates(now), getSongGenres()])
     : [{}, []];
 
   return (

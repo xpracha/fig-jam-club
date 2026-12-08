@@ -222,7 +222,7 @@ const identityKey = ({ title, artist }: SongIdentity) =>
   `${normalize(title.trim())}
 ${normalize(artist.trim())}`;
 
-// findDuplicate — the catalogue song a new suggestion would repeat (SONG-3):
+// findDuplicate — the club song a new suggestion would repeat (SONG-3):
 // the same track of the same music catalog, or the same title and artist
 // ignoring case and accents
 export const findDuplicate = <T extends SongIdentity>(

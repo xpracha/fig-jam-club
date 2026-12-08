@@ -36,7 +36,7 @@ const sameSong = (a: { title: string; artist: string }) =>
   );
 
 describe("fake catalog and seed data", () => {
-  it("match for songs already in the seeded catalogue", () => {
+  it("match for songs the seeded club already has", () => {
     for (const track of FAKE_CATALOG_TRACKS) {
       const song = SEED_SONGS.find(
         ({ externalId }) => externalId === track.externalId
