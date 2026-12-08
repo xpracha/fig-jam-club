@@ -137,7 +137,10 @@ export const SetlistEditor = ({
                     <span className="text-muted-foreground w-5 shrink-0 font-mono text-sm font-semibold">
                       {index + 1}
                     </span>
-                    <SongCover coverUrl={item.coverUrl} />
+                    <SongCover
+                      songId={item.source === "song" ? item.songId : undefined}
+                      coverUrl={item.coverUrl}
+                    />
                     <span className="flex min-w-0 flex-1 basis-32 flex-col">
                       <span className="type-heading-sm truncate">
                         {item.title}
