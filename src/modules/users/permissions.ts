@@ -1,7 +1,7 @@
 // Role checks shared by pages and server actions. Browser-safe.
 // `undefined` is an anonymous visitor: they get no permission a Guest lacks.
-import { ACCOUNT_STATUSES, ASSIGNABLE_ROLES } from "./types";
-import type { AccountStatus, AssignableRole, Role } from "./types";
+import { ASSIGNABLE_ROLES } from "./types";
+import type { AssignableRole, Role } from "./types";
 
 /** Members and up suggest and upvote songs; Guests only browse (SONG-1, SONG-4). */
 export const canVote = (role: Role | undefined) =>
@@ -41,9 +41,6 @@ export const canManageInstruments = (role: Role) => role === "admin";
 export const isAssignableRole = (value: string): value is AssignableRole =>
   (ASSIGNABLE_ROLES as readonly string[]).includes(value);
 
-export const isAccountStatus = (value: string): value is AccountStatus =>
-  (ACCOUNT_STATUSES as readonly string[]).includes(value);
-
-/** Pending, rejected and blocked accounts keep only Guest permissions (README "Roles"). */
+/** Pending accounts keep only Guest permissions (README "Roles"). */
 export const effectiveRole = (role: string, accountStatus: string): Role =>
   accountStatus === "APPROVED" && isAssignableRole(role) ? role : "guest";

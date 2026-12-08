@@ -76,15 +76,10 @@ describe("getCurrentUser", () => {
     });
   });
 
-  it.each(["PENDING", "REJECTED", "BLOCKED"])(
-    "treats a %s account as a guest",
-    async (accountStatus) => {
-      signedInAs({ id: "user-petra", role: "admin", accountStatus });
-      await expect(getCurrentUser()).resolves.toMatchObject({
-        role: "guest",
-      });
-    }
-  );
+  it("treats a pending account as a guest", async () => {
+    signedInAs({ id: "user-petra", role: "admin", accountStatus: "PENDING" });
+    await expect(getCurrentUser()).resolves.toMatchObject({ role: "guest" });
+  });
 });
 
 describe("getUserProfile", () => {
@@ -219,23 +214,21 @@ describe("reviewUser", () => {
     expect(petra?.approvedAt).toBeInstanceOf(Date);
   });
 
-  it("rejects a pending account", async () => {
+  it("rejecting a pending account deletes it (AUTH-4)", async () => {
     await reviewUser(
       { userId: "user-filip", decision: "reject" },
       SEED_VIEWER_ID
     );
-    await expect(getUserProfile("user-filip")).resolves.toMatchObject({
-      status: "REJECTED",
-    });
+    await expect(getUserProfile("user-filip")).resolves.toBeUndefined();
   });
 
   it("leaves an account that is not pending as it is", async () => {
     await reviewUser(
-      { userId: "user-viktor", decision: "approve" },
+      { userId: "user-lucie", decision: "reject" },
       SEED_VIEWER_ID
     );
-    await expect(getUserProfile("user-viktor")).resolves.toMatchObject({
-      status: "REJECTED",
+    await expect(getUserProfile("user-lucie")).resolves.toMatchObject({
+      status: "APPROVED",
     });
   });
 });

@@ -31,8 +31,6 @@ describe("effectiveRole", () => {
     ["manager", "APPROVED", "manager"],
     ["member", "APPROVED", "member"],
     ["admin", "PENDING", "guest"],
-    ["member", "REJECTED", "guest"],
-    ["manager", "BLOCKED", "guest"],
     ["superuser", "APPROVED", "guest"],
   ] as const)("%s + %s → %s", (role, status, expected) => {
     expect(effectiveRole(role, status)).toBe(expected);

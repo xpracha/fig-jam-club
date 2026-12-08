@@ -5,8 +5,6 @@ import type { AccountStatus } from "../types";
 const STATUS_BADGE = {
   PENDING: { label: "Pending", variant: "cta" },
   APPROVED: { label: "Approved", variant: "success" },
-  REJECTED: { label: "Rejected", variant: "destructive" },
-  BLOCKED: { label: "Blocked", variant: "neutral" },
 } as const satisfies Record<AccountStatus, { label: string; variant: string }>;
 
 export const UserStatusBadge = ({ status }: { status: AccountStatus }) => (
