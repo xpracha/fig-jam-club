@@ -1,19 +1,13 @@
-import { cn } from "cn";
 import { ArrowRightIcon } from "lucide-react";
 import Link from "next/link";
 
+import { TableEmpty } from "@/components/data-table/table-states";
+import { TableCell, TableRow } from "@/components/ui/table";
 import { sessionHref } from "@/modules/sessions/routes";
 
 import { formatPlayedDate } from "../format";
 import type { OnSetlistParams, OnSetlistSong, SessionRef } from "../types";
-import {
-  cellClass,
-  songCellClass,
-  SongInfo,
-  SongTable,
-  SongTableEmpty,
-  sortLink,
-} from "./song-table";
+import { SongInfo, SongTable, sortLink } from "./song-table";
 import type { SongTableColumn } from "./song-table";
 
 const columns = (params: OnSetlistParams): SongTableColumn[] => [
@@ -26,13 +20,13 @@ const columns = (params: OnSetlistParams): SongTableColumn[] => [
   },
   {
     label: "Genre",
-    className: "hidden lg:table-cell",
+    hide: "lg",
     sorts: [sortLink(params, "genre", "Genre")],
   },
-  { label: "Session", className: "hidden md:table-cell" },
+  { label: "Session", hide: "md" },
   {
     label: "Date",
-    className: "hidden md:table-cell",
+    hide: "md",
     sorts: [sortLink(params, "date", "Date")],
   },
 ];
@@ -67,19 +61,23 @@ export const OnSetlistTable = ({
 }: OnSetlistTableProps) => {
   const tableColumns = columns(params);
   return (
-    <SongTable caption="Songs on upcoming setlists" columns={tableColumns}>
+    <SongTable
+      caption="Songs on upcoming setlists"
+      columns={tableColumns}
+      params={params}
+    >
       {rows.length === 0 ? (
-        <SongTableEmpty colSpan={tableColumns.length}>
+        <TableEmpty colSpan={tableColumns.length}>
           {filtered
             ? "No songs on setlists match your search."
             : "No upcoming setlists yet. Songs move here once their session is published."}
-        </SongTableEmpty>
+        </TableEmpty>
       ) : null}
       {rows.map((song) => (
-        <tr key={song.id}>
+        <TableRow key={song.id}>
           {/* A table cell, not a control; its text sits deeper inside SongInfo. */}
           {/* oxlint-disable-next-line jsx-a11y/control-has-associated-label */}
-          <td className={songCellClass}>
+          <TableCell className="whitespace-normal max-md:w-full max-md:max-w-0">
             <SongInfo song={song}>
               <ul className="mt-1 flex flex-col gap-0.5 text-sm md:hidden">
                 {song.sessions.map((session) => (
@@ -90,11 +88,11 @@ export const OnSetlistTable = ({
                 ))}
               </ul>
             </SongInfo>
-          </td>
-          <td className={cn(cellClass, "hidden lg:table-cell")}>
+          </TableCell>
+          <TableCell className="hidden lg:table-cell">
             {song.genre ?? "—"}
-          </td>
-          <td className={cn(cellClass, "hidden md:table-cell")}>
+          </TableCell>
+          <TableCell className="hidden whitespace-normal md:table-cell">
             <ul className="flex flex-col gap-1">
               {song.sessions.map((session) => (
                 <li key={session.id}>
@@ -102,10 +100,8 @@ export const OnSetlistTable = ({
                 </li>
               ))}
             </ul>
-          </td>
-          <td
-            className={cn(cellClass, "hidden whitespace-nowrap md:table-cell")}
-          >
+          </TableCell>
+          <TableCell className="hidden whitespace-nowrap md:table-cell">
             <ul className="flex flex-col gap-1">
               {song.sessions.map((session) => (
                 <li key={session.id}>
@@ -113,8 +109,8 @@ export const OnSetlistTable = ({
                 </li>
               ))}
             </ul>
-          </td>
-        </tr>
+          </TableCell>
+        </TableRow>
       ))}
     </SongTable>
   );

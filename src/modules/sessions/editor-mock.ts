@@ -11,7 +11,7 @@ export const MOCK_EDITABLE_SESSIONS: EditableSession[] = [
     startsAt: "2026-12-09T19:00",
     venue: "FI MUNI, Room A217",
     listenerCapacity: 40,
-    instrumentIds: ["vocals", "guitar", "bass", "drums", "keys", "sax"],
+    listenerCount: 0,
     setlist: [
       {
         id: "superstition",
@@ -19,7 +19,13 @@ export const MOCK_EDITABLE_SESSIONS: EditableSession[] = [
         artist: "Stevie Wonder",
         songKey: "C#m",
         bpm: 100,
-        slotCount: 5,
+        slots: [
+          { categoryId: "vocals", capacity: 1 },
+          { categoryId: "guitar", capacity: 1 },
+          { categoryId: "bass", capacity: 1 },
+          { categoryId: "drums", capacity: 1 },
+          { categoryId: "keys", capacity: 1 },
+        ],
       },
       {
         id: "september",
@@ -27,7 +33,12 @@ export const MOCK_EDITABLE_SESSIONS: EditableSession[] = [
         artist: "Earth, Wind & Fire",
         songKey: "A",
         bpm: 126,
-        slotCount: 4,
+        slots: [
+          { categoryId: "vocals", capacity: 1 },
+          { categoryId: "guitar", capacity: 1 },
+          { categoryId: "bass", capacity: 1 },
+          { categoryId: "drums", capacity: 1 },
+        ],
       },
       {
         id: "aint-no-sunshine",
@@ -35,7 +46,11 @@ export const MOCK_EDITABLE_SESSIONS: EditableSession[] = [
         artist: "Bill Withers",
         songKey: "Am",
         bpm: 78,
-        slotCount: 3,
+        slots: [
+          { categoryId: "vocals", capacity: 1 },
+          { categoryId: "guitar", capacity: 1 },
+          { categoryId: "bass", capacity: 1 },
+        ],
       },
     ],
   },
@@ -48,7 +63,7 @@ export const MOCK_EDITABLE_SESSIONS: EditableSession[] = [
     startsAt: "2026-10-28T19:00",
     venue: "FI MUNI, Room A217",
     listenerCapacity: 40,
-    instrumentIds: ["vocals", "guitar", "bass", "drums"],
+    listenerCount: 43,
     setlist: [
       {
         id: "wonderwall",
@@ -56,7 +71,12 @@ export const MOCK_EDITABLE_SESSIONS: EditableSession[] = [
         artist: "Oasis",
         songKey: "F#m",
         bpm: 87,
-        slotCount: 4,
+        slots: [
+          { categoryId: "vocals", capacity: 1, signedUp: 1 },
+          { categoryId: "guitar", capacity: 1, signedUp: 1 },
+          { categoryId: "bass", capacity: 1 },
+          { categoryId: "drums", capacity: 1 },
+        ],
       },
       {
         id: "common-people",
@@ -64,7 +84,12 @@ export const MOCK_EDITABLE_SESSIONS: EditableSession[] = [
         artist: "Pulp",
         songKey: "C",
         bpm: 144,
-        slotCount: 4,
+        slots: [
+          { categoryId: "vocals", capacity: 1 },
+          { categoryId: "guitar", capacity: 1 },
+          { categoryId: "bass", capacity: 1 },
+          { categoryId: "drums", capacity: 1 },
+        ],
       },
     ],
   },

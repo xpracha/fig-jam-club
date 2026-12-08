@@ -19,7 +19,7 @@ export const PastSessionCard = ({
   session,
   access = "approved",
 }: PastSessionCardProps) => (
-  <Card className="h-full">
+  <Card className="relative h-full">
     <CardContent>
       <div className="flex flex-col gap-3">
         <div className="flex items-center justify-between gap-3">
@@ -38,7 +38,8 @@ export const PastSessionCard = ({
           {access === "approved" ? (
             <Link
               href={sessionHref(session.id)}
-              className="rounded-control focus-ring hover:underline"
+              // The whole card is the link's tap area (NFR-1).
+              className="rounded-control focus-ring after:rounded-card after:absolute after:inset-0 hover:underline"
             >
               {session.title}
             </Link>

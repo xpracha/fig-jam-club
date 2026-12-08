@@ -1,4 +1,4 @@
-// Emails about changes to a session: cancelled (JAM-9), song removed (JAM-8).
+// Emails about changes to a session: cancelled (JAM-9), setlist changed (JAM-8).
 // Plain builders; the server decides who gets them and sends them.
 import { formatSessionDateTime } from "../format";
 
@@ -9,11 +9,15 @@ export interface Recipient {
   name: string;
 }
 
-/** A sign-up taken away from a performer, with the song it was for. */
+/**
+ * A sign-up taken away from a performer, with the song it was for. With an
+ * instrument, the song stayed but its slot was removed or made smaller.
+ */
 export interface LostSignup extends Recipient {
   songTitle: string;
   sessionTitle: string;
   startsAt: Date;
+  instrument?: string;
 }
 
 export interface EmailMessage {
@@ -44,8 +48,10 @@ export const cancelledSessionEmails = (
       `nothing you need to do.${SIGN_OFF}`,
   }));
 
-/** Performers whose song was taken off a setlist, one email per person and session. */
-export const removedSongEmails = (signups: LostSignup[]): EmailMessage[] => {
+const wasOrWere = (count: number) => (count === 1 ? "was" : "were");
+
+/** Performers who lost a sign-up on a setlist, one email per person and session. */
+export const setlistChangeEmails = (signups: LostSignup[]): EmailMessage[] => {
   const groups = new Map<string, LostSignup[]>();
   for (const signup of signups) {
     const key = `${signup.userId}\n${signup.sessionTitle}`;
@@ -53,16 +59,32 @@ export const removedSongEmails = (signups: LostSignup[]): EmailMessage[] => {
   }
   return [...groups.values()].map((group) => {
     const [first] = group as [LostSignup, ...LostSignup[]];
-    const songs = [...new Set(group.map((signup) => signup.songTitle))];
-    const list = songs.map((title) => `“${title}”`).join(", ");
+    const when = `${first.sessionTitle} on ${formatSessionDateTime(first.startsAt.toISOString())}`;
+    const songs = [
+      ...new Set(
+        group.flatMap((signup) => (signup.instrument ? [] : [signup.songTitle]))
+      ),
+    ];
+    const places = [
+      ...new Set(
+        group.flatMap(({ instrument, songTitle }) =>
+          instrument ? [`${instrument} in “${songTitle}”`] : []
+        )
+      ),
+    ];
+    const sentences = [
+      songs.length > 0 &&
+        `${songs.map((title) => `“${title}”`).join(", ")} ${wasOrWere(songs.length)} ` +
+          `taken off the setlist of ${when}, so your sign-up for ` +
+          `${songs.length === 1 ? "it" : "them"} was released.`,
+      places.length > 0 &&
+        `Your place${places.length === 1 ? "" : "s"} for ${places.join(", ")} at ` +
+          `${when} ${wasOrWere(places.length)} released: the slot was removed or made smaller.`,
+    ].filter(Boolean);
     return {
       to: first.email,
       subject: `Setlist change for ${first.sessionTitle}`,
-      text:
-        `Hi ${first.name},\n\n` +
-        `${list} ${songs.length === 1 ? "was" : "were"} taken off the setlist of ` +
-        `${first.sessionTitle} on ${formatSessionDateTime(first.startsAt.toISOString())}, ` +
-        `so your sign-up for ${songs.length === 1 ? "it" : "them"} was released.${SIGN_OFF}`,
+      text: `Hi ${first.name},\n\n${sentences.join(" ")}${SIGN_OFF}`,
     };
   });
 };

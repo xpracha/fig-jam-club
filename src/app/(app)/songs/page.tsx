@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
 
+import { PageContainer } from "@/components/page-container";
 import { AgendaHeader } from "@/modules/songs/components/agenda-header";
 import { AgendaTabs } from "@/modules/songs/components/agenda-tabs";
 import { AgendaToolbar } from "@/modules/songs/components/agenda-toolbar";
@@ -10,7 +11,7 @@ import { SuggestionsTable } from "@/modules/songs/components/suggestions-table";
 import { parseAgendaParams } from "@/modules/songs/schemas";
 import {
   getAgendaTab,
-  getCatalogueTrackStates,
+  getAgendaTrackStates,
   getSongGenres,
 } from "@/modules/songs/server";
 import type { AgendaParams } from "@/modules/songs/types";
@@ -32,11 +33,11 @@ const SongsPage = async ({ searchParams }: PageProps<"/songs">) => {
   const agenda = await getAgendaTab(params, user, now);
   const viewerCanVote = canVote(user.role);
   const [trackStates, genres] = viewerCanVote
-    ? await Promise.all([getCatalogueTrackStates(now), getSongGenres()])
+    ? await Promise.all([getAgendaTrackStates(now), getSongGenres()])
     : [{}, []];
 
   return (
-    <main className="mx-auto flex w-full max-w-6xl flex-col gap-8 px-4 py-10 sm:px-6">
+    <PageContainer className="gap-8">
       <AgendaHeader
         canSuggest={viewerCanVote}
         trackStates={trackStates}
@@ -77,7 +78,7 @@ const SongsPage = async ({ searchParams }: PageProps<"/songs">) => {
           />
         ) : null}
       </div>
-    </main>
+    </PageContainer>
   );
 };
 

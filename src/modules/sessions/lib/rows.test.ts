@@ -106,7 +106,12 @@ const ROW: EditableSessionRow = {
       {
         songKey: "C#m",
         tempo: 100,
-        slots: [slotRow("s1", "vocals"), slotRow("s2", "bass")],
+        slots: [
+          slotRow("s1", "vocals"),
+          slotRow("s2", "bass", "bass", {
+            signups: [signupRow("ana", 1), signupRow("ben", 2)],
+          }),
+        ],
       }
     ),
     setlistRow(2, {
@@ -119,9 +124,8 @@ const ROW: EditableSessionRow = {
 };
 
 describe("toEditableSession", () => {
-  // instrumentIds: the categories the setlist's slots use (not stored, #92).
   it("maps a session row to the editor's model", () => {
-    expect(toEditableSession(ROW)).toEqual({
+    expect(toEditableSession(ROW, 12)).toEqual({
       id: "funk-soul-jam",
       state: "DRAFT",
       title: "Funk & Soul Jam",
@@ -130,7 +134,7 @@ describe("toEditableSession", () => {
       startsAt: "2026-12-09T19:00",
       venue: "FI MUNI, Room A217",
       listenerCapacity: 40,
-      instrumentIds: ["vocals", "bass"],
+      listenerCount: 12,
       setlist: [
         {
           id: "song-superstition",
@@ -139,14 +143,17 @@ describe("toEditableSession", () => {
           genre: "Funk",
           songKey: "C#m",
           bpm: 100,
-          slotCount: 2,
+          slots: [
+            { categoryId: "vocals", capacity: 1, signedUp: 0 },
+            { categoryId: "bass", capacity: 1, signedUp: 2 },
+          ],
         },
         {
           id: "song-september",
           title: "September",
           artist: "Earth, Wind & Fire",
           coverUrl: "https://example.com/september.jpg",
-          slotCount: 0,
+          slots: [],
         },
       ],
     });
@@ -154,7 +161,7 @@ describe("toEditableSession", () => {
 
   it("shows the start in Prague summer time", () => {
     const row = { ...ROW, startsAt: new Date("2026-06-10T17:30:00Z") };
-    expect(toEditableSession(row).startsAt).toBe("2026-06-10T19:30");
+    expect(toEditableSession(row, 0).startsAt).toBe("2026-06-10T19:30");
   });
 });
 

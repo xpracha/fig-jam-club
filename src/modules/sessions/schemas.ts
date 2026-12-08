@@ -9,6 +9,27 @@ import {
 import { hasDuplicateSongs } from "./lib/setlist";
 import type { SetlistSong } from "./lib/setlist";
 
+/** The most players one slot can take. */
+export const SLOT_CAPACITY_MAX = 50;
+
+/** The most listeners a session can take. */
+export const LISTENER_CAPACITY_MAX = 500;
+
+/**
+ * One instrument slot on a setlist song (JAM-3): a category with how many can
+ * play it. Two guitars are one Guitar slot with capacity 2.
+ */
+export const setlistSlotSchema = z.object({
+  categoryId: z.string().min(1),
+  capacity: z
+    .number({ error: "Enter a number" })
+    .int("Enter a whole number")
+    .min(1, "At least 1")
+    .max(SLOT_CAPACITY_MAX),
+});
+
+export type SetlistSlotInput = z.infer<typeof setlistSlotSchema>;
+
 // What every setlist item shows, whatever its source.
 const setlistSongFields = {
   title: z.string().trim().min(1).max(200),
@@ -19,7 +40,12 @@ const setlistSongFields = {
   genre: manualSongSchema.shape.genre.optional(),
   songKey: z.string().optional(),
   bpm: z.number().int().positive().optional(),
-  slotCount: z.number().int().min(0),
+  slots: z
+    .array(setlistSlotSchema)
+    .refine(
+      (slots) => new Set(slots.map((s) => s.categoryId)).size === slots.length,
+      "One slot per instrument on a song"
+    ),
 };
 
 /**
@@ -47,6 +73,21 @@ const setlistItemSchema = z.discriminatedUnion("source", [
 
 export type SetlistItemInput = z.infer<typeof setlistItemSchema>;
 
+/** The Edit song dialog (JAM-5): key and tempo as typed, "" when left empty. */
+export const songDetailsSchema = z.object({
+  songKey: z.string().trim().max(12, "At most 12 characters"),
+  bpm: z
+    .string()
+    .trim()
+    .regex(/^\d*$/u, "Enter a whole number")
+    .refine(
+      (bpm) => bpm === "" || (Number(bpm) >= 20 && Number(bpm) <= 400),
+      "Between 20 and 400 BPM"
+    ),
+});
+
+export type SongDetailsInput = z.infer<typeof songDetailsSchema>;
+
 // Omit for each member of a union, keeping it a discriminated union.
 type DistributiveOmit<T, K extends PropertyKey> = T extends unknown
   ? Omit<T, K>
@@ -55,7 +96,7 @@ type DistributiveOmit<T, K extends PropertyKey> = T extends unknown
 /** A song picked for the setlist, before the editor adds key, tempo and slots. */
 export type SetlistSongPick = DistributiveOmit<
   SetlistItemInput,
-  "songKey" | "bpm" | "slotCount"
+  "songKey" | "bpm" | "slots"
 >;
 
 // toSetlistSong — what tells a setlist item apart from the others
@@ -79,8 +120,7 @@ export const sessionFormSchema = z.object({
     .number({ error: "Enter a number" })
     .int("Enter a whole number")
     .min(0, "Can't be negative")
-    .max(500),
-  instrumentIds: z.array(z.string()).min(1, "Offer at least one instrument"),
+    .max(LISTENER_CAPACITY_MAX),
   setlist: z
     .array(setlistItemSchema)
     .refine(

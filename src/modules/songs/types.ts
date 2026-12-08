@@ -74,7 +74,7 @@ export interface SongBase {
   coverUrl: string | null;
 }
 
-/** A song in the club's catalogue, as stored. */
+/** One of the club's songs, as stored. */
 export interface ClubSong extends SongBase {
   /** The music catalog the song was found in ("deezer"); null for songs added manually (SONG-2). */
   externalSource: string | null;

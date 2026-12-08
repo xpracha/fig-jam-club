@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { songsHref, sortHref } from "./routes";
+import { firstDir, songsHref } from "./routes";
 import { parseAgendaParams } from "./schemas";
 
 describe("parseAgendaParams", () => {
@@ -92,24 +92,22 @@ describe("songsHref", () => {
   });
 });
 
-describe("sortHref", () => {
-  const votes = parseAgendaParams({});
-
-  it("sorts by another column in its first direction, keeping filters", () => {
-    const filtered = parseAgendaParams({ q: "queen", genre: "Rock" });
-    expect(sortHref(filtered, "title")).toBe(
-      "/songs?q=queen&sort=title&genre=Rock"
+describe("firstDir", () => {
+  it("starts votes and dates with the most relevant first", () => {
+    expect(firstDir(parseAgendaParams({ sort: "votes" }))).toBe("desc");
+    expect(firstDir(parseAgendaParams({ sort: "suggested" }))).toBe("desc");
+    expect(firstDir(parseAgendaParams({ tab: "played", sort: "date" }))).toBe(
+      "desc"
     );
-    expect(sortHref(votes, "suggested")).toBe("/songs?sort=suggested");
+    expect(
+      firstDir(parseAgendaParams({ tab: "on-setlist", sort: "date" }))
+    ).toBe("asc");
   });
 
-  it("reverses the column the agenda is sorted by", () => {
-    expect(sortHref(votes, "votes")).toBe("/songs?dir=asc");
-    expect(sortHref(parseAgendaParams({ dir: "asc" }), "votes")).toBe("/songs");
-  });
-
-  it("starts the played tab's date column latest first", () => {
-    const played = parseAgendaParams({ tab: "played", sort: "title" });
-    expect(sortHref(played, "date")).toBe("/songs?tab=played");
+  it("starts text columns A to Z", () => {
+    expect(firstDir(parseAgendaParams({ sort: "title" }))).toBe("asc");
+    expect(firstDir(parseAgendaParams({ tab: "played", sort: "genre" }))).toBe(
+      "asc"
+    );
   });
 });

@@ -1,3 +1,4 @@
+import { TableEmpty } from "@/components/data-table/table-states";
 import {
   Table,
   TableBody,
@@ -29,6 +30,11 @@ export const CategoriesTable = ({
       </TableRow>
     </TableHeader>
     <TableBody>
+      {categories.length === 0 ? (
+        <TableEmpty colSpan={3}>
+          No instruments yet. Add the first one.
+        </TableEmpty>
+      ) : null}
       {categories.map((category) => (
         <CategoryRow key={category.id} category={category} />
       ))}

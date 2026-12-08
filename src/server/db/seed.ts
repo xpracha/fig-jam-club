@@ -50,8 +50,8 @@ export const SEED_CLUB_INSTRUMENTS = [
   { categoryId: "violin", quantity: 1 },
 ];
 
-/** Slots each setlist song gets unless it says otherwise (as with JAM-10). */
-const DEFAULT_INSTRUMENTS = ["vocals", "guitar", "bass", "drums", "keys"];
+/** Slots each seeded song gets unless its session or the song says otherwise. */
+const DEFAULT_SLOTS = ["vocals", "guitar", "bass", "drums", "keys"];
 
 // ─── People ─────────────────────────────────────────────────────────────────
 
@@ -772,9 +772,9 @@ interface SeedItem {
   key?: string;
   tempo?: number;
   note?: string;
-  /** By category id. The session's default slots left out are empty, for one. */
+  /** By category id. The session's slots left out are empty, for one. */
   lineup?: Record<string, SeedSlot>;
-  /** Default slots this song doesn't have (JAM-3). */
+  /** The session's slots this song doesn't have (JAM-3). */
   without?: string[];
 }
 
@@ -790,8 +790,11 @@ interface SeedSession {
   status: SessionState;
   /** [full, short], default the club room. */
   venue?: [string, string];
-  /** Category ids of the slots every song gets; default DEFAULT_INSTRUMENTS. */
-  instruments?: string[];
+  /**
+   * Category ids of the slots each of its songs gets, as "Add slots to all
+   * songs" would (JAM-10); default DEFAULT_SLOTS. Not stored on the session.
+   */
+  slots?: string[];
   /** Default 40. */
   listenerCapacity?: number;
   /** Default Tomáš. */
@@ -1059,7 +1062,7 @@ export const SEED_SESSIONS: SeedSession[] = [
     week: 1,
     time: "17:00",
     status: "SIGNUPS_OPEN",
-    instruments: ["vocals", "guitar"],
+    slots: ["vocals", "guitar"],
     listenerCapacity: 3,
     manager: "user-hana",
     setlist: [
@@ -1156,13 +1159,12 @@ export const SEED_SESSIONS: SeedSession[] = [
       { song: "song-bohemian-rhapsody" },
     ],
   },
-  // A bare draft: no theme, no instruments, no setlist.
+  // A bare draft: no theme, no setlist.
   {
     id: "winter-break-jam",
     title: "Winter Break Jam",
     week: 9,
     status: "DRAFT",
-    instruments: [],
   },
 ];
 
@@ -1208,15 +1210,15 @@ const wednesday = (now: Date, week: number, time: string): Date => {
 
 // ─── Loading ────────────────────────────────────────────────────────────────
 
-/** Every slot of a setlist song: the session's default ones plus any extra in the lineup. */
+/** Every slot of a setlist song: the session's ones plus any extra in the lineup. */
 const slotsOf = (session: SeedSession, item: SeedItem) => {
-  const offered = (session.instruments ?? DEFAULT_INSTRUMENTS).filter(
+  const shared = (session.slots ?? DEFAULT_SLOTS).filter(
     (id) => !item.without?.includes(id)
   );
   const extra = Object.keys(item.lineup ?? {}).filter(
-    (id) => !offered.includes(id)
+    (id) => !shared.includes(id)
   );
-  return [...offered, ...extra].map((categoryId) => {
+  return [...shared, ...extra].map((categoryId) => {
     const seeded = item.lineup?.[categoryId] ?? [];
     const slot = Array.isArray(seeded) ? { players: seeded } : seeded;
     const players = slot.players ?? [];

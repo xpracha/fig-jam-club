@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
+import { PageContainer } from "@/components/page-container";
 import { SessionHeader } from "@/modules/sessions/components/session-header";
 import { Setlist } from "@/modules/sessions/components/setlist";
 import { SlotSignUpProvider } from "@/modules/sessions/components/slot-sign-up-provider";
@@ -51,7 +52,7 @@ const SessionPage = async ({ params }: PageProps<"/sessions/[id]">) => {
       sessionId={session.id}
       access={getSignUpAccess(user.role, session.status)}
     >
-      <main className="mx-auto flex w-full max-w-6xl flex-col gap-8 px-4 py-8">
+      <PageContainer className="gap-8">
         <div className="flex flex-col gap-6 sm:flex-row sm:items-start sm:justify-between">
           <SessionHeader session={session} canEdit={canEdit} />
           {cancelled ? null : <YourSlotsCard setlist={session.setlist} />}
@@ -66,7 +67,7 @@ const SessionPage = async ({ params }: PageProps<"/sessions/[id]">) => {
         ) : (
           <Setlist setlist={session.setlist} />
         )}
-      </main>
+      </PageContainer>
     </SlotSignUpProvider>
   );
 };

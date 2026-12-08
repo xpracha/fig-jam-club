@@ -3,19 +3,34 @@
 import { cn } from "cn";
 import { ArrowDown, ArrowUp, GripVertical, X } from "lucide-react";
 import { useState } from "react";
+import type { ReactNode } from "react";
+import { useFormContext, useWatch } from "react-hook-form";
 
 import { SongCover } from "@/components/song-cover";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { catalogProvider } from "@/modules/songs/catalog/provider";
 
-import type { SetlistItemInput } from "../../schemas";
+import type {
+  SessionFormInput,
+  SetlistItemInput,
+  SetlistSlotInput,
+} from "../../schemas";
+import type { InstrumentCategory } from "../../types";
+import { AddSlotsToAllDialog } from "./add-slots-to-all-dialog";
+import { EditSongDialog } from "./edit-song-dialog";
+import { SongSlots } from "./song-slots";
 
 interface SetlistEditorProps {
   /** `useFieldArray` fields: items plus a stable `id` for keys. */
   items: (SetlistItemInput & { id: string })[];
+  /** All club instruments, for the songs' slots. */
+  instruments: InstrumentCategory[];
   onMove: (from: number, to: number) => void;
   onRemove: (index: number) => void;
+  onAddSlotsToAll: (slots: SetlistSlotInput[]) => void;
+  /** The Add song button, in the card's header. */
+  addSong?: ReactNode;
   disabled?: boolean;
   error?: string;
 }
@@ -30,14 +45,21 @@ const songMeta = (item: SetlistItemInput) =>
     .filter(Boolean)
     .join(" · ");
 
-/** Setlist being built: reorder by drag or arrow buttons, remove (JAM-2, JAM-4). */
+/** Setlist being built: reorder, remove and set each song's slots (JAM-2, JAM-3, JAM-4). */
 export const SetlistEditor = ({
   items,
+  instruments,
   onMove,
   onRemove,
+  onAddSlotsToAll,
+  addSong,
   disabled = false,
   error,
 }: SetlistEditorProps) => {
+  const { control } = useFormContext<SessionFormInput>();
+  // `items` keep the values of the last add, move or remove; key and tempo
+  // change later (Edit song).
+  const values = useWatch({ control, name: "setlist" });
   // Index of the row being dragged (mouse); keyboard users use the arrows.
   const [dragIndex, setDragIndex] = useState<number>();
   const count = items.length;
@@ -49,17 +71,27 @@ export const SetlistEditor = ({
           <h2 className="type-heading-md">
             Setlist · {count} {count === 1 ? "song" : "songs"}
           </h2>
-          <p className="text-muted-foreground text-xs">
-            Drag or use the arrows to reorder
-          </p>
+          {disabled ? null : (
+            <div className="flex flex-wrap items-center gap-2">
+              <AddSlotsToAllDialog
+                instruments={instruments.filter((i) => i.active)}
+                onAdd={onAddSlotsToAll}
+                disabled={count === 0}
+              />
+              {addSong}
+            </div>
+          )}
         </div>
+        <p className="text-muted-foreground text-xs">
+          Drag or use the arrows to reorder
+        </p>
       </CardHeader>
       <CardContent>
         <div className="flex flex-col gap-2">
           {count === 0 ? (
             <p className="rounded-card edge border-border text-muted-foreground border-dashed p-4 text-sm">
-              No songs yet. Add some from the agenda, {catalogProvider.name} or
-              manually.
+              No songs yet. Use Add song to pick from the agenda,{" "}
+              {catalogProvider.name} or add one manually.
             </p>
           ) : (
             <ol aria-label="Setlist" className="flex flex-col gap-2">
@@ -80,64 +112,76 @@ export const SetlistEditor = ({
                     setDragIndex(undefined);
                   }}
                   className={cn(
-                    "rounded-card edge border-border bg-card shadow-elevation-sm flex items-center gap-3 p-2.5",
+                    "rounded-card edge border-border bg-card shadow-elevation-sm flex flex-col gap-2 p-2.5",
                     dragIndex === index && "opacity-50"
                   )}
                 >
-                  <GripVertical
-                    className={cn(
-                      "text-muted-foreground size-4 shrink-0",
-                      disabled ? "hidden" : "cursor-grab"
-                    )}
-                    aria-hidden
-                  />
-                  <span className="text-muted-foreground w-5 shrink-0 font-mono text-sm font-semibold">
-                    {index + 1}
-                  </span>
-                  <SongCover coverUrl={item.coverUrl} />
-                  <span className="flex min-w-0 flex-1 flex-col">
-                    <span className="type-heading-sm truncate">
-                      {item.title}
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                    <GripVertical
+                      className={cn(
+                        "text-muted-foreground size-4 shrink-0",
+                        disabled ? "hidden" : "cursor-grab"
+                      )}
+                      aria-hidden
+                    />
+                    <span className="text-muted-foreground w-5 shrink-0 font-mono text-sm font-semibold">
+                      {index + 1}
                     </span>
-                    <span className="text-muted-foreground truncate font-mono text-xs">
-                      {songMeta(item)}
+                    <SongCover coverUrl={item.coverUrl} />
+                    <span className="flex min-w-0 flex-1 basis-32 flex-col">
+                      <span className="type-heading-sm truncate">
+                        {item.title}
+                      </span>
+                      <span className="text-muted-foreground truncate font-mono text-xs">
+                        {songMeta(values[index] ?? item)}
+                      </span>
                     </span>
-                  </span>
-                  <span className="text-muted-foreground hidden shrink-0 font-mono text-xs sm:inline">
-                    {item.slotCount} {item.slotCount === 1 ? "slot" : "slots"}
-                  </span>
-                  <span className="flex shrink-0 items-center">
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon-sm"
-                      disabled={disabled || index === 0}
-                      onClick={() => onMove(index, index - 1)}
-                      aria-label={`Move ${item.title} up`}
-                    >
-                      <ArrowUp aria-hidden />
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon-sm"
-                      disabled={disabled || index === count - 1}
-                      onClick={() => onMove(index, index + 1)}
-                      aria-label={`Move ${item.title} down`}
-                    >
-                      <ArrowDown aria-hidden />
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon-sm"
+                    <span className="ml-auto flex shrink-0 items-center">
+                      <EditSongDialog
+                        index={index}
+                        songTitle={item.title}
+                        disabled={disabled}
+                      />
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-sm"
+                        disabled={disabled || index === 0}
+                        onClick={() => onMove(index, index - 1)}
+                        aria-label={`Move ${item.title} up`}
+                      >
+                        <ArrowUp aria-hidden />
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-sm"
+                        disabled={disabled || index === count - 1}
+                        onClick={() => onMove(index, index + 1)}
+                        aria-label={`Move ${item.title} down`}
+                      >
+                        <ArrowDown aria-hidden />
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-sm"
+                        disabled={disabled}
+                        onClick={() => onRemove(index)}
+                        aria-label={`Remove ${item.title}`}
+                      >
+                        <X aria-hidden />
+                      </Button>
+                    </span>
+                  </div>
+                  <div className="sm:pl-8">
+                    <SongSlots
+                      index={index}
+                      songTitle={item.title}
+                      instruments={instruments}
                       disabled={disabled}
-                      onClick={() => onRemove(index)}
-                      aria-label={`Remove ${item.title}`}
-                    >
-                      <X aria-hidden />
-                    </Button>
-                  </span>
+                    />
+                  </div>
                 </li>
               ))}
             </ol>

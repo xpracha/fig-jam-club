@@ -1,3 +1,4 @@
+import { PageContainer } from "@/components/page-container";
 import { Card, CardAction, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton, SkeletonText } from "@/components/ui/skeleton";
 import {
@@ -97,10 +98,7 @@ const AllUsersSkeleton = () => (
 );
 
 const AdminUsersLoadingPage = () => (
-  <main
-    aria-busy
-    className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-10 sm:px-6"
-  >
+  <PageContainer aria-busy>
     <output className="sr-only">Loading users…</output>
 
     <div className="flex items-center gap-3">
@@ -110,7 +108,7 @@ const AdminUsersLoadingPage = () => (
 
     <PendingUsersSkeleton />
     <AllUsersSkeleton />
-  </main>
+  </PageContainer>
 );
 
 export default AdminUsersLoadingPage;

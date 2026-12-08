@@ -31,7 +31,7 @@ const UserActions = async () => {
   const user = await getSignedInUser();
   if (!user) {
     return (
-      <div className="hidden items-center gap-2 sm:flex">
+      <div className="hidden items-center gap-2 lg:flex">
         <AuthButtons />
       </div>
     );

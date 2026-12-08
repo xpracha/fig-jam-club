@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { asc, eq } from "drizzle-orm";
+import { and, asc, eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { getSongAgenda } from "@/modules/songs/server";
@@ -8,8 +8,10 @@ import type * as UsersServer from "@/modules/users/server";
 import type { CurrentUser } from "@/modules/users/types";
 import { db } from "@/server/db";
 import {
+  instrumentCategory,
   jamSession,
   listenerRegistration,
+  performerSignup,
   setlistItem,
   slot,
   song,
@@ -17,13 +19,17 @@ import {
   songVote,
 } from "@/server/db/schema";
 import { resetTestDb, TEST_NOW } from "@/server/db/test-db";
+import { sendEmails } from "@/server/email";
 
 import { createSessionAction, updateSessionAction } from "./actions";
+import { countSignOuts } from "./lib/sign-outs";
 import type { SessionFormInput } from "./schemas";
 import { changeSessionState, getEditableSession } from "./server";
+import type { EditableSession } from "./types";
 
 vi.mock("server-only", () => ({}));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+vi.mock("@/server/email", () => ({ sendEmails: vi.fn() }));
 vi.mock("@/server/db", async () => {
   const { createTestDb } = await import("@/server/db/test-db");
   return { db: await createTestDb() };
@@ -51,7 +57,6 @@ const FORM: SessionFormInput = {
   startsAt: "2027-07-01T19:00",
   venue: "FI MUNI, Room A318",
   listenerCapacity: 30,
-  instrumentIds: ["vocals", "guitar", "bass"],
   setlist: [
     {
       source: "song",
@@ -60,14 +65,17 @@ const FORM: SessionFormInput = {
       artist: "Amy Winehouse",
       songKey: "Eb",
       bpm: 120,
-      slotCount: 3,
+      slots: [
+        { categoryId: "vocals", capacity: 2 },
+        { categoryId: "guitar", capacity: 1 },
+      ],
     },
     {
       source: "manual",
       title: "Our Own Jam",
       artist: "FI-g House Band",
       genre: "Funk",
-      slotCount: 3,
+      slots: [],
     },
   ],
 };
@@ -86,7 +94,7 @@ const created = async (input: SessionFormInput = FORM) => {
 };
 
 describe("createSessionAction", () => {
-  it("saves a draft with its instruments, setlist and slots", async () => {
+  it("saves a draft with its setlist and exactly the slots each song lists", async () => {
     const id = await created();
 
     const [row] = await db
@@ -108,23 +116,21 @@ describe("createSessionAction", () => {
       state: "DRAFT",
       startsAt: "2027-07-01T19:00",
     });
-    expect(session?.instrumentIds.toSorted()).toEqual([
-      "bass",
-      "guitar",
-      "vocals",
-    ]);
     expect(session?.setlist).toEqual([
       expect.objectContaining({
         id: "song-valerie",
         songKey: "Eb",
         bpm: 120,
-        slotCount: 3,
+        slots: [
+          { categoryId: "vocals", capacity: 2, signedUp: 0 },
+          { categoryId: "guitar", capacity: 1, signedUp: 0 },
+        ],
       }),
-      expect.objectContaining({ title: "Our Own Jam", slotCount: 3 }),
+      expect.objectContaining({ title: "Our Own Jam", slots: [] }),
     ]);
   });
 
-  it("adds a manual song to the catalogue, without a suggestion", async () => {
+  it("adds a manual song to the club's songs, without a suggestion", async () => {
     await created();
 
     const [added] = await db
@@ -140,7 +146,7 @@ describe("createSessionAction", () => {
     ).toBe(0);
   });
 
-  it("reuses a catalogue song entered manually again", async () => {
+  it("reuses a club song entered manually again", async () => {
     const id = await created({
       ...FORM,
       setlist: [
@@ -148,7 +154,7 @@ describe("createSessionAction", () => {
           source: "manual",
           title: "valerie",
           artist: "amy winehouse",
-          slotCount: 0,
+          slots: [],
         },
       ],
     });
@@ -167,7 +173,7 @@ describe("createSessionAction", () => {
           // What the browser sends is shown only; the server looks it up again.
           title: "Not the real title",
           artist: "Nobody",
-          slotCount: 0,
+          slots: [],
         },
       ],
     });
@@ -196,7 +202,7 @@ describe("createSessionAction", () => {
           externalId: "67238735",
           title: "Get Lucky",
           artist: "Daft Punk",
-          slotCount: 0,
+          slots: [],
         },
       ],
     });
@@ -217,7 +223,7 @@ describe("createSessionAction", () => {
             externalId: "404",
             title: "Ghost Track",
             artist: "Nobody",
-            slotCount: 0,
+            slots: [],
           },
         ],
       })
@@ -278,7 +284,6 @@ const withCapacity = async (listenerCapacity: number) => {
   return updateSessionAction("acoustic-warm-up", {
     ...FORM,
     listenerCapacity,
-    instrumentIds: before.instrumentIds,
     setlist: before.setlist.map((item) => ({
       ...item,
       source: "song" as const,
@@ -362,7 +367,6 @@ describe("updateSessionAction", () => {
     const result = await updateSessionAction("funk-soul-jam", {
       ...FORM,
       title: "Funk & Soul Jam II",
-      instrumentIds: before.instrumentIds,
       setlist: reordered.map((item) => ({
         ...item,
         source: "song" as const,
@@ -424,7 +428,7 @@ const TAKE_ON_ME: SessionFormInput["setlist"][number] = {
   songId: "song-take-on-me",
   title: "Take On Me",
   artist: "a-ha",
-  slotCount: 3,
+  slots: [],
 };
 
 const isSuggested = async (songId: string) =>
@@ -499,5 +503,272 @@ describe("suggestions of setlist songs (SONG-6)", () => {
 
     expect(result).toEqual({ ok: true, id });
     expect(await isSuggested("song-take-on-me")).toBe(true);
+  });
+});
+
+// formOf — the editor's form for a loaded session, as the editor would send it
+const formOf = (session: EditableSession): SessionFormInput => ({
+  title: session.title,
+  theme: session.theme,
+  description: session.description,
+  startsAt: session.startsAt,
+  venue: session.venue,
+  listenerCapacity: session.listenerCapacity,
+  setlist: session.setlist.map(({ id, ...item }) => ({
+    ...item,
+    source: "song" as const,
+    songId: id,
+  })),
+});
+
+// withSlot — the form with one song's slot added, resized or (capacity null) removed
+const withSlot = (
+  form: SessionFormInput,
+  songId: string,
+  categoryId: string,
+  capacity: number | null
+): SessionFormInput => ({
+  ...form,
+  setlist: form.setlist.map((item) => {
+    if (item.source !== "song" || item.songId !== songId) {
+      return item;
+    }
+    const others = item.slots.filter((s) => s.categoryId !== categoryId);
+    return {
+      ...item,
+      slots: capacity === null ? others : [...others, { categoryId, capacity }],
+    };
+  }),
+});
+
+// saveFunkSoulJam — saves Funk & Soul Jam (published) with one slot changed
+const saveFunkSoulJam = async (
+  songId: string,
+  categoryId: string,
+  capacity: number | null
+) => {
+  const before = await getEditableSession("funk-soul-jam");
+  if (!before) {
+    throw new Error("seed session missing");
+  }
+  return updateSessionAction(
+    "funk-soul-jam",
+    withSlot(formOf(before), songId, categoryId, capacity)
+  );
+};
+
+// queueOf — a Funk & Soul Jam slot's sign-ups in queue order
+const queueOf = async (songId: string, categoryId: string) => {
+  const rows = await db
+    .select({ userId: performerSignup.userId })
+    .from(performerSignup)
+    .innerJoin(slot, eq(slot.id, performerSignup.slotId))
+    .innerJoin(setlistItem, eq(setlistItem.id, slot.setlistItemId))
+    .where(
+      and(
+        eq(setlistItem.sessionId, "funk-soul-jam"),
+        eq(setlistItem.songId, songId),
+        eq(slot.categoryId, categoryId)
+      )
+    )
+    .orderBy(asc(performerSignup.position), asc(performerSignup.createdAt));
+  return rows.map(({ userId }) => userId);
+};
+
+// slotsOf — a Funk & Soul Jam song's slots as the editor loads them
+const slotsOf = async (songId: string) => {
+  const session = await getEditableSession("funk-soul-jam");
+  return session?.setlist
+    .find((item) => item.id === songId)
+    ?.slots.map(({ categoryId, capacity }) => ({ categoryId, capacity }));
+};
+
+const sentEmails = () =>
+  vi.mocked(sendEmails).mock.calls.flatMap(([emails]) => emails);
+
+describe("slots per song (JAM-3)", () => {
+  beforeEach(() => {
+    vi.mocked(sendEmails).mockClear();
+  });
+
+  it("adds a slot, changes a capacity and removes a slot", async () => {
+    expect(await saveFunkSoulJam("song-valerie", "sax", 1)).toMatchObject({
+      ok: true,
+    });
+    expect(await slotsOf("song-valerie")).toContainEqual({
+      categoryId: "sax",
+      capacity: 1,
+    });
+
+    expect(await saveFunkSoulJam("song-valerie", "vocals", 3)).toMatchObject({
+      ok: true,
+    });
+    expect(await slotsOf("song-valerie")).toContainEqual({
+      categoryId: "vocals",
+      capacity: 3,
+    });
+
+    expect(await saveFunkSoulJam("song-valerie", "drums", null)).toMatchObject({
+      ok: true,
+    });
+    const slots = await slotsOf("song-valerie");
+    expect(slots?.map((s) => s.categoryId)).not.toContain("drums");
+  });
+
+  it("refuses two slots of one category on a song", async () => {
+    const before = await getEditableSession("funk-soul-jam");
+    if (!before) {
+      throw new Error("seed session missing");
+    }
+    const form = formOf(before);
+    const [first, ...rest] = form.setlist;
+    if (!first) {
+      throw new Error("seed setlist empty");
+    }
+    const result = await updateSessionAction("funk-soul-jam", {
+      ...form,
+      setlist: [
+        {
+          ...first,
+          slots: [...first.slots, { categoryId: "vocals", capacity: 1 }],
+        },
+        ...rest,
+      ],
+    });
+    expect(result).toMatchObject({
+      ok: false,
+      error: "Check the highlighted fields",
+    });
+  });
+
+  it("refuses a capacity below 1", async () => {
+    expect(await saveFunkSoulJam("song-valerie", "vocals", 0)).toMatchObject({
+      ok: false,
+      error: "Check the highlighted fields",
+    });
+  });
+
+  it("refuses a new slot for a removed instrument, saving nothing", async () => {
+    const slotsBefore = await db.$count(slot);
+    expect(await saveFunkSoulJam("song-valerie", "violin", 1)).toEqual({
+      ok: false,
+      error:
+        "Violin was removed from the instruments, so it can't get a new slot",
+    });
+    expect(await db.$count(slot)).toBe(slotsBefore);
+  });
+
+  it("keeps an existing slot of an instrument removed since", async () => {
+    await db
+      .update(instrumentCategory)
+      .set({ active: false })
+      .where(eq(instrumentCategory.id, "keys"));
+
+    expect(await saveFunkSoulJam("song-superstition", "keys", 2)).toMatchObject(
+      { ok: true }
+    );
+    expect(await slotsOf("song-superstition")).toContainEqual({
+      categoryId: "keys",
+      capacity: 2,
+    });
+  });
+
+  it("gives a new song only the slots the form lists", async () => {
+    const before = await getEditableSession("funk-soul-jam");
+    if (!before) {
+      throw new Error("seed session missing");
+    }
+    const form = formOf(before);
+    expect(
+      await updateSessionAction("funk-soul-jam", {
+        ...form,
+        setlist: [...form.setlist, { ...TAKE_ON_ME, slots: [] }],
+      })
+    ).toMatchObject({ ok: true });
+    expect(await slotsOf("song-take-on-me")).toEqual([]);
+  });
+});
+
+describe("slot sign-outs after sign-ups opened (JAM-8)", () => {
+  beforeEach(() => {
+    vi.mocked(sendEmails).mockClear();
+  });
+
+  it("signs out the players over a lowered capacity and tells them", async () => {
+    expect(await saveFunkSoulJam("song-september", "guitar", 1)).toMatchObject({
+      ok: true,
+    });
+
+    expect(await queueOf("song-september", "guitar")).toEqual([
+      "user-maximilian",
+    ]);
+    expect(sentEmails()).toEqual([
+      expect.objectContaining({
+        subject: "Setlist change for Funk & Soul Jam",
+        text: expect.stringContaining(
+          "Your place for Guitar in “September” at Funk & Soul Jam"
+        ),
+      }),
+    ]);
+  });
+
+  it("keeps the substitutes queued when the capacity is lowered", async () => {
+    await saveFunkSoulJam("song-superstition", "drums", 2);
+    expect(await queueOf("song-superstition", "drums")).toEqual([
+      "user-marek",
+      "user-sofia",
+      "user-tomas",
+    ]);
+
+    await saveFunkSoulJam("song-superstition", "drums", 1);
+    expect(await queueOf("song-superstition", "drums")).toEqual([
+      "user-marek",
+      "user-tomas",
+    ]);
+  });
+
+  it("signs nobody out when a capacity goes up", async () => {
+    await saveFunkSoulJam("song-superstition", "drums", 3);
+
+    expect(await queueOf("song-superstition", "drums")).toEqual([
+      "user-marek",
+      "user-sofia",
+      "user-tomas",
+    ]);
+    expect(sentEmails()).toEqual([]);
+  });
+
+  it("signs out everyone in a removed slot and tells them", async () => {
+    expect(
+      await saveFunkSoulJam("song-superstition", "keys", null)
+    ).toMatchObject({ ok: true });
+
+    expect(await queueOf("song-superstition", "keys")).toEqual([]);
+    expect(
+      sentEmails()
+        .map((email) => email.to)
+        .toSorted()
+    ).toEqual(["hana.s@mail.muni.cz", "lucie.p@mail.muni.cz"].toSorted());
+  });
+
+  it("signs out as many players as the editor warned about", async () => {
+    const before = await getEditableSession("funk-soul-jam");
+    if (!before) {
+      throw new Error("seed session missing");
+    }
+    const lowered = withSlot(
+      withSlot(formOf(before), "song-superstition", "drums", 1),
+      "song-superstition",
+      "keys",
+      null
+    );
+    const count = await db.$count(performerSignup);
+
+    await updateSessionAction("funk-soul-jam", lowered);
+
+    expect(count - (await db.$count(performerSignup))).toBe(
+      countSignOuts(before, lowered).players
+    );
+    expect(countSignOuts(before, lowered).players).toBeGreaterThan(0);
   });
 });

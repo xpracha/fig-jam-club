@@ -274,9 +274,14 @@ describe("getEditableSession", () => {
       id: "funk-soul-jam",
       state: "SIGNUPS_OPEN",
       startsAt: "2026-12-09T19:00",
-      instrumentIds: expect.arrayContaining(["vocals", "keys"]),
       setlist: expect.arrayContaining([
-        expect.objectContaining({ id: "song-superstition", slotCount: 5 }),
+        expect.objectContaining({
+          id: "song-superstition",
+          slots: expect.arrayContaining([
+            expect.objectContaining({ categoryId: "vocals", capacity: 1 }),
+            expect.objectContaining({ categoryId: "keys", capacity: 1 }),
+          ]),
+        }),
       ]),
     });
   });

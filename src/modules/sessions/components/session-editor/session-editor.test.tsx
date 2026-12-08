@@ -20,6 +20,7 @@ import {
   updateSessionAction,
 } from "../../actions";
 import { MOCK_AGENDA, MOCK_EDITABLE_SESSIONS } from "../../editor-mock";
+import type { SessionFormInput } from "../../schemas";
 import type { EditableSession } from "../../types";
 import { SessionEditor } from "./session-editor";
 
@@ -83,17 +84,41 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+// openAddSong — opens the Add song dialog, on the given tab
+const openAddSong = async (
+  user: ReturnType<typeof userEvent.setup>,
+  tab?: string
+) => {
+  await user.click(screen.getByRole("button", { name: "Add song" }));
+  const dialog = await screen.findByRole("dialog", { name: "Add a song" });
+  if (tab) {
+    await user.click(within(dialog).getByRole("tab", { name: tab }));
+  }
+  return dialog;
+};
+
+// closeDialog — closes the open dialog with Escape
+const closeDialog = async (user: ReturnType<typeof userEvent.setup>) => {
+  await user.keyboard("{Escape}");
+  await waitFor(() =>
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
+  );
+};
+
 const setlistTitles = () =>
-  within(screen.getByRole("list", { name: "Setlist" }))
-    .getAllByRole("listitem")
-    .map((li) => li.querySelector(".type-heading-sm")?.textContent);
+  [...screen.getByRole("list", { name: "Setlist" }).children].map(
+    (li) => li.querySelector(".type-heading-sm")?.textContent
+  );
 
 describe("SessionEditor", () => {
   it("shows the session with draft actions", () => {
     renderEditor();
 
     expect(screen.getByLabelText("Title")).toHaveValue("Funk & Soul Jam");
-    expect(screen.getByLabelText("Listener capacity")).toHaveValue(40);
+    expect(
+      screen.getByRole("spinbutton", { name: "Listener capacity" })
+    ).toHaveValue(40);
+    expect(screen.queryByText(/Room A217 holds/u)).not.toBeInTheDocument();
     expect(screen.getByText("Draft · visible to managers only")).toBeVisible();
     expect(screen.getByRole("button", { name: "Delete draft" })).toBeEnabled();
     expect(
@@ -109,43 +134,189 @@ describe("SessionEditor", () => {
     ]);
   });
 
-  it("keeps a removed instrument the session offers so it can be unticked", async () => {
-    const user = renderEditor({
-      ...DRAFT,
-      instrumentIds: ["vocals", "violin"],
-    });
+  it("gives a song added to the setlist no slots", async () => {
+    const user = renderEditor();
 
-    const violin = screen.getByRole("checkbox", { name: /Violin/u });
-    expect(violin).toBeChecked();
-    expect(screen.getByText("(removed)")).toBeVisible();
+    await openAddSong(user);
+    await user.click(
+      screen.getByRole("button", { name: "Add Le Freak by Chic" })
+    );
 
-    await user.click(violin);
-    expect(violin).not.toBeChecked();
-    // Once unticked it can't be offered again (business rule 7).
-    expect(violin).toHaveAttribute("data-disabled");
+    await closeDialog(user);
+    expect(
+      screen.queryByRole("list", { name: "Slots for Le Freak" })
+    ).not.toBeInTheDocument();
+    expect(screen.getByText("No slots yet")).toBeVisible();
   });
 
-  it("does not offer removed instruments to a session without them", () => {
-    renderEditor();
+  it("adds a slot from the dialog, offering only active instruments the song lacks", async () => {
+    const user = renderEditor();
 
+    await user.click(
+      screen.getByRole("button", { name: "Add slot to Superstition" })
+    );
+    const dialog = await screen.findByRole("dialog");
+    await user.click(
+      within(dialog).getByRole("combobox", { name: "Instrument" })
+    );
+    const optionElements = await screen.findAllByRole("option");
+    const options = optionElements.map((option) => option.textContent);
+    expect(options).toContain("Saxophone");
+    expect(options).not.toContain("Vocals");
+    expect(options).not.toContain("Violin");
+
+    await user.click(screen.getByRole("option", { name: "Saxophone" }));
+    await user.click(within(dialog).getByRole("button", { name: "Increase" }));
+    await user.click(within(dialog).getByRole("button", { name: "Add slot" }));
+    await user.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(updateSessionAction).toHaveBeenCalledWith(
+      DRAFT.id,
+      expect.objectContaining({
+        setlist: expect.arrayContaining([
+          expect.objectContaining({
+            title: "Superstition",
+            slots: expect.arrayContaining([{ categoryId: "sax", capacity: 2 }]),
+          }),
+        ]),
+      })
+    );
+  });
+
+  it("changes a slot's capacity and removes a slot", async () => {
+    const user = renderEditor();
+
+    await user.click(
+      within(
+        screen.getByRole("group", { name: "Vocals capacity in Superstition" })
+      ).getByRole("button", { name: "Increase" })
+    );
+    await user.click(
+      screen.getByRole("button", {
+        name: "Remove Drums slot from Superstition",
+      })
+    );
+    await user.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(updateSessionAction).toHaveBeenCalledWith(
+      DRAFT.id,
+      expect.objectContaining({
+        setlist: expect.arrayContaining([
+          expect.objectContaining({
+            title: "Superstition",
+            slots: [
+              { categoryId: "vocals", capacity: 2 },
+              { categoryId: "guitar", capacity: 1 },
+              { categoryId: "bass", capacity: 1 },
+              { categoryId: "keys", capacity: 1 },
+            ],
+          }),
+        ]),
+      })
+    );
+  });
+
+  it("keeps a removed instrument's slot, which can be removed but not added again", async () => {
+    const user = renderEditor({
+      ...DRAFT,
+      setlist: [
+        {
+          id: "song-superstition",
+          title: "Superstition",
+          artist: "Stevie Wonder",
+          slots: [
+            { categoryId: "vocals", capacity: 1 },
+            { categoryId: "violin", capacity: 1 },
+          ],
+        },
+      ],
+    });
+
+    expect(screen.getByText("(removed)")).toBeVisible();
+    await user.click(
+      screen.getByRole("button", {
+        name: "Remove Violin slot from Superstition",
+      })
+    );
+    await user.click(
+      screen.getByRole("button", { name: "Add slot to Superstition" })
+    );
+
+    const dialog = await screen.findByRole("dialog");
+    await user.click(
+      within(dialog).getByRole("combobox", { name: "Instrument" })
+    );
+    const options = await screen.findAllByRole("option");
+    expect(options.map((option) => option.textContent)).not.toContain("Violin");
+  });
+
+  it("adds slots to all songs, keeping the slots a song already has", async () => {
+    const user = renderEditor();
+
+    await user.click(
+      screen.getByRole("button", { name: "Add slots to all songs" })
+    );
+    const dialog = await screen.findByRole("dialog");
     expect(
-      screen.queryByRole("checkbox", { name: /Violin/u })
+      within(dialog).queryByRole("checkbox", { name: "Violin" })
     ).not.toBeInTheDocument();
+    await user.click(within(dialog).getByRole("checkbox", { name: "Keys" }));
+    await user.click(
+      within(
+        within(dialog).getByRole("group", { name: "Keys capacity" })
+      ).getByRole("button", { name: "Increase" })
+    );
+    await user.click(
+      within(dialog).getByRole("checkbox", { name: "Saxophone" })
+    );
+    await user.click(
+      within(dialog).getByRole("button", { name: "Add to all songs" })
+    );
+    await user.click(screen.getByRole("button", { name: "Save" }));
+
+    const values = vi.mocked(updateSessionAction).mock.lastCall?.[1] as
+      | SessionFormInput
+      | undefined;
+    const slotsOf = (title: string) =>
+      values?.setlist.find((item) => item.title === title)?.slots;
+    expect(slotsOf("Superstition")).toEqual([
+      { categoryId: "vocals", capacity: 1 },
+      { categoryId: "guitar", capacity: 1 },
+      { categoryId: "bass", capacity: 1 },
+      { categoryId: "drums", capacity: 1 },
+      { categoryId: "keys", capacity: 1 },
+      { categoryId: "sax", capacity: 1 },
+    ]);
+    expect(slotsOf("Ain't No Sunshine")).toEqual([
+      { categoryId: "vocals", capacity: 1 },
+      { categoryId: "guitar", capacity: 1 },
+      { categoryId: "bass", capacity: 1 },
+      { categoryId: "keys", capacity: 2 },
+      { categoryId: "sax", capacity: 1 },
+    ]);
   });
 
   it("adds, reorders and removes setlist songs", async () => {
     const user = renderEditor();
 
+    const dialog = await openAddSong(user);
     // Superstition is already on the setlist, Le Freak is not.
     expect(
-      screen.queryByRole("button", {
+      within(dialog).queryByRole("button", {
         name: "Add Superstition by Stevie Wonder",
       })
     ).not.toBeInTheDocument();
     await user.click(
-      screen.getByRole("button", { name: "Add Le Freak by Chic" })
+      within(dialog).getByRole("button", { name: "Add Le Freak by Chic" })
     );
-    expect(setlistTitles()).toHaveLength(4);
+    // The dialog stays open for the next song; the added one is marked.
+    expect(within(dialog).getAllByText("Added")).toHaveLength(4);
+    await user.click(
+      within(dialog).getByRole("button", { name: "Add Kiss by Prince" })
+    );
+    await closeDialog(user);
+    expect(setlistTitles()).toHaveLength(5);
+    await user.click(screen.getByRole("button", { name: "Remove Kiss" }));
     expect(setlistTitles().at(-1)).toBe("Le Freak");
 
     await user.click(screen.getByRole("button", { name: "Move Le Freak up" }));
@@ -167,7 +338,7 @@ describe("SessionEditor", () => {
   it("adds a song found on Deezer and one entered manually", async () => {
     const user = renderEditor();
 
-    await user.click(screen.getByRole("tab", { name: "Search Deezer" }));
+    await openAddSong(user, "Search Deezer");
     await user.type(
       screen.getByRole("searchbox", { name: "Search Deezer" }),
       "get lucky"
@@ -183,6 +354,7 @@ describe("SessionEditor", () => {
     await user.type(screen.getByLabelText("Song title"), "Our Own Jam");
     await user.type(screen.getByLabelText("Artist"), "FI-g House Band");
     await user.click(screen.getByRole("button", { name: "Add to setlist" }));
+    await closeDialog(user);
 
     expect(setlistTitles().slice(-2)).toEqual(["Get Lucky", "Our Own Jam"]);
   });
@@ -190,7 +362,7 @@ describe("SessionEditor", () => {
   it("does not add a setlist song again from Deezer", async () => {
     const user = renderEditor();
 
-    await user.click(screen.getByRole("tab", { name: "Search Deezer" }));
+    await openAddSong(user, "Search Deezer");
     await user.type(
       screen.getByRole("searchbox", { name: "Search Deezer" }),
       "superstition"
@@ -214,7 +386,7 @@ describe("SessionEditor", () => {
     const add = () =>
       user.click(screen.getByRole("button", { name: "Add to setlist" }));
 
-    await user.click(screen.getByRole("tab", { name: "Add manually" }));
+    await openAddSong(user, "Add manually");
     await user.type(screen.getByLabelText("Song title"), "Our Own Jam");
     await user.type(screen.getByLabelText("Artist"), "FI-g House Band");
     await user.click(
@@ -225,7 +397,8 @@ describe("SessionEditor", () => {
     await add();
 
     expect(screen.getByText("Enter a full link, e.g. https://…")).toBeVisible();
-    expect(setlistTitles()).not.toContain("Our Own Jam");
+    // Not added: the form keeps what was typed.
+    expect(screen.getByLabelText("Song title")).toHaveValue("Our Own Jam");
 
     await user.clear(screen.getByLabelText("Link (optional)"));
     await user.type(
@@ -233,6 +406,7 @@ describe("SessionEditor", () => {
       "https://example.com/jam"
     );
     await add();
+    await closeDialog(user);
 
     const setlist = screen.getByRole("list", { name: "Setlist" });
     const row = within(setlist).getByText("Our Own Jam").closest("li");
@@ -242,7 +416,7 @@ describe("SessionEditor", () => {
   it("brings the genre of a Deezer track to the setlist", async () => {
     const user = renderEditor();
 
-    await user.click(screen.getByRole("tab", { name: "Search Deezer" }));
+    await openAddSong(user, "Search Deezer");
     await user.type(
       screen.getByRole("searchbox", { name: "Search Deezer" }),
       "lovely day"
@@ -252,10 +426,142 @@ describe("SessionEditor", () => {
         name: "Add Lovely Day by Bill Withers",
       })
     );
+    await closeDialog(user);
 
     const setlist = screen.getByRole("list", { name: "Setlist" });
     const row = within(setlist).getByText("Lovely Day").closest("li");
     expect(row).toHaveTextContent("Bill Withers · Soul");
+  });
+
+  it("pages the song agenda, 10 songs a page", async () => {
+    const agenda = Array.from({ length: 12 }, (_, i) => ({
+      id: `song-${i + 1}`,
+      title: `Song ${i + 1}`,
+      artist: "Band",
+      votes: 20 - i,
+    }));
+    const user = userEvent.setup();
+    render(
+      <SessionEditor
+        session={{ ...DRAFT, setlist: [] }}
+        instruments={INSTRUMENTS}
+        agenda={agenda}
+      />,
+      { wrapper: createQueryWrapper() }
+    );
+
+    const dialog = await openAddSong(user);
+    expect(within(dialog).getByText("Song 10")).toBeVisible();
+    expect(within(dialog).queryByText("Song 11")).not.toBeInTheDocument();
+
+    await user.click(within(dialog).getByRole("button", { name: "Page 2" }));
+    expect(within(dialog).getByText("Song 11")).toBeVisible();
+    expect(within(dialog).queryByText("Song 1")).not.toBeInTheDocument();
+  });
+
+  it("edits a song's key and tempo", async () => {
+    const user = renderEditor();
+
+    await user.click(screen.getByRole("button", { name: "Edit Superstition" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByLabelText("Key")).toHaveValue("C#m");
+    await user.clear(within(dialog).getByLabelText("Key"));
+    await user.type(within(dialog).getByLabelText("Key"), "Ebm");
+    await user.clear(within(dialog).getByLabelText("Tempo (BPM)"));
+    await user.type(within(dialog).getByLabelText("Tempo (BPM)"), "fast");
+    await user.click(within(dialog).getByRole("button", { name: "Apply" }));
+    expect(within(dialog).getByText("Enter a whole number")).toBeVisible();
+
+    await user.clear(within(dialog).getByLabelText("Tempo (BPM)"));
+    await user.type(within(dialog).getByLabelText("Tempo (BPM)"), "104");
+    await user.click(within(dialog).getByRole("button", { name: "Apply" }));
+
+    const row = within(screen.getByRole("list", { name: "Setlist" }))
+      .getByText("Superstition")
+      .closest("li");
+    expect(row).toHaveTextContent("Key Ebm · 104 BPM");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    expect(updateSessionAction).toHaveBeenCalledWith(
+      DRAFT.id,
+      expect.objectContaining({
+        setlist: expect.arrayContaining([
+          expect.objectContaining({
+            title: "Superstition",
+            songKey: "Ebm",
+            bpm: 104,
+          }),
+        ]),
+      })
+    );
+  });
+
+  it("sets the listener capacity on the Listeners card", async () => {
+    const user = renderEditor();
+    const listeners = screen.getByRole("group", { name: "Listener capacity" });
+
+    await user.click(
+      within(listeners).getByRole("button", { name: "Increase" })
+    );
+    await user.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(updateSessionAction).toHaveBeenCalledWith(
+      DRAFT.id,
+      expect.objectContaining({ listenerCapacity: 41 })
+    );
+  });
+
+  it("shows who attends and who waits on a published session", () => {
+    renderEditor(PUBLISHED);
+
+    const card = screen
+      .getByRole("heading", { name: "Listeners" })
+      .closest("[data-slot=card]");
+    expect(card).toHaveTextContent("40 attending · 3 on the waitlist");
+  });
+
+  it("asks before a save that signs people out, listing who", async () => {
+    const user = renderEditor(PUBLISHED);
+
+    await user.click(screen.getByRole("button", { name: "Remove Wonderwall" }));
+    const listeners = screen.getByRole("group", { name: "Listener capacity" });
+    await user.click(
+      within(listeners).getByRole("button", { name: "Decrease" })
+    );
+    await user.click(screen.getByRole("button", { name: "Save" }));
+
+    const dialog = await screen.findByRole("alertdialog");
+    expect(dialog).toHaveTextContent("2 players and 1 listener");
+    expect(updateSessionAction).not.toHaveBeenCalled();
+
+    await user.click(
+      within(dialog).getByRole("button", { name: "Save and sign out" })
+    );
+    await waitFor(() => expect(updateSessionAction).toHaveBeenCalled());
+  });
+
+  it("does not save when the sign-out is not confirmed", async () => {
+    const user = renderEditor(PUBLISHED);
+
+    await user.click(screen.getByRole("button", { name: "Remove Wonderwall" }));
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    const dialog = await screen.findByRole("alertdialog");
+    await user.click(
+      within(dialog).getByRole("button", { name: "Keep editing" })
+    );
+
+    expect(updateSessionAction).not.toHaveBeenCalled();
+  });
+
+  it("saves at once when nobody is signed out", async () => {
+    const user = renderEditor(PUBLISHED);
+
+    await user.click(
+      screen.getByRole("button", { name: "Remove Common People" })
+    );
+    await user.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    expect(updateSessionAction).toHaveBeenCalled();
   });
 
   it("does not publish an invalid session", async () => {

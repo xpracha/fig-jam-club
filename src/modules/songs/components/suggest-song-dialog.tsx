@@ -6,14 +6,6 @@ import { useState, useTransition } from "react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 import { suggestSongAction } from "../actions";
 import { catalogProvider } from "../catalog/provider";
@@ -22,6 +14,7 @@ import type { SuggestSongInput } from "../schemas";
 import type { SongState } from "../types";
 import { CatalogSearch, ManualSongForm } from "./song-picker";
 import type { TrackNote } from "./song-picker";
+import { SongPickerDialog } from "./song-picker-dialog";
 
 interface SuggestSongDialogProps {
   /**
@@ -84,29 +77,28 @@ export const SuggestSongDialog = ({
   };
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger
-        render={<Button variant="cta" className="self-start sm:self-auto" />}
-      >
-        <PlusIcon aria-hidden />
-        Suggest a song
-      </DialogTrigger>
-      <DialogContent>
-        <DialogTitle>Suggest a song</DialogTitle>
-        <DialogDescription>
+    <SongPickerDialog
+      open={open}
+      onOpenChange={setOpen}
+      trigger={<Button variant="cta" className="self-start sm:self-auto" />}
+      triggerContent={
+        <>
+          <PlusIcon aria-hidden />
+          Suggest a song
+        </>
+      }
+      title="Suggest a song"
+      description={
+        <>
           Find it on {catalogProvider.name}, or add it by hand when it isn’t
           there. Your suggestion starts with your upvote.
-        </DialogDescription>
-
-        <Tabs defaultValue="catalog">
-          <TabsList>
-            <TabsTrigger value="catalog">
-              Search {catalogProvider.name}
-            </TabsTrigger>
-            <TabsTrigger value="manual">Add manually</TabsTrigger>
-          </TabsList>
-
-          <TabsContent value="catalog">
+        </>
+      }
+      tabs={[
+        {
+          value: "catalog",
+          label: `Search ${catalogProvider.name}`,
+          content: (
             <CatalogSearch
               isPicked={(track) => inAgenda(track.externalId)}
               noteFor={(track) => noteFor(track.externalId)}
@@ -126,9 +118,12 @@ export const SuggestSongDialog = ({
               }
               disabled={isPending}
             />
-          </TabsContent>
-
-          <TabsContent value="manual">
+          ),
+        },
+        {
+          value: "manual",
+          label: "Add manually",
+          content: (
             <ManualSongForm
               withDetails
               genres={genres}
@@ -137,9 +132,9 @@ export const SuggestSongDialog = ({
                 suggest({ source: "manual", ...values }, values.title)
               }
             />
-          </TabsContent>
-        </Tabs>
-      </DialogContent>
-    </Dialog>
+          ),
+        },
+      ]}
+    />
   );
 };

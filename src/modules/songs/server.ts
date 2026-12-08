@@ -51,7 +51,7 @@ const songOnSetlistIds = db
 // getAgendaData — every suggestion with its song, author and voters, every
 // song on a setlist that isn't cancelled, and those setlists' sessions: three
 // queries, not one per song. Songs kept only as the club's copy are left out.
-// The club's catalogue is small, so the agenda logic in lib/agenda.ts runs on
+// The club's song list is small, so the agenda logic in lib/agenda.ts runs on
 // it in memory.
 const getAgendaData = async (): Promise<AgendaData> => {
   const [suggestions, songs, setlistSongs] = await Promise.all([
@@ -230,9 +230,9 @@ export const removeSuggestion = async (songId: string): Promise<void> => {
   await db.delete(songSuggestion).where(eq(songSuggestion.songId, songId));
 };
 
-// getCatalogueTrackStates — where the agenda has each music catalog track,
+// getAgendaTrackStates — where the agenda has each music catalog track,
 // by its id there, for the "Suggest a song" search (SONG-3)
-export const getCatalogueTrackStates = async (
+export const getAgendaTrackStates = async (
   now: Date
 ): Promise<Record<string, SongState>> => {
   const songs = await listAgendaSongs(now);
@@ -245,7 +245,7 @@ export const getCatalogueTrackStates = async (
   );
 };
 
-// getSongGenres — every genre in the catalogue, for picking one (SONG-2, JAM-2)
+// getSongGenres — every genre of the club's songs, for picking one (SONG-2, JAM-2)
 export const getSongGenres = async (): Promise<string[]> => {
   const rows = await db.selectDistinct({ genre: song.genre }).from(song);
   // Sorted here rather than in SQL: localeCompare orders accented letters properly.

@@ -1,0 +1,134 @@
+"use client";
+
+import { ListPlus } from "lucide-react";
+import { useState } from "react";
+
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import { NumberStepper } from "@/components/ui/number-stepper";
+
+import { SLOT_CAPACITY_MAX } from "../../schemas";
+import type { SetlistSlotInput } from "../../schemas";
+import type { InstrumentCategory } from "../../types";
+
+interface AddSlotsToAllDialogProps {
+  /** Active club instruments. */
+  instruments: InstrumentCategory[];
+  onAdd: (slots: SetlistSlotInput[]) => void;
+  disabled?: boolean;
+}
+
+// AddSlotsToAllDialog — "Add slots to all songs" quick action (JAM-10)
+export const AddSlotsToAllDialog = ({
+  instruments,
+  onAdd,
+  disabled = false,
+}: AddSlotsToAllDialogProps) => {
+  const [open, setOpen] = useState(false);
+  const [picked, setPicked] = useState<Map<string, number>>(new Map());
+
+  const changeOpen = (next: boolean) => {
+    if (next) {
+      setPicked(new Map());
+    }
+    setOpen(next);
+  };
+
+  const toggle = (categoryId: string, checked: boolean) =>
+    setPicked((current) => {
+      const next = new Map(current);
+      if (checked) {
+        next.set(categoryId, current.get(categoryId) ?? 1);
+      } else {
+        next.delete(categoryId);
+      }
+      return next;
+    });
+
+  const resize = (categoryId: string, capacity: number) =>
+    setPicked((current) => new Map(current).set(categoryId, capacity));
+
+  const add = () => {
+    onAdd(
+      instruments
+        .filter((i) => picked.has(i.id))
+        .map((i) => ({ categoryId: i.id, capacity: picked.get(i.id) ?? 1 }))
+    );
+    setOpen(false);
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={changeOpen}>
+      <DialogTrigger
+        render={
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={disabled}
+          />
+        }
+      >
+        <ListPlus aria-hidden />
+        Add slots to all songs
+      </DialogTrigger>
+      <DialogContent>
+        <DialogTitle>Add slots to all songs</DialogTitle>
+        <DialogDescription>
+          Tick the instruments and set how many people can play each. A song
+          that already has a slot for an instrument keeps it as it is.
+        </DialogDescription>
+        <ul
+          aria-label="Instruments"
+          className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2"
+        >
+          {instruments.map((instrument) => {
+            const capacity = picked.get(instrument.id);
+            return (
+              <li
+                key={instrument.id}
+                className="col-span-2 grid min-h-8 grid-cols-subgrid items-center"
+              >
+                <label className="flex min-w-0 items-center gap-2 text-sm font-semibold">
+                  <Checkbox
+                    checked={capacity !== undefined}
+                    onCheckedChange={(checked) =>
+                      toggle(instrument.id, checked)
+                    }
+                  />
+                  <span className="truncate">{instrument.name}</span>
+                </label>
+                {capacity === undefined ? (
+                  <span />
+                ) : (
+                  <NumberStepper
+                    label={`${instrument.name} capacity`}
+                    defaultValue={capacity}
+                    min={1}
+                    max={SLOT_CAPACITY_MAX}
+                    onValueChange={(next) => resize(instrument.id, next)}
+                  />
+                )}
+              </li>
+            );
+          })}
+        </ul>
+        <div className="flex justify-end gap-2">
+          <Button type="button" variant="ghost" onClick={() => setOpen(false)}>
+            Cancel
+          </Button>
+          <Button type="button" disabled={picked.size === 0} onClick={add}>
+            Add to all songs
+          </Button>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+};

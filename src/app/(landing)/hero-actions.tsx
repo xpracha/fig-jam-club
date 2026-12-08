@@ -42,7 +42,7 @@ export const CalendarLink = async () =>
   (await getAccess()) === "approved" ? (
     <Link
       href="/sessions"
-      className="font-heading rounded-control focus-ring text-sm font-bold hover:underline"
+      className="font-heading rounded-control focus-ring inline-flex min-h-11 items-center text-sm font-bold hover:underline"
     >
       Open calendar →
     </Link>

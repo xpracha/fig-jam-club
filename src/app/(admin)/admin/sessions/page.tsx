@@ -2,9 +2,11 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
+import { TableSkeleton } from "@/components/data-table/table-states";
+import { PageContainer } from "@/components/page-container";
 import { ButtonLink } from "@/components/ui/button-link";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ManagedSessionsFilterForm } from "@/modules/sessions/components/manage/managed-sessions-filters";
+import { ManagedSessionsFilterBar } from "@/modules/sessions/components/manage/managed-sessions-filters";
 import { ManagedSessionsTable } from "@/modules/sessions/components/manage/managed-sessions-table";
 import { NEW_SESSION_HREF } from "@/modules/sessions/routes";
 import { parseManagedSessionsFilters } from "@/modules/sessions/schemas";
@@ -43,7 +45,7 @@ const AdminSessionsContent = async ({
           New session
         </ButtonLink>
       </div>
-      <ManagedSessionsFilterForm filters={filters} />
+      <ManagedSessionsFilterBar />
       <ManagedSessionsTable
         result={result}
         filters={filters}
@@ -56,18 +58,20 @@ const AdminSessionsContent = async ({
 // Where admins manage every jam session (#55, JAM-11).
 export default function AdminSessionsPage(props: AdminSessionsPageProps) {
   return (
-    <main className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-10 sm:px-6">
+    <PageContainer>
       <Suspense
         fallback={
           <>
             <Skeleton className="h-10 w-48" />
             <Skeleton className="h-9 w-full" />
-            <Skeleton className="h-96 w-full" />
+            <TableSkeleton
+              columns={["Title", "Date", "Status", "Slots", "Listeners", ""]}
+            />
           </>
         }
       >
         <AdminSessionsContent {...props} />
       </Suspense>
-    </main>
+    </PageContainer>
   );
 }

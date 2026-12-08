@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 
+import { PageContainer } from "@/components/page-container";
 import { ButtonLink } from "@/components/ui/button-link";
 import { Skeleton } from "@/components/ui/skeleton";
 import { MySessionCard } from "@/modules/sessions/components/manage/my-session-card";
@@ -66,7 +67,7 @@ const MySessionsContent = async () => {
 // Managers' and admins' counterpart of My jams: the sessions they run.
 export default function MySessionsPage() {
   return (
-    <main className="mx-auto flex w-full max-w-4xl flex-col gap-6 px-4 py-10 sm:px-6">
+    <PageContainer width="narrow">
       <Suspense
         fallback={
           <>
@@ -78,6 +79,6 @@ export default function MySessionsPage() {
       >
         <MySessionsContent />
       </Suspense>
-    </main>
+    </PageContainer>
   );
 }

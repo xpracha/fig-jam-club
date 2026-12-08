@@ -1,3 +1,4 @@
+import { TableEmpty } from "@/components/data-table/table-states";
 import {
   Table,
   TableBody,
@@ -32,6 +33,9 @@ export const PendingUsersTable = ({
       </TableRow>
     </TableHeader>
     <TableBody>
+      {users.length === 0 ? (
+        <TableEmpty colSpan={4}>No one is waiting for approval.</TableEmpty>
+      ) : null}
       {users.map((user) => (
         <TableRow key={user.id}>
           <TableHead scope="row">{formatFullName(user)}</TableHead>
