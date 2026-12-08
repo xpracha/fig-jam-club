@@ -4,17 +4,22 @@
 // validate the input and check the session before doing anything.
 
 import { revalidatePath } from "next/cache";
+import { headers } from "next/headers";
 
 import type { ActionResult } from "@/lib/action-result";
 import { listCategories } from "@/modules/instruments/server";
+import { auth } from "@/server/auth";
 
 import { canManageUsers } from "./permissions";
 import {
+  deleteUserSchema,
   reviewUserSchema,
   setUserRoleSchema,
   updateProfileSchema,
 } from "./schemas";
 import {
+  countAdmins,
+  deleteUser,
   getCurrentUser,
   getSignedInUser,
   getUserProfile,
@@ -110,5 +115,62 @@ export const setUserRoleAction = async (
 
   await setUserRole(parsed.data);
   revalidatePath("/admin/users");
+  return { ok: true };
+};
+
+// Deleting changes who plays and who listens in every session they joined.
+const revalidateAfterDelete = () => revalidatePath("/", "layout");
+
+/** Deletes the signed-in user's own account and logs them out (AUTH-5). */
+export const deleteOwnAccountAction = async (): Promise<ActionResult> => {
+  // A pending account may delete itself too.
+  const user = await getSignedInUser();
+  if (!user) {
+    return { ok: false, error: "Unauthorized" };
+  }
+  // Keeps at least one admin, as the user list does (ADM-2).
+  if (
+    user.status === "APPROVED" &&
+    user.role === "admin" &&
+    (await countAdmins()) <= 1
+  ) {
+    return {
+      ok: false,
+      error: "You're the only admin. Make someone else an admin first.",
+    };
+  }
+
+  await deleteUser(user.id);
+  // The cascade removed the auth session; this clears the cookie.
+  await auth.api.signOut({ headers: await headers() });
+  revalidateAfterDelete();
+  return { ok: true };
+};
+
+/** Deletes another user's account, for admins only (ADM-2). */
+export const deleteUserAction = async (
+  input: unknown
+): Promise<ActionResult> => {
+  const parsed = deleteUserSchema.safeParse(input);
+  if (!parsed.success) {
+    return { ok: false, error: "Invalid input" };
+  }
+  const user = await getCurrentUser();
+  if (!(user && canManageUsers(user.role))) {
+    return { ok: false, error: "Unauthorized" };
+  }
+  // Their own account goes through the profile, so an admin always remains.
+  if (parsed.data.userId === user.id) {
+    return {
+      ok: false,
+      error: "Delete your own account from your profile",
+    };
+  }
+  if (!(await getUserProfile(parsed.data.userId))) {
+    return { ok: false, error: "User not found" };
+  }
+
+  await deleteUser(parsed.data.userId);
+  revalidateAfterDelete();
   return { ok: true };
 };

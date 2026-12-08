@@ -39,19 +39,9 @@ const EditSessionContent = async ({ params }: EditSessionPageProps) => {
     notFound();
   }
 
-  // Not stored until #92: a session without slots yet offers every active
-  // instrument, as a new one does (JAM-3).
-  const offered =
-    session.instrumentIds.length > 0
-      ? session
-      : {
-          ...session,
-          instrumentIds: instruments.filter((i) => i.active).map((i) => i.id),
-        };
-
   return (
     <SessionEditor
-      session={offered}
+      session={session}
       instruments={instruments}
       agenda={agenda}
       genres={genres}

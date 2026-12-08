@@ -18,10 +18,13 @@ import { resetTestDb } from "@/server/db/test-db";
 
 import {
   addCategoryAction,
+  addClubInstrumentAction,
+  removeClubInstrumentAction,
   renameCategoryAction,
   setCategoryActiveAction,
+  setClubInstrumentQuantityAction,
 } from "./actions";
-import { listCategories } from "./server";
+import { listCategories, listClubInstruments } from "./server";
 
 vi.mock("server-only", () => ({}));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
@@ -167,5 +170,139 @@ describe("setCategoryActiveAction", () => {
     expect(bass?.active).toBe(true);
     const players = await countPlayersByCategory();
     expect(players.has("bass")).toBe(false);
+  });
+});
+
+const inventoryItem = async (categoryId: string) => {
+  const items = await listClubInstruments();
+  return items.find((item) => item.categoryId === categoryId);
+};
+
+describe("addClubInstrumentAction", () => {
+  it("adds a category to the inventory with a quantity", async () => {
+    expect(
+      await addClubInstrumentAction({ categoryId: "sax", quantity: 2 })
+    ).toEqual({ ok: true });
+    await expect(inventoryItem("sax")).resolves.toMatchObject({
+      name: "Saxophone",
+      quantity: 2,
+    });
+  });
+
+  it("takes each category at most once", async () => {
+    expect(
+      await addClubInstrumentAction({ categoryId: "guitar", quantity: 1 })
+    ).toEqual({
+      ok: false,
+      error: "This instrument is already in the inventory",
+      fieldErrors: {
+        categoryId: "This instrument is already in the inventory",
+      },
+    });
+    await expect(inventoryItem("guitar")).resolves.toMatchObject({
+      quantity: 2,
+    });
+  });
+
+  it.each([0, -1, 1.5])("refuses a quantity of %d", async (quantity) => {
+    await expect(
+      addClubInstrumentAction({ categoryId: "sax", quantity })
+    ).resolves.toMatchObject({
+      ok: false,
+      fieldErrors: { quantity: expect.any(String) },
+    });
+    expect(await inventoryItem("sax")).toBeUndefined();
+  });
+
+  it("only takes active categories", async () => {
+    await setCategoryActiveAction({ id: "sax", active: false });
+    await expect(
+      addClubInstrumentAction({ categoryId: "sax", quantity: 1 })
+    ).resolves.toMatchObject({
+      ok: false,
+      fieldErrors: { categoryId: "Pick an instrument from the list" },
+    });
+    await expect(
+      addClubInstrumentAction({ categoryId: "theremin", quantity: 1 })
+    ).resolves.toMatchObject({ ok: false });
+  });
+
+  it("is admin-only", async () => {
+    loggedInAs(MANAGER);
+    expect(
+      await addClubInstrumentAction({ categoryId: "sax", quantity: 1 })
+    ).toEqual({ ok: false, error: "Unauthorized" });
+    expect(await inventoryItem("sax")).toBeUndefined();
+  });
+});
+
+describe("setClubInstrumentQuantityAction", () => {
+  it("changes the quantity", async () => {
+    const guitar = await inventoryItem("guitar");
+    expect(
+      await setClubInstrumentQuantityAction({ id: guitar?.id, quantity: 5 })
+    ).toEqual({ ok: true });
+    await expect(inventoryItem("guitar")).resolves.toMatchObject({
+      quantity: 5,
+    });
+  });
+
+  it("refuses a quantity below 1", async () => {
+    const guitar = await inventoryItem("guitar");
+    await expect(
+      setClubInstrumentQuantityAction({ id: guitar?.id, quantity: 0 })
+    ).resolves.toMatchObject({
+      ok: false,
+      fieldErrors: { quantity: expect.any(String) },
+    });
+    await expect(inventoryItem("guitar")).resolves.toMatchObject({
+      quantity: 2,
+    });
+  });
+
+  it("is admin-only", async () => {
+    loggedInAs(MANAGER);
+    const guitar = await inventoryItem("guitar");
+    expect(
+      await setClubInstrumentQuantityAction({ id: guitar?.id, quantity: 5 })
+    ).toEqual({ ok: false, error: "Unauthorized" });
+  });
+});
+
+describe("removeClubInstrumentAction", () => {
+  it("removes only the inventory row: profiles and slots keep the category", async () => {
+    const [categoriesBefore, playersBefore] = await Promise.all([
+      listCategories(),
+      countPlayersByCategory(),
+    ]);
+    const bass = await inventoryItem("bass");
+
+    expect(await removeClubInstrumentAction({ id: bass?.id })).toEqual({
+      ok: true,
+    });
+
+    expect(await inventoryItem("bass")).toBeUndefined();
+    expect(await listCategories()).toEqual(categoriesBefore);
+    expect(await countPlayersByCategory()).toEqual(playersBefore);
+    await expect(getUserProfile(SEED_VIEWER_ID)).resolves.toMatchObject({
+      instrumentIds: expect.arrayContaining(["bass"]),
+    });
+  });
+
+  it("is admin-only", async () => {
+    loggedInAs(undefined);
+    const bass = await inventoryItem("bass");
+    expect(await removeClubInstrumentAction({ id: bass?.id })).toEqual({
+      ok: false,
+      error: "Unauthorized",
+    });
+    expect(await inventoryItem("bass")).toBeDefined();
+  });
+
+  it("refuses an unknown item", async () => {
+    expect(await removeClubInstrumentAction({ id: "nothing" })).toEqual({
+      ok: false,
+      error: "This instrument is not in the inventory",
+    });
   });
 });

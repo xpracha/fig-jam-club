@@ -55,11 +55,17 @@ export interface AgendaSong extends Song {
   votes: number;
 }
 
+/** One instrument slot of a song on the setlist being edited. */
+export interface SetlistEntrySlot {
+  categoryId: string;
+  capacity: number;
+}
+
 /** One song on the setlist being edited. */
 export interface SetlistEntry extends Song {
   songKey?: string;
   bpm?: number;
-  slotCount: number;
+  slots: SetlistEntrySlot[];
 }
 
 /** Everything the session editor loads. */
@@ -74,7 +80,6 @@ export interface EditableSession {
   startsAt: string;
   venue: string;
   listenerCapacity: number;
-  instrumentIds: string[];
   setlist: SetlistEntry[];
 }
 

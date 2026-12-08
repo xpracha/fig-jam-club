@@ -20,6 +20,7 @@ import {
   updateSessionAction,
 } from "../../actions";
 import { MOCK_AGENDA, MOCK_EDITABLE_SESSIONS } from "../../editor-mock";
+import type { SessionFormInput } from "../../schemas";
 import type { EditableSession } from "../../types";
 import { SessionEditor } from "./session-editor";
 
@@ -84,9 +85,9 @@ afterEach(() => {
 });
 
 const setlistTitles = () =>
-  within(screen.getByRole("list", { name: "Setlist" }))
-    .getAllByRole("listitem")
-    .map((li) => li.querySelector(".type-heading-sm")?.textContent);
+  [...screen.getByRole("list", { name: "Setlist" }).children].map(
+    (li) => li.querySelector(".type-heading-sm")?.textContent
+  );
 
 describe("SessionEditor", () => {
   it("shows the session with draft actions", () => {
@@ -109,28 +110,164 @@ describe("SessionEditor", () => {
     ]);
   });
 
-  it("keeps a removed instrument the session offers so it can be unticked", async () => {
-    const user = renderEditor({
-      ...DRAFT,
-      instrumentIds: ["vocals", "violin"],
-    });
+  it("gives a song added to the setlist no slots", async () => {
+    const user = renderEditor();
 
-    const violin = screen.getByRole("checkbox", { name: /Violin/u });
-    expect(violin).toBeChecked();
-    expect(screen.getByText("(removed)")).toBeVisible();
-
-    await user.click(violin);
-    expect(violin).not.toBeChecked();
-    // Once unticked it can't be offered again (business rule 7).
-    expect(violin).toHaveAttribute("data-disabled");
-  });
-
-  it("does not offer removed instruments to a session without them", () => {
-    renderEditor();
+    await user.click(
+      screen.getByRole("button", { name: "Add Le Freak by Chic" })
+    );
 
     expect(
-      screen.queryByRole("checkbox", { name: /Violin/u })
+      screen.queryByRole("list", { name: "Slots for Le Freak" })
     ).not.toBeInTheDocument();
+    expect(screen.getByText("No slots yet")).toBeVisible();
+  });
+
+  it("adds a slot from the dialog, offering only active instruments the song lacks", async () => {
+    const user = renderEditor();
+
+    await user.click(
+      screen.getByRole("button", { name: "Add slot to Superstition" })
+    );
+    const dialog = await screen.findByRole("dialog");
+    await user.click(
+      within(dialog).getByRole("combobox", { name: "Instrument" })
+    );
+    const optionElements = await screen.findAllByRole("option");
+    const options = optionElements.map((option) => option.textContent);
+    expect(options).toContain("Saxophone");
+    expect(options).not.toContain("Vocals");
+    expect(options).not.toContain("Violin");
+
+    await user.click(screen.getByRole("option", { name: "Saxophone" }));
+    await user.click(within(dialog).getByRole("button", { name: "Increase" }));
+    await user.click(within(dialog).getByRole("button", { name: "Add slot" }));
+    await user.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(updateSessionAction).toHaveBeenCalledWith(
+      DRAFT.id,
+      expect.objectContaining({
+        setlist: expect.arrayContaining([
+          expect.objectContaining({
+            title: "Superstition",
+            slots: expect.arrayContaining([{ categoryId: "sax", capacity: 2 }]),
+          }),
+        ]),
+      })
+    );
+  });
+
+  it("changes a slot's capacity and removes a slot", async () => {
+    const user = renderEditor();
+
+    await user.click(
+      within(
+        screen.getByRole("group", { name: "Vocals capacity in Superstition" })
+      ).getByRole("button", { name: "Increase" })
+    );
+    await user.click(
+      screen.getByRole("button", {
+        name: "Remove Drums slot from Superstition",
+      })
+    );
+    await user.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(updateSessionAction).toHaveBeenCalledWith(
+      DRAFT.id,
+      expect.objectContaining({
+        setlist: expect.arrayContaining([
+          expect.objectContaining({
+            title: "Superstition",
+            slots: [
+              { categoryId: "vocals", capacity: 2 },
+              { categoryId: "guitar", capacity: 1 },
+              { categoryId: "bass", capacity: 1 },
+              { categoryId: "keys", capacity: 1 },
+            ],
+          }),
+        ]),
+      })
+    );
+  });
+
+  it("keeps a removed instrument's slot, which can be removed but not added again", async () => {
+    const user = renderEditor({
+      ...DRAFT,
+      setlist: [
+        {
+          id: "song-superstition",
+          title: "Superstition",
+          artist: "Stevie Wonder",
+          slots: [
+            { categoryId: "vocals", capacity: 1 },
+            { categoryId: "violin", capacity: 1 },
+          ],
+        },
+      ],
+    });
+
+    expect(screen.getByText("(removed)")).toBeVisible();
+    await user.click(
+      screen.getByRole("button", {
+        name: "Remove Violin slot from Superstition",
+      })
+    );
+    await user.click(
+      screen.getByRole("button", { name: "Add slot to Superstition" })
+    );
+
+    const dialog = await screen.findByRole("dialog");
+    await user.click(
+      within(dialog).getByRole("combobox", { name: "Instrument" })
+    );
+    const options = await screen.findAllByRole("option");
+    expect(options.map((option) => option.textContent)).not.toContain("Violin");
+  });
+
+  it("adds slots to all songs, keeping the slots a song already has", async () => {
+    const user = renderEditor();
+
+    await user.click(
+      screen.getByRole("button", { name: "Add slots to all songs" })
+    );
+    const dialog = await screen.findByRole("dialog");
+    expect(
+      within(dialog).queryByRole("checkbox", { name: "Violin" })
+    ).not.toBeInTheDocument();
+    await user.click(within(dialog).getByRole("checkbox", { name: "Keys" }));
+    await user.click(
+      within(
+        within(dialog).getByRole("group", { name: "Keys capacity" })
+      ).getByRole("button", { name: "Increase" })
+    );
+    await user.click(
+      within(dialog).getByRole("checkbox", { name: "Saxophone" })
+    );
+    await user.click(
+      within(dialog).getByRole("button", { name: "Add to all songs" })
+    );
+    await user.click(screen.getByRole("button", { name: "Save" }));
+
+    const values = vi.mocked(updateSessionAction).mock.lastCall?.[1] as
+      | SessionFormInput
+      | undefined;
+    const slotsOf = (title: string) =>
+      values?.setlist.find((item) => item.title === title)?.slots;
+    expect(slotsOf("Superstition")).toEqual([
+      { categoryId: "vocals", capacity: 1 },
+      { categoryId: "guitar", capacity: 1 },
+      { categoryId: "bass", capacity: 1 },
+      { categoryId: "drums", capacity: 1 },
+      { categoryId: "keys", capacity: 1 },
+      { categoryId: "sax", capacity: 1 },
+    ]);
+    expect(slotsOf("Ain't No Sunshine")).toEqual([
+      { categoryId: "vocals", capacity: 1 },
+      { categoryId: "guitar", capacity: 1 },
+      { categoryId: "bass", capacity: 1 },
+      { categoryId: "keys", capacity: 2 },
+      { categoryId: "sax", capacity: 1 },
+    ]);
   });
 
   it("adds, reorders and removes setlist songs", async () => {
