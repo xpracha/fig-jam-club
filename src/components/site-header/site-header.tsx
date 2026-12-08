@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { Logo } from "./logo";
 
 interface SiteHeaderProps {
-  /** Main navigation, e.g. <MainNavigation items={PUBLIC_NAV} />. Omit for none. */
+  /** Main navigation, e.g. <MainNavigation items={getAppNav(role)} />. Omit for none. */
   nav?: ReactNode;
   /** Right-hand side, e.g. <UserMenu />, <AuthButtons /> or a Dashboard button. */
   actions?: ReactNode;

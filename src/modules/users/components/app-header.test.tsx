@@ -11,7 +11,7 @@ vi.mock("@/modules/users/server", () => ({ getSignedInUser: vi.fn() }));
 
 const openMenu = async () => {
   const user = userEvent.setup();
-  render(await UserMobileMenu({}));
+  render(await UserMobileMenu());
   await user.click(screen.getByRole("button", { name: "Open menu" }));
   return screen.findAllByRole("menuitem");
 };

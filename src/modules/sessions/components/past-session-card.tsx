@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { SkeletonText } from "@/components/ui/skeleton";
+import type { Access } from "@/modules/users/types";
 
 import { formatSessionDate } from "../format";
 import { sessionHref } from "../routes";
@@ -10,9 +11,14 @@ import type { PastSession } from "../types";
 
 interface PastSessionCardProps {
   session: PastSession;
+  /** Who looks: only approved accounts may open the session (#108). */
+  access?: Access;
 }
 
-export const PastSessionCard = ({ session }: PastSessionCardProps) => (
+export const PastSessionCard = ({
+  session,
+  access = "approved",
+}: PastSessionCardProps) => (
   <Card className="h-full">
     <CardContent>
       <div className="flex flex-col gap-3">
@@ -29,12 +35,16 @@ export const PastSessionCard = ({ session }: PastSessionCardProps) => (
         </div>
 
         <h3 className="type-heading-md">
-          <Link
-            href={sessionHref(session.id)}
-            className="rounded-control focus-ring hover:underline"
-          >
-            {session.title}
-          </Link>
+          {access === "approved" ? (
+            <Link
+              href={sessionHref(session.id)}
+              className="rounded-control focus-ring hover:underline"
+            >
+              {session.title}
+            </Link>
+          ) : (
+            session.title
+          )}
         </h3>
 
         <ol className="list-inside list-decimal text-sm">
@@ -52,12 +62,18 @@ export const PastSessionCard = ({ session }: PastSessionCardProps) => (
 const PAST_PLACEHOLDERS = 3;
 
 // PastSessions — cards of past sessions, or a note when there are none
-export const PastSessions = ({ sessions }: { sessions: PastSession[] }) =>
+export const PastSessions = ({
+  sessions,
+  access = "approved",
+}: {
+  sessions: PastSession[];
+  access?: Access;
+}) =>
   sessions.length > 0 ? (
     <ul className="grid gap-5 md:grid-cols-3">
       {sessions.map((session) => (
         <li key={session.id}>
-          <PastSessionCard session={session} />
+          <PastSessionCard session={session} access={access} />
         </li>
       ))}
     </ul>

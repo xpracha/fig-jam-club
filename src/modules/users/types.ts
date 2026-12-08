@@ -40,3 +40,6 @@ export interface CurrentUser {
 export type SignedInUser =
   | (CurrentUser & { status: "APPROVED" })
   | { id: string; name: string; status: "PENDING" };
+
+/** What the visitor may open: the app (approved), the waiting page, or log in (#108). */
+export type Access = "approved" | "pending" | "signedOut";

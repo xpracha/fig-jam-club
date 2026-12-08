@@ -15,6 +15,7 @@ import {
   PastSessionsSkeleton,
 } from "@/modules/sessions/components/past-session-card";
 import { getNextSession, getPastSessions } from "@/modules/sessions/server";
+import { getAccess } from "@/modules/users/server";
 
 export const metadata: Metadata = {
   description:
@@ -26,20 +27,69 @@ const PAST_LIMIT = 3;
 // NextSession — the card of the next published session
 const NextSession = async () => {
   await connection();
-  const session = await getNextSession(new Date());
+  const [session, access] = await Promise.all([
+    getNextSession(new Date()),
+    getAccess(),
+  ]);
   return session ? (
-    <NextSessionCard session={session} />
+    <NextSessionCard session={session} access={access} />
   ) : (
-    <NoNextSessionCard />
+    <NoNextSessionCard access={access} />
   );
 };
 
 // RecentSessions — the latest finished sessions
 const RecentSessions = async () => {
   await connection();
-  const sessions = await getPastSessions(PAST_LIMIT);
-  return <PastSessions sessions={sessions} />;
+  const [sessions, access] = await Promise.all([
+    getPastSessions(PAST_LIMIT),
+    getAccess(),
+  ]);
+  return <PastSessions sessions={sessions} access={access} />;
 };
+
+// HeroActions — the calls to action: the sessions for approved accounts,
+// joining or logging in for everyone else (#108)
+const HeroActions = async () => {
+  const access = await getAccess();
+  if (access === "approved") {
+    return (
+      <ButtonLink href="/sessions" variant="cta">
+        See upcoming sessions
+      </ButtonLink>
+    );
+  }
+  if (access === "pending") {
+    return (
+      <ButtonLink href="/waiting" variant="cta">
+        Waiting for approval
+      </ButtonLink>
+    );
+  }
+  return <SignedOutActions />;
+};
+
+const SignedOutActions = () => (
+  <>
+    <ButtonLink href="/signup" variant="cta">
+      Join the club
+    </ButtonLink>
+    <ButtonLink href="/login" variant="outline">
+      Log in
+    </ButtonLink>
+  </>
+);
+
+// CalendarLink — "Open calendar →", for approved accounts only (#108)
+const CalendarLink = async () =>
+  (await getAccess()) === "approved" ? (
+    <Link
+      href="/sessions"
+      className="font-heading rounded-control focus-ring text-sm font-bold hover:underline"
+    >
+      Open calendar →
+    </Link>
+  ) : null;
 
 // Public landing page (Figma: 01 Landing).
 export default function Home() {
@@ -61,12 +111,9 @@ export default function Home() {
               jam with other students. Listeners are always welcome.
             </p>
             <div className="flex flex-wrap gap-3">
-              <ButtonLink href="/sessions" variant="cta">
-                See upcoming sessions
-              </ButtonLink>
-              <ButtonLink href="/signup" variant="outline">
-                Join the club
-              </ButtonLink>
+              <Suspense fallback={<SignedOutActions />}>
+                <HeroActions />
+              </Suspense>
             </div>
           </div>
 
@@ -84,12 +131,9 @@ export default function Home() {
           <h2 id="past-sessions" className="type-heading-lg">
             Past sessions
           </h2>
-          <Link
-            href="/sessions"
-            className="font-heading rounded-control focus-ring text-sm font-bold hover:underline"
-          >
-            Open calendar →
-          </Link>
+          <Suspense>
+            <CalendarLink />
+          </Suspense>
         </div>
 
         <Suspense fallback={<PastSessionsSkeleton />}>

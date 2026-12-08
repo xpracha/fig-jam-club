@@ -13,7 +13,7 @@ import type {
   SetUserRoleInput,
   UpdateProfileInput,
 } from "./schemas";
-import type { CurrentUser, SignedInUser, UserRecord } from "./types";
+import type { Access, CurrentUser, SignedInUser, UserRecord } from "./types";
 
 /**
  * Anyone signed in, approved or pending, or undefined for a signed-out
@@ -35,6 +35,15 @@ export const getSignedInUser = cache(
       : { id, name, status: "PENDING" };
   }
 );
+
+/** What the visitor may open, for pages open to everyone, e.g. the landing (#108). */
+export const getAccess = async (): Promise<Access> => {
+  const user = await getSignedInUser();
+  if (!user) {
+    return "signedOut";
+  }
+  return user.status === "APPROVED" ? "approved" : "pending";
+};
 
 /**
  * The signed-in, approved user, or undefined for a signed-out visitor or a
