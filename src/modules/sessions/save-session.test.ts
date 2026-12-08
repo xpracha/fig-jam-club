@@ -6,7 +6,7 @@ import { getCurrentUser } from "@/modules/users/server";
 import type * as UsersServer from "@/modules/users/server";
 import type { CurrentUser } from "@/modules/users/types";
 import { db } from "@/server/db";
-import { jamSession, slot, song } from "@/server/db/schema";
+import { jamSession, slot, song, songSuggestion } from "@/server/db/schema";
 import { resetTestDb } from "@/server/db/test-db";
 
 import { createSessionAction, updateSessionAction } from "./actions";
@@ -107,18 +107,20 @@ describe("createSessionAction", () => {
     ]);
   });
 
-  it("adds a manual song to the catalogue, without an author", async () => {
+  it("adds a manual song to the catalogue, without a suggestion", async () => {
     await created();
 
     const [added] = await db
       .select()
       .from(song)
       .where(eq(song.title, "Our Own Jam"));
-    expect(added).toMatchObject({
-      artist: "FI-g House Band",
-      genre: "Funk",
-      suggestedBy: null,
-    });
+    expect(added).toMatchObject({ artist: "FI-g House Band", genre: "Funk" });
+    expect(
+      await db.$count(
+        songSuggestion,
+        eq(songSuggestion.songId, added?.id ?? "")
+      )
+    ).toBe(0);
   });
 
   it("reuses a catalogue song entered manually again", async () => {

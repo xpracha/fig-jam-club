@@ -198,10 +198,14 @@ describe("addSuggestion", () => {
 });
 
 describe("getCatalogueTrackIds", () => {
-  it("lists the catalog track ids of the catalogue, without manual songs", async () => {
+  it("lists the catalog track ids of the agenda, without manual or kept-only songs", async () => {
     const ids = await getCatalogueTrackIds();
     expect(ids).toContain("67238735");
-    expect(ids).toHaveLength(await db.$count(song, isNotNull(song.externalId)));
+    // "Somebody's Watching Me" is kept only as the club's copy: it can be suggested again.
+    expect(ids).not.toContain("1484703292");
+    expect(ids).toHaveLength(
+      (await db.$count(song, isNotNull(song.externalId))) - 1
+    );
   });
 });
 
