@@ -10,10 +10,14 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { catalogProvider } from "@/modules/songs/catalog/provider";
 
 import type { SetlistItemInput } from "../../schemas";
+import type { InstrumentCategory } from "../../types";
+import { SongSlots } from "./song-slots";
 
 interface SetlistEditorProps {
   /** `useFieldArray` fields: items plus a stable `id` for keys. */
   items: (SetlistItemInput & { id: string })[];
+  /** All club instruments, for the songs' slots. */
+  instruments: InstrumentCategory[];
   onMove: (from: number, to: number) => void;
   onRemove: (index: number) => void;
   disabled?: boolean;
@@ -30,9 +34,10 @@ const songMeta = (item: SetlistItemInput) =>
     .filter(Boolean)
     .join(" · ");
 
-/** Setlist being built: reorder by drag or arrow buttons, remove (JAM-2, JAM-4). */
+/** Setlist being built: reorder, remove and set each song's slots (JAM-2, JAM-3, JAM-4). */
 export const SetlistEditor = ({
   items,
+  instruments,
   onMove,
   onRemove,
   disabled = false,
@@ -80,65 +85,71 @@ export const SetlistEditor = ({
                     setDragIndex(undefined);
                   }}
                   className={cn(
-                    "rounded-card edge border-border bg-card shadow-elevation-sm flex items-center gap-3 p-2.5",
+                    "rounded-card edge border-border bg-card shadow-elevation-sm flex flex-col gap-2 p-2.5",
                     dragIndex === index && "opacity-50"
                   )}
                 >
-                  <GripVertical
-                    className={cn(
-                      "text-muted-foreground size-4 shrink-0",
-                      disabled ? "hidden" : "cursor-grab"
-                    )}
-                    aria-hidden
-                  />
-                  <span className="text-muted-foreground w-5 shrink-0 font-mono text-sm font-semibold">
-                    {index + 1}
-                  </span>
-                  <SongCover coverUrl={item.coverUrl} />
-                  <span className="flex min-w-0 flex-1 flex-col">
-                    <span className="type-heading-sm truncate">
-                      {item.title}
+                  <div className="flex items-center gap-3">
+                    <GripVertical
+                      className={cn(
+                        "text-muted-foreground size-4 shrink-0",
+                        disabled ? "hidden" : "cursor-grab"
+                      )}
+                      aria-hidden
+                    />
+                    <span className="text-muted-foreground w-5 shrink-0 font-mono text-sm font-semibold">
+                      {index + 1}
                     </span>
-                    <span className="text-muted-foreground truncate font-mono text-xs">
-                      {songMeta(item)}
+                    <SongCover coverUrl={item.coverUrl} />
+                    <span className="flex min-w-0 flex-1 flex-col">
+                      <span className="type-heading-sm truncate">
+                        {item.title}
+                      </span>
+                      <span className="text-muted-foreground truncate font-mono text-xs">
+                        {songMeta(item)}
+                      </span>
                     </span>
-                  </span>
-                  <span className="text-muted-foreground hidden shrink-0 font-mono text-xs sm:inline">
-                    {item.slots.length}{" "}
-                    {item.slots.length === 1 ? "slot" : "slots"}
-                  </span>
-                  <span className="flex shrink-0 items-center">
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon-sm"
-                      disabled={disabled || index === 0}
-                      onClick={() => onMove(index, index - 1)}
-                      aria-label={`Move ${item.title} up`}
-                    >
-                      <ArrowUp aria-hidden />
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon-sm"
-                      disabled={disabled || index === count - 1}
-                      onClick={() => onMove(index, index + 1)}
-                      aria-label={`Move ${item.title} down`}
-                    >
-                      <ArrowDown aria-hidden />
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon-sm"
+                    <span className="flex shrink-0 items-center">
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-sm"
+                        disabled={disabled || index === 0}
+                        onClick={() => onMove(index, index - 1)}
+                        aria-label={`Move ${item.title} up`}
+                      >
+                        <ArrowUp aria-hidden />
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-sm"
+                        disabled={disabled || index === count - 1}
+                        onClick={() => onMove(index, index + 1)}
+                        aria-label={`Move ${item.title} down`}
+                      >
+                        <ArrowDown aria-hidden />
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-sm"
+                        disabled={disabled}
+                        onClick={() => onRemove(index)}
+                        aria-label={`Remove ${item.title}`}
+                      >
+                        <X aria-hidden />
+                      </Button>
+                    </span>
+                  </div>
+                  <div className="sm:pl-8">
+                    <SongSlots
+                      index={index}
+                      songTitle={item.title}
+                      instruments={instruments}
                       disabled={disabled}
-                      onClick={() => onRemove(index)}
-                      aria-label={`Remove ${item.title}`}
-                    >
-                      <X aria-hidden />
-                    </Button>
-                  </span>
+                    />
+                  </div>
                 </li>
               ))}
             </ol>

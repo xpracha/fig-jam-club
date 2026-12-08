@@ -2,7 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
-import { useMemo, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 import type { FieldPath } from "react-hook-form";
 import {
   FormProvider,
@@ -40,13 +40,12 @@ import type {
 import { SessionStateBadge } from "../session-state-badge";
 import { AddSongPanel } from "./add-song-panel";
 import { CancelSessionButton } from "./cancel-session-button";
-import { OfferedInstrumentsField } from "./offered-instruments-field";
 import { SessionDetailsFields } from "./session-details-fields";
 import { SetlistEditor } from "./setlist-editor";
 
 interface SessionEditorProps {
   session: EditableSession;
-  /** All club instruments; removed ones show only if the session offers them. */
+  /** All club instruments; removed ones only label the slots that still use them. */
   instruments: InstrumentCategory[];
   agenda: AgendaSong[];
   /** Genres to choose from for a manually added song. */
@@ -93,21 +92,6 @@ const toFormValues = (session: EditableSession): SessionFormInput => ({
   })),
 });
 
-// initialOffered — the instruments the session's slots use, or every active one
-const initialOffered = (
-  session: EditableSession,
-  instruments: InstrumentCategory[]
-) => {
-  const used = [
-    ...new Set(
-      session.setlist.flatMap((item) => item.slots.map((s) => s.categoryId))
-    ),
-  ];
-  return used.length > 0
-    ? used
-    : instruments.filter((i) => i.active).map((i) => i.id);
-};
-
 /**
  * Create / edit a jam session (Figma: 04 Session editor). A session without
  * an id is new: saving creates it as a draft and opens it in the editor.
@@ -124,17 +108,6 @@ export const SessionEditor = ({
   const [busy, startChange] = useTransition();
   const editable = isEditable(state);
   const isNew = session.id === null;
-  const initiallyOffered = useMemo(
-    () => initialOffered(session, instruments),
-    [session, instruments]
-  );
-  const [offered, setOffered] = useState(initiallyOffered);
-  // Business rule 7: a removed instrument can't be newly offered, but one the
-  // session already offers stays listed so it can still be unticked.
-  const offerable = instruments.filter(
-    (i) => i.active || initiallyOffered.includes(i.id)
-  );
-
   const form = useForm<SessionFormInput>({
     resolver: zodResolver(sessionFormSchema),
     defaultValues: toFormValues(session),
@@ -153,10 +126,7 @@ export const SessionEditor = ({
     if (isOnSetlist(song)) {
       return;
     }
-    setlist.append({
-      ...song,
-      slots: offered.map((categoryId) => ({ categoryId, capacity: 1 })),
-    });
+    setlist.append({ ...song, slots: [] });
     toast.success(`${song.title} added to the setlist`);
   };
 
@@ -337,12 +307,6 @@ export const SessionEditor = ({
         <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
           <div className="flex flex-col gap-6">
             <SessionDetailsFields />
-            <OfferedInstrumentsField
-              instruments={offerable}
-              value={offered}
-              onChange={setOffered}
-              disabled={!editable}
-            />
           </div>
           <div className="flex flex-col gap-6">
             {editable ? (
@@ -355,6 +319,7 @@ export const SessionEditor = ({
             ) : null}
             <SetlistEditor
               items={setlist.fields}
+              instruments={instruments}
               onMove={(from, to) => setlist.move(from, to)}
               onRemove={removeSong}
               disabled={!editable}
