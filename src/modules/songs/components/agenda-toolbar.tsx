@@ -1,6 +1,8 @@
+import { SearchBar } from "@/components/search-bar";
+
 import { songsHref } from "../routes";
 import type { AgendaParams } from "../types";
-import { AgendaSearch, FilterMenu } from "./agenda-controls";
+import { FilterMenu } from "./agenda-controls";
 import type { FilterOption } from "./agenda-controls";
 
 // "All" is the empty value; the URL then leaves the filter out.
@@ -34,7 +36,11 @@ export const AgendaToolbar = ({
 }: AgendaToolbarProps) => (
   <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
     {/* Remount on tab change so the field shows the new tab's (empty) search. */}
-    <AgendaSearch key={params.tab} params={params} />
+    <SearchBar
+      key={params.tab}
+      label="Search"
+      placeholder="Search by title or artist…"
+    />
     <div className="grid grid-cols-2 gap-3 *:last:odd:col-span-2 sm:flex sm:flex-wrap">
       <FilterMenu
         label="Genre"
