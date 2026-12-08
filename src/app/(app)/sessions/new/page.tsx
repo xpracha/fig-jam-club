@@ -37,6 +37,7 @@ const NewSessionContent = async () => {
     startsAt: "",
     venue: "FI MUNI, Room A217",
     listenerCapacity: 40,
+    listenerCount: 0,
     setlist: [],
   };
 

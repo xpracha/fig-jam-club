@@ -1,6 +1,7 @@
 "use client";
 
 import { ChevronDownIcon } from "lucide-react";
+import { useState } from "react";
 
 import {
   AlertDialog,
@@ -46,6 +47,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  ManualSongForm,
+  SongPickRow,
+} from "@/modules/songs/components/song-picker";
+import { SongPickerDialog } from "@/modules/songs/components/song-picker-dialog";
 
 import { Row } from "./layout-helpers";
 
@@ -177,3 +183,52 @@ export const SelectDemo = () => (
     </Field>
   </Row>
 );
+
+const DEMO_SONGS = [
+  { id: "superstition", title: "Superstition", artist: "Stevie Wonder" },
+  { id: "le-freak", title: "Le Freak", artist: "Chic" },
+  { id: "valerie", title: "Valerie", artist: "Amy Winehouse" },
+];
+
+// SongPickerDialogDemo — the dialog shell of "Suggest a song" and "Add song"
+export const SongPickerDialogDemo = () => {
+  const [open, setOpen] = useState(false);
+  const [picked, setPicked] = useState<string[]>(["superstition"]);
+  return (
+    <SongPickerDialog
+      open={open}
+      onOpenChange={setOpen}
+      trigger={<Button variant="cta" />}
+      triggerContent="Song picker dialog"
+      title="Add a song"
+      description="One tab per way to pick a song; the dialog stays open."
+      tabs={[
+        {
+          value: "list",
+          label: "From a list",
+          content: (
+            <ul className="flex flex-col">
+              {DEMO_SONGS.map((song) => (
+                <SongPickRow
+                  key={song.id}
+                  title={song.title}
+                  artist={song.artist}
+                  detail={song.artist}
+                  picked={picked.includes(song.id)}
+                  actionLabel="Add"
+                  pickedLabel="Added"
+                  onPick={() => setPicked([...picked, song.id])}
+                />
+              ))}
+            </ul>
+          ),
+        },
+        {
+          value: "manual",
+          label: "Add manually",
+          content: <ManualSongForm submitLabel="Add" onSubmit={() => true} />,
+        },
+      ]}
+    />
+  );
+};

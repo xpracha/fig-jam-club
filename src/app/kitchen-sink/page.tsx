@@ -92,7 +92,11 @@ import { ACCOUNT_STATUSES } from "@/modules/users/types";
 
 import { PaginationDemo, SortableTableDemo } from "./data-table-demo";
 import { Group, Labeled, Row, Section, TypeSample } from "./layout-helpers";
-import { OverlayDemos, SelectDemo } from "./overlay-demos";
+import {
+  OverlayDemos,
+  SelectDemo,
+  SongPickerDialogDemo,
+} from "./overlay-demos";
 import { ToastDemo } from "./toast-demo";
 
 export const metadata: Metadata = { title: "Kitchen sink · FI-g Jam Club" };
@@ -407,6 +411,13 @@ export default function KitchenSinkPage() {
               <Row label="Stepper">
                 <NumberStepper label="Capacity" defaultValue={1} min={1} />
               </Row>
+              <Row label="Stepper, typed (0–500)">
+                <NumberStepper
+                  label="Listener capacity"
+                  defaultValue={40}
+                  max={500}
+                />
+              </Row>
             </div>
           </Section>
           <Section title="Select">
@@ -434,6 +445,9 @@ export default function KitchenSinkPage() {
           </Section>
           <Section title="Overlays">
             <OverlayDemos />
+            <Row label="Song picker">
+              <SongPickerDialogDemo />
+            </Row>
           </Section>
           <Section title="Loading">
             <Row label="Skeleton">

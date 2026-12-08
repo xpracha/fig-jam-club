@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/dialog";
 import { NumberStepper } from "@/components/ui/number-stepper";
 
+import { SLOT_CAPACITY_MAX } from "../../schemas";
 import type { SetlistSlotInput } from "../../schemas";
 import type { InstrumentCategory } from "../../types";
 
@@ -111,7 +112,7 @@ export const AddSlotsToAllDialog = ({
                     label={`${instrument.name} capacity`}
                     defaultValue={capacity}
                     min={1}
-                    max={50}
+                    max={SLOT_CAPACITY_MAX}
                     onValueChange={(next) => resize(instrument.id, next)}
                   />
                 )}

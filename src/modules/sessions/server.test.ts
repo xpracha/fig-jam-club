@@ -278,8 +278,8 @@ describe("getEditableSession", () => {
         expect.objectContaining({
           id: "song-superstition",
           slots: expect.arrayContaining([
-            { categoryId: "vocals", capacity: 1 },
-            { categoryId: "keys", capacity: 1 },
+            expect.objectContaining({ categoryId: "vocals", capacity: 1 }),
+            expect.objectContaining({ categoryId: "keys", capacity: 1 }),
           ]),
         }),
       ]),
