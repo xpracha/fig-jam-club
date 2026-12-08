@@ -1,9 +1,11 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
+import { useState } from "react";
 
 import type { SortDir } from "@/components/data-table/sort";
 import { SortableHead } from "@/components/data-table/sortable-head";
+import { Pagination } from "@/components/pagination/pagination";
 import {
   Table,
   TableBody,
@@ -12,6 +14,8 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+
+import { Labeled } from "./layout-helpers";
 
 const SESSIONS = [
   { title: "Welcome Jam", date: "2026-09-23", songs: 3 },
@@ -63,5 +67,33 @@ export const SortableTableDemo = () => {
         ))}
       </TableBody>
     </Table>
+  );
+};
+
+const ignore = () => {
+  // The static examples only show a state.
+};
+
+// PaginationDemo — local-state pagination and its states (#95)
+export const PaginationDemo = () => {
+  const [page, setPage] = useState(4);
+  return (
+    <div className="flex flex-col gap-5">
+      <Labeled label="Interactive (local state, 12 pages)">
+        <Pagination page={page} pageCount={12} onPageChange={setPage} />
+      </Labeled>
+      <Labeled label="First page">
+        <Pagination page={1} pageCount={5} onPageChange={ignore} />
+      </Labeled>
+      <Labeled label="Middle page">
+        <Pagination page={5} pageCount={10} onPageChange={ignore} />
+      </Labeled>
+      <Labeled label="Last page">
+        <Pagination page={5} pageCount={5} onPageChange={ignore} />
+      </Labeled>
+      <Labeled label="A single page shows nothing">
+        <Pagination page={1} pageCount={1} onPageChange={ignore} />
+      </Labeled>
+    </div>
   );
 };

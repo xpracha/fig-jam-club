@@ -1,5 +1,9 @@
 "use client";
 
+import { useState } from "react";
+
+import { paginate } from "@/components/pagination/paginate";
+import { Pagination } from "@/components/pagination/pagination";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { catalogProvider } from "@/modules/songs/catalog/provider";
@@ -59,6 +63,44 @@ const fromCatalog = ({
   genre: genre ?? undefined,
 });
 
+const AGENDA_PAGE_SIZE = 10;
+
+// AgendaPicker — the agenda's suggestions, 10 per page (#95)
+const AgendaPicker = ({
+  agenda,
+  isOnSetlist,
+  onAdd,
+  disabled,
+}: Required<Omit<AddSongPanelProps, "genres">>) => {
+  const [page, setPage] = useState(1);
+  const shown = paginate(agenda, page, AGENDA_PAGE_SIZE);
+  return (
+    <div className="flex flex-col gap-3">
+      <ul className="flex flex-col">
+        {shown.items.map((song) => (
+          <SongPickRow
+            key={song.id}
+            title={song.title}
+            artist={song.artist}
+            detail={`${song.artist} · ${song.votes} votes`}
+            coverUrl={song.coverUrl}
+            picked={isOnSetlist(fromAgenda(song))}
+            actionLabel="Add"
+            pickedLabel="Added"
+            disabled={disabled}
+            onPick={() => onAdd(fromAgenda(song))}
+          />
+        ))}
+      </ul>
+      <Pagination
+        page={shown.page}
+        pageCount={shown.pageCount}
+        onPageChange={setPage}
+      />
+    </div>
+  );
+};
+
 /** Setlist builder source: songs agenda, music catalog search or manual entry (JAM-2). */
 export const AddSongPanel = ({
   agenda,
@@ -86,22 +128,12 @@ export const AddSongPanel = ({
             Suggestions sorted by votes (most-voted first). Songs already on the
             setlist are marked.
           </p>
-          <ul className="flex flex-col">
-            {agenda.map((song) => (
-              <SongPickRow
-                key={song.id}
-                title={song.title}
-                artist={song.artist}
-                detail={`${song.artist} · ${song.votes} votes`}
-                coverUrl={song.coverUrl}
-                picked={isOnSetlist(fromAgenda(song))}
-                actionLabel="Add"
-                pickedLabel="Added"
-                disabled={disabled}
-                onPick={() => onAdd(fromAgenda(song))}
-              />
-            ))}
-          </ul>
+          <AgendaPicker
+            agenda={agenda}
+            isOnSetlist={isOnSetlist}
+            onAdd={onAdd}
+            disabled={disabled}
+          />
         </TabsContent>
 
         <TabsContent value="catalog">
