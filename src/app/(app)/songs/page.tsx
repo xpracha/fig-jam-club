@@ -30,11 +30,13 @@ const SongsPage = async ({ searchParams }: PageProps<"/songs">) => {
   await connection();
   const now = new Date();
   const user = await requireCurrentUser();
-  const agenda = await getAgendaTab(params, user, now);
   const viewerCanVote = canVote(user.role);
-  const [trackStates, genres] = viewerCanVote
-    ? await Promise.all([getAgendaTrackStates(now), getSongGenres()])
-    : [{}, []];
+  // The suggest dialog's data only for those who may suggest; all in parallel.
+  const [agenda, trackStates, genres] = await Promise.all([
+    getAgendaTab(params, user, now),
+    viewerCanVote ? getAgendaTrackStates(now) : {},
+    viewerCanVote ? getSongGenres() : [],
+  ]);
 
   return (
     <PageContainer className="gap-8">

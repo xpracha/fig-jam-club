@@ -114,10 +114,15 @@ export const getSetlistSongSessions = async (): Promise<
   }));
 };
 
-// getSessionDetail — session with its setlist and slots, the viewer marked.
+// getSessionDetail — session with its setlist and slots, the viewer marked,
+// and its manager (null when they deleted their account) for the page's
+// "who may edit" check (JAM-11).
 // Only for an approved viewer: sessions are not public (#108, NFR-4).
 export const getSessionDetail = cache(
-  async (id: string, viewer: CurrentUser): Promise<SessionDetail | null> => {
+  async (
+    id: string,
+    viewer: CurrentUser
+  ): Promise<(SessionDetail & { managerId: string | null }) | null> => {
     const row = await db.query.jamSession.findFirst({
       where: and(eq(jamSession.id, id), hiddenDrafts(viewer)),
       with: withSetlist,
@@ -128,10 +133,13 @@ export const getSessionDetail = cache(
     // A cancelled session is kept only so a saved link still finds it, without
     // a setlist (cancelling deletes it; older rows may still have one).
     const detail = toSessionDetail(row);
-    return markViewer(
-      row.status === "CANCELLED" ? { ...detail, setlist: [] } : detail,
-      viewer.id
-    );
+    return {
+      ...markViewer(
+        row.status === "CANCELLED" ? { ...detail, setlist: [] } : detail,
+        viewer.id
+      ),
+      managerId: row.managerId,
+    };
   }
 );
 

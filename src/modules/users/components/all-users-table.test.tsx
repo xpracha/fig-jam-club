@@ -26,7 +26,6 @@ const person = (id: string, name: string): UserRecord => ({
   role: "member",
   status: "APPROVED",
   createdAt: new Date("2026-01-01"),
-  instrumentIds: [],
 });
 
 const USERS = [person("me", "Admin"), person("user-eva", "Eva")];

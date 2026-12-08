@@ -139,14 +139,12 @@ describe("getUserProfile", () => {
 });
 
 describe("listUsers", () => {
-  it("lists every account, oldest first, with their instruments", async () => {
+  it("lists every account, oldest first, without their instruments", async () => {
     const users = await listUsers();
     expect(users).toHaveLength(SEED_USERS.length);
     expect(users.at(-1)).toMatchObject({ id: "user-lea", status: "PENDING" });
-    expect(sorted(users.at(-1)?.instrumentIds ?? [])).toEqual([
-      "keys",
-      "vocals",
-    ]);
+    // Only the profile shows instruments; the admin's lists don't send them.
+    expect(users.at(-1)).not.toHaveProperty("instrumentIds");
   });
 });
 
