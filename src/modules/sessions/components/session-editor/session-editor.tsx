@@ -2,7 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useMemo, useState, useTransition } from "react";
 import type { FieldPath } from "react-hook-form";
 import {
   FormProvider,
@@ -86,13 +86,27 @@ const toFormValues = (session: EditableSession): SessionFormInput => ({
   startsAt: session.startsAt,
   venue: session.venue,
   listenerCapacity: session.listenerCapacity,
-  instrumentIds: session.instrumentIds,
   setlist: session.setlist.map(({ id, ...song }) => ({
     source: "song" as const,
     songId: id,
     ...song,
   })),
 });
+
+// initialOffered — the instruments the session's slots use, or every active one
+const initialOffered = (
+  session: EditableSession,
+  instruments: InstrumentCategory[]
+) => {
+  const used = [
+    ...new Set(
+      session.setlist.flatMap((item) => item.slots.map((s) => s.categoryId))
+    ),
+  ];
+  return used.length > 0
+    ? used
+    : instruments.filter((i) => i.active).map((i) => i.id);
+};
 
 /**
  * Create / edit a jam session (Figma: 04 Session editor). A session without
@@ -110,10 +124,15 @@ export const SessionEditor = ({
   const [busy, startChange] = useTransition();
   const editable = isEditable(state);
   const isNew = session.id === null;
+  const initiallyOffered = useMemo(
+    () => initialOffered(session, instruments),
+    [session, instruments]
+  );
+  const [offered, setOffered] = useState(initiallyOffered);
   // Business rule 7: a removed instrument can't be newly offered, but one the
   // session already offers stays listed so it can still be unticked.
   const offerable = instruments.filter(
-    (i) => i.active || session.instrumentIds.includes(i.id)
+    (i) => i.active || initiallyOffered.includes(i.id)
   );
 
   const form = useForm<SessionFormInput>({
@@ -134,9 +153,10 @@ export const SessionEditor = ({
     if (isOnSetlist(song)) {
       return;
     }
-    // One slot per offered instrument by default (JAM-3).
-    const slotCount = form.getValues("instrumentIds").length;
-    setlist.append({ ...song, slotCount });
+    setlist.append({
+      ...song,
+      slots: offered.map((categoryId) => ({ categoryId, capacity: 1 })),
+    });
     toast.success(`${song.title} added to the setlist`);
   };
 
@@ -317,7 +337,12 @@ export const SessionEditor = ({
         <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
           <div className="flex flex-col gap-6">
             <SessionDetailsFields />
-            <OfferedInstrumentsField instruments={offerable} />
+            <OfferedInstrumentsField
+              instruments={offerable}
+              value={offered}
+              onChange={setOffered}
+              disabled={!editable}
+            />
           </div>
           <div className="flex flex-col gap-6">
             {editable ? (

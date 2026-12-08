@@ -104,7 +104,8 @@ export const SetlistEditor = ({
                     </span>
                   </span>
                   <span className="text-muted-foreground hidden shrink-0 font-mono text-xs sm:inline">
-                    {item.slotCount} {item.slotCount === 1 ? "slot" : "slots"}
+                    {item.slots.length}{" "}
+                    {item.slots.length === 1 ? "slot" : "slots"}
                   </span>
                   <span className="flex shrink-0 items-center">
                     <Button

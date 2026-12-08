@@ -112,7 +112,17 @@ describe("SessionEditor", () => {
   it("keeps a removed instrument the session offers so it can be unticked", async () => {
     const user = renderEditor({
       ...DRAFT,
-      instrumentIds: ["vocals", "violin"],
+      setlist: [
+        {
+          id: "song-superstition",
+          title: "Superstition",
+          artist: "Stevie Wonder",
+          slots: [
+            { categoryId: "vocals", capacity: 1 },
+            { categoryId: "violin", capacity: 1 },
+          ],
+        },
+      ],
     });
 
     const violin = screen.getByRole("checkbox", { name: /Violin/u });
