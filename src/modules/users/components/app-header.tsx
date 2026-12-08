@@ -7,10 +7,7 @@ import {
   MobileMenuGroup,
   MobileMenuLink,
 } from "@/components/site-header/mobile-menu";
-import type { NavItem } from "@/components/site-header/nav-items";
-import { PUBLIC_NAV } from "@/components/site-header/nav-items";
 import { SiteHeader } from "@/components/site-header/site-header";
-import { ButtonLink } from "@/components/ui/button-link";
 
 import { getAppNav } from "../app-nav";
 import { getSignedInUser } from "../server";
@@ -21,26 +18,16 @@ import { UserMenu } from "./user-menu";
 const roleOf = (user: SignedInUser) =>
   user.status === "APPROVED" ? user.role : undefined;
 
-interface UserNavProps {
-  signedOutItems?: NavItem[];
-}
-
-// UserNav — role-based main navigation for the current user
-const UserNav = async ({ signedOutItems }: UserNavProps) => {
+// UserNav — role-based main navigation for the current user. Signed out, it
+// has no links: every page but the landing needs an approved account (#108).
+const UserNav = async () => {
   const user = await getSignedInUser();
-  if (user) {
-    return <MainNavigation items={getAppNav(roleOf(user))} />;
-  }
-  return signedOutItems ? <MainNavigation items={signedOutItems} /> : null;
+  return user ? <MainNavigation items={getAppNav(roleOf(user))} /> : null;
 };
-
-interface UserActionsProps {
-  showDashboard?: boolean;
-}
 
 // UserActions — right-hand header actions for the current user. On phones
 // only the avatar menu stays; the rest is in the hamburger menu (UserMobileMenu).
-const UserActions = async ({ showDashboard = false }: UserActionsProps) => {
+const UserActions = async () => {
   const user = await getSignedInUser();
   if (!user) {
     return (
@@ -49,29 +36,16 @@ const UserActions = async ({ showDashboard = false }: UserActionsProps) => {
       </div>
     );
   }
-
-  return (
-    <>
-      {showDashboard && user.status === "APPROVED" && (
-        <ButtonLink href="/songs" variant="cta" className="hidden lg:flex">
-          Dashboard
-        </ButtonLink>
-      )}
-      <UserMenu user={user} />
-    </>
-  );
+  return <UserMenu user={user} />;
 };
 
 // UserMobileMenu — the hamburger menu: the same links as UserNav, plus the
 // actions UserActions hides on phones (Log out is in the avatar menu)
-export const UserMobileMenu = async ({
-  signedOutItems,
-  showDashboard = false,
-}: UserNavProps & UserActionsProps) => {
+export const UserMobileMenu = async () => {
   const user = await getSignedInUser();
   if (!user) {
     return (
-      <MobileMenu items={signedOutItems ?? []}>
+      <MobileMenu items={[]}>
         <MobileMenuLink href="/login">Log in</MobileMenuLink>
         <MobileMenuLink href="/signup">Sign up</MobileMenuLink>
       </MobileMenu>
@@ -88,41 +62,31 @@ export const UserMobileMenu = async ({
     );
   }
 
-  return (
-    <MobileMenu items={getAppNav(roleOf(user))}>
-      {showDashboard && user.status === "APPROVED" && (
-        <MobileMenuLink href="/songs">Dashboard</MobileMenuLink>
-      )}
-    </MobileMenu>
-  );
+  return <MobileMenu items={getAppNav(roleOf(user))} />;
 };
 
 interface AppHeaderProps {
   /** "inverted" = light text on the brand colour (landing hero). */
   tone?: "default" | "inverted";
-  showDashboard?: boolean;
 }
 
 // AppHeader — the site header for every page, signed in or out
-export const AppHeader = ({ tone, showDashboard }: AppHeaderProps) => (
+export const AppHeader = ({ tone }: AppHeaderProps) => (
   <SiteHeader
     tone={tone}
     nav={
-      <Suspense fallback={<MainNavigation items={PUBLIC_NAV} />}>
-        <UserNav signedOutItems={PUBLIC_NAV} />
+      <Suspense>
+        <UserNav />
       </Suspense>
     }
     actions={
       <Suspense>
-        <UserActions showDashboard={showDashboard} />
+        <UserActions />
       </Suspense>
     }
     menu={
       <Suspense>
-        <UserMobileMenu
-          signedOutItems={PUBLIC_NAV}
-          showDashboard={showDashboard}
-        />
+        <UserMobileMenu />
       </Suspense>
     }
   />

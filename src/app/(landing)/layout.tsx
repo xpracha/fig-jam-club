@@ -14,7 +14,7 @@ export default function LandingLayout({ children }: { children: ReactNode }) {
       >
         Skip to content
       </a>
-      <AppHeader tone="inverted" showDashboard />
+      <AppHeader tone="inverted" />
       {children}
       <SiteFooter />
     </div>

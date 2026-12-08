@@ -16,7 +16,7 @@ import {
 } from "@/modules/songs/server";
 import type { AgendaParams } from "@/modules/songs/types";
 import { canManageSongs, canVote } from "@/modules/users/permissions";
-import { getCurrentUser } from "@/modules/users/server";
+import { requireCurrentUser } from "@/modules/users/server";
 
 export const metadata: Metadata = { title: "Songs · FI-g Jam Club" };
 
@@ -29,9 +29,9 @@ const SongsPage = async ({ searchParams }: PageProps<"/songs">) => {
   const params = parseAgendaParams(await searchParams);
   await connection();
   const now = new Date();
-  const user = await getCurrentUser();
+  const user = await requireCurrentUser();
   const agenda = await getAgendaTab(params, user, now);
-  const viewerCanVote = canVote(user?.role);
+  const viewerCanVote = canVote(user.role);
   const [trackStates, genres] = viewerCanVote
     ? await Promise.all([getAgendaTrackStates(now), getSongGenres()])
     : [{}, []];
@@ -58,7 +58,7 @@ const SongsPage = async ({ searchParams }: PageProps<"/songs">) => {
             params={agenda.params}
             now={now}
             canVote={viewerCanVote}
-            canManage={canManageSongs(user?.role)}
+            canManage={canManageSongs(user.role)}
             filtered={isFiltered(params)}
           />
         ) : null}

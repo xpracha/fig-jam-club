@@ -19,7 +19,6 @@ import { SetlistRow } from "@/components/setlist-row";
 import { SiteFooter } from "@/components/site-footer";
 import { AuthButtons } from "@/components/site-header/auth-buttons";
 import { MainNavigation } from "@/components/site-header/main-navigation";
-import { PUBLIC_NAV } from "@/components/site-header/nav-items";
 import { SiteHeader } from "@/components/site-header/site-header";
 import { SlotCard } from "@/components/slot/slot-card";
 import { SlotChip } from "@/components/slot/slot-chip";
@@ -831,13 +830,10 @@ export default function KitchenSinkPage() {
           Page chrome
         </h2>
         <Labeled
-          label="anonymous (any page)"
+          label="anonymous (landing, no links)"
           className="overflow-x-auto [&>span]:mx-auto [&>span]:w-full [&>span]:max-w-6xl [&>span]:px-4 sm:[&>span]:px-6"
         >
-          <SiteHeader
-            nav={<MainNavigation items={PUBLIC_NAV} />}
-            actions={<AuthButtons />}
-          />
+          <SiteHeader actions={<AuthButtons />} />
         </Labeled>
         <Labeled
           label="signed in · pending"

@@ -2,16 +2,27 @@ import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button-link";
 import { Card, CardContent } from "@/components/ui/card";
 import { SkeletonText } from "@/components/ui/skeleton";
+import type { Access } from "@/modules/users/types";
 
 import { formatSessionDateTime } from "../format";
 import { sessionHref } from "../routes";
 import type { UpcomingSession } from "../types";
+import { lockedLink } from "./locked-link";
 
 interface NextSessionCardProps {
   session: UpcomingSession;
+  /** Who looks: only approved accounts may open the session (#108). */
+  access?: Access;
 }
 
-export const NextSessionCard = ({ session }: NextSessionCardProps) => {
+export const NextSessionCard = ({
+  session,
+  access = "approved",
+}: NextSessionCardProps) => {
+  const action =
+    access === "approved"
+      ? { href: sessionHref(session.id), label: "View setlist" }
+      : lockedLink(access);
   const stats = [
     { label: "songs", value: session.songCount },
     { label: "free slots", value: session.freeSlotCount },
@@ -51,8 +62,8 @@ export const NextSessionCard = ({ session }: NextSessionCardProps) => {
             ))}
           </dl>
 
-          <ButtonLink href={sessionHref(session.id)} variant="cta">
-            View setlist
+          <ButtonLink href={action.href} variant="cta">
+            {action.label}
           </ButtonLink>
         </div>
       </CardContent>
@@ -61,23 +72,33 @@ export const NextSessionCard = ({ session }: NextSessionCardProps) => {
 };
 
 // NoNextSessionCard — the next session card when nothing is planned
-export const NoNextSessionCard = () => (
-  <Card elevation="lg" className="w-full max-w-md">
-    <CardContent>
-      <div className="flex flex-col gap-4">
-        <span className="type-mono text-muted-foreground text-xs">
-          Next session
-        </span>
-        <p className="type-body text-muted-foreground">
-          No session is planned yet. Check the calendar for past jams.
-        </p>
-        <ButtonLink href="/sessions" variant="cta">
-          Open calendar
-        </ButtonLink>
-      </div>
-    </CardContent>
-  </Card>
-);
+export const NoNextSessionCard = ({
+  access = "approved",
+}: {
+  access?: Access;
+}) => {
+  const action =
+    access === "approved"
+      ? { href: "/sessions" as const, label: "Open calendar" }
+      : lockedLink(access);
+  return (
+    <Card elevation="lg" className="w-full max-w-md">
+      <CardContent>
+        <div className="flex flex-col gap-4">
+          <span className="type-mono text-muted-foreground text-xs">
+            Next session
+          </span>
+          <p className="type-body text-muted-foreground">
+            No session is planned yet. Check the calendar for past jams.
+          </p>
+          <ButtonLink href={action.href} variant="cta">
+            {action.label}
+          </ButtonLink>
+        </div>
+      </CardContent>
+    </Card>
+  );
+};
 
 // NextSessionCardSkeleton — placeholder for the next session card
 export const NextSessionCardSkeleton = () => (

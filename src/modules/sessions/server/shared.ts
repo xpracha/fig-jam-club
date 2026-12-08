@@ -11,11 +11,11 @@ import { jamSession } from "@/server/db/schema";
 
 // hiddenDrafts — the condition that hides drafts from viewers who can't see
 // them: a draft shows only to its manager and to admins (section 4, JAM-11)
-export const hiddenDrafts = (viewer: CurrentUser | undefined) => {
-  const published = ne(jamSession.status, "DRAFT");
-  if (!viewer || canSeeAllSessions(viewer.role)) {
-    return viewer ? undefined : published;
+export const hiddenDrafts = (viewer: CurrentUser) => {
+  if (canSeeAllSessions(viewer.role)) {
+    return;
   }
+  const published = ne(jamSession.status, "DRAFT");
   return canManageSessions(viewer.role)
     ? or(published, eq(jamSession.managerId, viewer.id))
     : published;

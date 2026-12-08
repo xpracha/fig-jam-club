@@ -76,3 +76,37 @@ describe("PastSessions", () => {
     expect(screen.getByText("No past sessions yet.")).toBeInTheDocument();
   });
 });
+
+describe("locked cards (#108)", () => {
+  it.each([
+    ["signedOut", "Log in to see it", "/login"],
+    ["pending", "Waiting for approval", "/waiting"],
+  ] as const)(
+    "send a %s visitor to %s instead of the session",
+    (access, label, href) => {
+      render(<NextSessionCard session={NEXT} access={access} />);
+
+      expect(screen.getByRole("link", { name: label })).toHaveAttribute(
+        "href",
+        href
+      );
+      expect(
+        screen.queryByRole("link", { name: "View setlist" })
+      ).not.toBeInTheDocument();
+    }
+  );
+
+  it("doesn't link a past session's title for a signed-out visitor", () => {
+    render(
+      <PastSessions
+        sessions={[past("funk-soul-jam", "Funk & Soul Jam")]}
+        access="signedOut"
+      />
+    );
+
+    expect(screen.getByText("Funk & Soul Jam")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: /Funk & Soul Jam/u })
+    ).not.toBeInTheDocument();
+  });
+});
