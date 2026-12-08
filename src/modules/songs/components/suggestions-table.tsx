@@ -2,7 +2,6 @@ import { cn } from "cn";
 
 import { formatPersonName, formatSuggestedAt } from "../format";
 import type { SongSuggestion } from "../types";
-import { SongStatus } from "./song-status";
 import {
   cellClass,
   songCellClass,
@@ -20,7 +19,6 @@ const COLUMNS: SongTableColumn[] = [
   { label: "Song" },
   { label: "Genre", className: "hidden lg:table-cell" },
   { label: "Suggested by", className: "hidden lg:table-cell" },
-  { label: "Status", className: "hidden md:table-cell" },
   { label: "Votes" },
   { label: "Actions", srOnly: true },
 ];
@@ -97,22 +95,13 @@ export const SuggestionsTable = ({
       <tr key={song.id}>
         <RowNumber value={song.rank} />
         <td className={songCellClass}>
-          <SongInfo song={song} details={<SuggestionDetails song={song} />}>
-            {song.fromCatalog ? null : (
-              <span className="mt-1 md:hidden">
-                <SongStatus song={song} />
-              </span>
-            )}
-          </SongInfo>
+          <SongInfo song={song} details={<SuggestionDetails song={song} />} />
         </td>
         <td className={cn(cellClass, "hidden lg:table-cell")}>
           {song.genre ?? "—"}
         </td>
         <td className={cn(cellClass, "hidden whitespace-nowrap lg:table-cell")}>
           <SuggestedBy song={song} now={now} />
-        </td>
-        <td className={cn(cellClass, "hidden md:table-cell")}>
-          <SongStatus song={song} />
         </td>
         <td className={cellClass}>
           <SongVoteButton
