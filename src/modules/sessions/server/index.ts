@@ -16,4 +16,5 @@ export {
 export { createSession, updateSession } from "./save-session";
 export { changeSessionState } from "./state";
 export { changeSlotSignUp } from "./sign-ups";
+export { changeListener, getListenerPlaces } from "./listeners";
 export { listMySessions, listSessionsForManagement } from "./manage";

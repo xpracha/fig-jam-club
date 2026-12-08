@@ -13,14 +13,17 @@ import {
 } from "@/modules/users/permissions";
 import { getCurrentUser } from "@/modules/users/server";
 
+import type { ListenerResult } from "./lib/listeners";
 import type { SignUpResult } from "./lib/sign-ups";
 import { sessionHref } from "./routes";
 import {
+  listenerChangeSchema,
   sessionFormSchema,
   sessionStateActionSchema,
   slotChangeSchema,
 } from "./schemas";
 import {
+  changeListener,
   changeSessionState,
   changeSlotSignUp,
   createSession,
@@ -189,6 +192,7 @@ const SIGN_UP_ERRORS: Record<
   otherInstrument: "You're already on another instrument in this song",
   notPlaying: "You're not signed up for this slot",
   notQueued: "You're not in this queue",
+  listener: "You're coming as a listener, stop listening to play instead",
 };
 
 // changeSlotAction — sign up or out of a slot, or join or leave its queue (SIGN-1…3)
@@ -215,6 +219,44 @@ export const changeSlotAction = async (
   const result = await changeSlotSignUp(parsed.data, user);
   if (!result.ok) {
     return { ok: false, error: SIGN_UP_ERRORS[result.reason] };
+  }
+  revalidatePath(sessionHref(parsed.data.sessionId));
+  revalidatePath("/my-jams");
+  return { ok: true };
+};
+
+const LISTENER_ERRORS: Record<
+  Extract<ListenerResult, { ok: false }>["reason"],
+  string
+> = {
+  closed: "Sign-ups for this session are closed",
+  notFound: "This session no longer exists",
+  noListeners: "This session takes no listeners",
+  alreadyIn: "You're already registered as a listener",
+  performer: "You're playing at this session, so you're already in",
+  notRegistered: "You're not registered as a listener",
+};
+
+// changeListenerAction — come to a session as a listener, or stop (LIST-1 … LIST-3)
+export const changeListenerAction = async (
+  input: unknown
+): Promise<ActionResult> => {
+  const parsed = listenerChangeSchema.safeParse(input);
+  if (!parsed.success) {
+    return { ok: false, error: "Invalid input" };
+  }
+
+  const user = await getCurrentUser();
+  if (!user) {
+    return UNAUTHORIZED;
+  }
+  if (parsed.data.kind === "join" && !canSignUp(user.role)) {
+    return { ok: false, error: "Only approved members can register" };
+  }
+
+  const result = await changeListener(parsed.data, user);
+  if (!result.ok) {
+    return { ok: false, error: LISTENER_ERRORS[result.reason] };
   }
   revalidatePath(sessionHref(parsed.data.sessionId));
   revalidatePath("/my-jams");

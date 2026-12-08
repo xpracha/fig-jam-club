@@ -22,7 +22,8 @@ interface AddSongDialogProps {
   /** Songs agenda, most-voted first. */
   agenda: AgendaSong[];
   isOnSetlist: (song: SetlistSongPick) => boolean;
-  onAdd: (song: SetlistSongPick) => void;
+  /** False when the song was refused, e.g. as a duplicate. */
+  onAdd: (song: SetlistSongPick) => boolean;
   /** Genres to choose from for a manually added song. */
   genres?: string[];
   disabled?: boolean;

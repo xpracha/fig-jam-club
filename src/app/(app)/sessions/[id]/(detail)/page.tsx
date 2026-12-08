@@ -3,12 +3,13 @@ import { notFound } from "next/navigation";
 
 import { PageContainer } from "@/components/page-container";
 import { Alert } from "@/components/ui/alert";
+import { ListenerCard } from "@/modules/sessions/components/listener-card";
 import { SessionHeader } from "@/modules/sessions/components/session-header";
 import { Setlist } from "@/modules/sessions/components/setlist";
 import { SlotSignUpProvider } from "@/modules/sessions/components/slot-sign-up-provider";
 import { YourSlotsCard } from "@/modules/sessions/components/your-slots-card";
 import { getSignUpAccess } from "@/modules/sessions/lib/sign-up-access";
-import { getSessionDetail } from "@/modules/sessions/server";
+import { getListenerPlaces, getSessionDetail } from "@/modules/sessions/server";
 import { isEditable } from "@/modules/sessions/state";
 import {
   canManageSession,
@@ -39,6 +40,9 @@ const SessionPage = async ({ params }: PageProps<"/sessions/[id]">) => {
   }
 
   const cancelled = session.status === "CANCELLED";
+  const listeners = cancelled
+    ? null
+    : await getListenerPlaces(session.id, session.listenerCapacity, user.id);
   // Only its manager and admins edit it (JAM-11).
   const canEdit =
     isEditable(session.status) &&
@@ -53,7 +57,12 @@ const SessionPage = async ({ params }: PageProps<"/sessions/[id]">) => {
       <PageContainer className="gap-8">
         <div className="flex flex-col gap-6 sm:flex-row sm:items-start sm:justify-between">
           <SessionHeader session={session} canEdit={canEdit} />
-          {cancelled ? null : <YourSlotsCard setlist={session.setlist} />}
+          {listeners ? (
+            <div className="flex w-full flex-col gap-4 sm:w-72">
+              <YourSlotsCard setlist={session.setlist} />
+              <ListenerCard places={listeners} />
+            </div>
+          ) : null}
         </div>
         {/* Kept only so a saved link still finds the session; everyone was
           signed out when it was cancelled, so there is no setlist to show. */}
