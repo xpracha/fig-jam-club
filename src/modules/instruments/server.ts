@@ -1,6 +1,6 @@
 // Queries and business logic for the instruments module. Server-only: never import this from a client component.
-// The module manages instrument categories (INSTRUMENT_CATEGORY in docs/erd);
-// the club's inventory (CLUB_INSTRUMENT) gets its own functions with #91.
+// The module manages instrument categories (INSTRUMENT_CATEGORY in docs/erd)
+// and the club's inventory of them (CLUB_INSTRUMENT, INST-3).
 import "server-only";
 import { asc, count, eq } from "drizzle-orm";
 
@@ -9,14 +9,20 @@ import {
   removeCategoryFromProfiles,
 } from "@/modules/users/server";
 import { db } from "@/server/db";
-import { instrumentCategory, slot } from "@/server/db/schema";
+import { clubInstrument, instrumentCategory, slot } from "@/server/db/schema";
 
 import type {
   AddCategoryInput,
+  AddClubInstrumentInput,
   RenameCategoryInput,
   SetCategoryActiveInput,
+  SetClubInstrumentQuantityInput,
 } from "./schemas";
-import type { InstrumentCategory, InstrumentCategoryWithUsage } from "./types";
+import type {
+  ClubInstrument,
+  InstrumentCategory,
+  InstrumentCategoryWithUsage,
+} from "./types";
 
 // Categories with how many setlist slots use them, past sessions included.
 const selectCategories = () =>
@@ -103,4 +109,68 @@ export const setCategoryActive = async ({
   if (!active) {
     await removeCategoryFromProfiles(id);
   }
+};
+
+const selectClubInstruments = () =>
+  db
+    .select({
+      id: clubInstrument.id,
+      categoryId: clubInstrument.categoryId,
+      name: instrumentCategory.name,
+      active: instrumentCategory.active,
+      quantity: clubInstrument.quantity,
+    })
+    .from(clubInstrument)
+    .innerJoin(
+      instrumentCategory,
+      eq(instrumentCategory.id, clubInstrument.categoryId)
+    )
+    .$dynamic();
+
+/** The club's inventory, by instrument name. Informational: it limits no slots. */
+export const listClubInstruments = async (): Promise<ClubInstrument[]> =>
+  await selectClubInstruments().orderBy(asc(instrumentCategory.name));
+
+export const getClubInstrument = async (
+  id: string
+): Promise<ClubInstrument | undefined> => {
+  const [row] = await selectClubInstruments().where(eq(clubInstrument.id, id));
+  return row;
+};
+
+export const isCategoryInInventory = async (categoryId: string) => {
+  const row = await db.query.clubInstrument.findFirst({
+    columns: { id: true },
+    where: eq(clubInstrument.categoryId, categoryId),
+  });
+  return row !== undefined;
+};
+
+/** The check above can race another admin; the unique index has the final word. */
+export const isInventoryDuplicate = (error: unknown) =>
+  error instanceof Error &&
+  error.cause instanceof Error &&
+  error.cause.message.includes(
+    "UNIQUE constraint failed: club_instrument.category_id"
+  );
+
+export const addClubInstrument = async (
+  input: AddClubInstrumentInput
+): Promise<void> => {
+  await db.insert(clubInstrument).values(input);
+};
+
+export const setClubInstrumentQuantity = async ({
+  id,
+  quantity,
+}: SetClubInstrumentQuantityInput): Promise<void> => {
+  await db
+    .update(clubInstrument)
+    .set({ quantity })
+    .where(eq(clubInstrument.id, id));
+};
+
+/** Only the inventory row: profiles, sessions and slots use the category, not this. */
+export const removeClubInstrument = async (id: string): Promise<void> => {
+  await db.delete(clubInstrument).where(eq(clubInstrument.id, id));
 };
