@@ -87,7 +87,7 @@ export const AddSongPanel = ({
             setlist are marked.
           </p>
           <ul className="flex flex-col">
-            {agenda.map((song, index) => (
+            {agenda.map((song) => (
               <SongPickRow
                 key={song.id}
                 title={song.title}
@@ -97,7 +97,6 @@ export const AddSongPanel = ({
                 picked={isOnSetlist(fromAgenda(song))}
                 actionLabel="Add"
                 pickedLabel="Added"
-                primary={index === 0}
                 disabled={disabled}
                 onPick={() => onAdd(fromAgenda(song))}
               />
