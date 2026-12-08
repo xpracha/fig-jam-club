@@ -32,7 +32,7 @@ export default async function ProfilePage() {
   }
 
   return (
-    <PageContainer>
+    <PageContainer width="form">
       <div className="flex items-center gap-3">
         <h1 className="type-heading-xl">Profile</h1>
         {profile.status === "APPROVED" ? (
@@ -42,7 +42,7 @@ export default async function ProfilePage() {
         )}
       </div>
 
-      <Card className="max-w-lg">
+      <Card>
         <CardContent>
           <div className="flex flex-col gap-6">
             <div className="flex items-center gap-4">

@@ -36,6 +36,10 @@ export const ProfileForm = ({
   const form = useForm<UpdateProfileInput>({
     resolver: zodResolver(updateProfileSchema),
     defaultValues,
+    // Next keeps a visited page's form (Activity): show what the server has
+    // now (e.g. an instrument an admin hid), but keep fields being edited.
+    values: defaultValues,
+    resetOptions: { keepDirtyValues: true },
   });
   const { isDirty, isSubmitting } = form.formState;
 
