@@ -19,7 +19,7 @@ import type { SuggestSongInput } from "./schemas";
 import {
   addSuggestion,
   getAgendaTab,
-  getCatalogueTrackStates,
+  getAgendaTrackStates,
   getSongGenres,
   getSuggestion,
   removeSuggestion,
@@ -194,7 +194,7 @@ describe("addSuggestion", () => {
 
   it("points to the existing song instead of adding a duplicate (SONG-3)", async () => {
     const before = await db.$count(song);
-    // Same catalog track as "Get Lucky" in the catalogue.
+    // Same catalog track as "Get Lucky" in the song agenda.
     expect(
       await addSuggestion(
         { source: "catalog", externalId: "67238735" },
@@ -339,9 +339,9 @@ describe("suggestAgain", () => {
   });
 });
 
-describe("getCatalogueTrackStates", () => {
+describe("getAgendaTrackStates", () => {
   it("tells where the agenda has each catalog track, without manual or kept-only songs", async () => {
-    const states = await getCatalogueTrackStates(TEST_NOW);
+    const states = await getAgendaTrackStates(TEST_NOW);
     // "Dreams" is suggested, "Get Lucky" on an upcoming setlist.
     expect(states["63480987"]).toEqual({ tab: "suggestions" });
     expect(states["67238735"]).toEqual({ tab: "on-setlist" });

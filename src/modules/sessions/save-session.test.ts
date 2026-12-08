@@ -129,7 +129,7 @@ describe("createSessionAction", () => {
     ]);
   });
 
-  it("adds a manual song to the catalogue, without a suggestion", async () => {
+  it("adds a manual song to the club's songs, without a suggestion", async () => {
     await created();
 
     const [added] = await db
@@ -145,7 +145,7 @@ describe("createSessionAction", () => {
     ).toBe(0);
   });
 
-  it("reuses a catalogue song entered manually again", async () => {
+  it("reuses a club song entered manually again", async () => {
     const id = await created({
       ...FORM,
       setlist: [

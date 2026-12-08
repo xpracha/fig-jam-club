@@ -22,7 +22,7 @@ export interface SuggestionRow {
   votes: VoteRow[];
 }
 
-// toClubSong — song row to the club's catalogue entry
+// toClubSong — song row to one of the club's songs
 export const toClubSong = (row: SongRow): ClubSong => ({
   id: row.id,
   title: row.title,

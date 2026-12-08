@@ -244,7 +244,7 @@ interface ManualSongFormProps {
   submitLabel: string;
   /** Also ask for the optional link and genre (song suggestions, SONG-2). */
   withDetails?: boolean;
-  /** Genres to choose from (the ones already in the catalogue). */
+  /** Genres to choose from (the ones the club's songs already have). */
   genres?: string[];
   disabled?: boolean;
 }
