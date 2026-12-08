@@ -1,5 +1,5 @@
 import { TableEmpty } from "@/components/data-table/table-states";
-import { Card, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Table,
   TableBody,
@@ -29,7 +29,9 @@ export const ClubInventory = ({ items, categories }: ClubInventoryProps) => {
           <h2 id="club-inventory-title">Club inventory</h2>
         </CardTitle>
       </CardHeader>
-      <AddClubInstrumentForm categories={addable} />
+      <CardContent>
+        <AddClubInstrumentForm categories={addable} />
+      </CardContent>
       <Table aria-labelledby="club-inventory-title">
         <TableHeader>
           <TableRow>

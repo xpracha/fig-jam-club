@@ -4,7 +4,7 @@ import { Suspense } from "react";
 
 import { PageContainer } from "@/components/page-container";
 import { ButtonLink } from "@/components/ui/button-link";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getSignedInUser } from "@/modules/users/server";
 
@@ -24,11 +24,16 @@ const WaitingContent = async () => {
 
   return (
     <Card className="max-w-lg">
-      <CardContent>
-        <div className="flex flex-col items-start gap-4">
+      <CardHeader>
+        <CardTitle>
+          {/* The page's only heading, so it keeps the page-title size. */}
           <h1 className="type-heading-xl">
             Your account is waiting for approval
           </h1>
+        </CardTitle>
+      </CardHeader>
+      <CardContent>
+        <div className="flex flex-col items-start gap-4">
           <p className="text-muted-foreground">
             Thanks for signing up, {user.name}! An admin will review your
             registration. Once it&apos;s approved, you can see the sessions,

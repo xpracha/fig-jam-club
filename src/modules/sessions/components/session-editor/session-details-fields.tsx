@@ -1,6 +1,6 @@
 import { Controller, useFormContext } from "react-hook-form";
 
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Field,
   FieldDescription,
@@ -21,7 +21,9 @@ export const SessionDetailsFields = () => {
   return (
     <Card>
       <CardHeader>
-        <h2 className="type-heading-md">Session details</h2>
+        <CardTitle>
+          <h2>Session details</h2>
+        </CardTitle>
       </CardHeader>
       <CardContent>
         <FieldGroup>

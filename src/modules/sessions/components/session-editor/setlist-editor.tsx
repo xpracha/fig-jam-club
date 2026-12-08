@@ -8,7 +8,15 @@ import { useFormContext, useWatch } from "react-hook-form";
 
 import { SongCover } from "@/components/song-cover";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Empty, EmptyDescription } from "@/components/ui/empty";
+import { FieldError } from "@/components/ui/field";
 import { catalogProvider } from "@/modules/songs/catalog/provider";
 
 import type {
@@ -68,9 +76,11 @@ export const SetlistEditor = ({
     <Card>
       <CardHeader>
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="type-heading-md">
-            Setlist · {count} {count === 1 ? "song" : "songs"}
-          </h2>
+          <CardTitle>
+            <h2>
+              Setlist · {count} {count === 1 ? "song" : "songs"}
+            </h2>
+          </CardTitle>
           {disabled ? null : (
             <div className="flex flex-wrap items-center gap-2">
               <AddSlotsToAllDialog
@@ -82,17 +92,17 @@ export const SetlistEditor = ({
             </div>
           )}
         </div>
-        <p className="text-muted-foreground text-xs">
-          Drag or use the arrows to reorder
-        </p>
+        <CardDescription>Drag or use the arrows to reorder</CardDescription>
       </CardHeader>
       <CardContent>
         <div className="flex flex-col gap-2">
           {count === 0 ? (
-            <p className="rounded-card edge border-border text-muted-foreground border-dashed p-4 text-sm">
-              No songs yet. Use Add song to pick from the agenda,{" "}
-              {catalogProvider.name} or add one manually.
-            </p>
+            <Empty>
+              <EmptyDescription>
+                No songs yet. Use Add song to pick from the agenda,{" "}
+                {catalogProvider.name} or add one manually.
+              </EmptyDescription>
+            </Empty>
           ) : (
             <ol aria-label="Setlist" className="flex flex-col gap-2">
               {items.map((item, index) => (
@@ -186,9 +196,8 @@ export const SetlistEditor = ({
               ))}
             </ol>
           )}
-          {error ? (
-            <p className="text-destructive text-xs font-semibold">{error}</p>
-          ) : null}
+          {/* Announced to screen readers when it appears. */}
+          <FieldError>{error}</FieldError>
         </div>
       </CardContent>
     </Card>

@@ -4,6 +4,7 @@ import { X } from "lucide-react";
 import { useFormContext, useFormState, useWatch } from "react-hook-form";
 
 import { Button } from "@/components/ui/button";
+import { FieldError } from "@/components/ui/field";
 import { NumberStepper } from "@/components/ui/number-stepper";
 
 import { SLOT_CAPACITY_MAX } from "../../schemas";
@@ -121,9 +122,8 @@ export const SongSlots = ({
           />
         </div>
       )}
-      {error ? (
-        <p className="text-destructive text-xs font-semibold">{error}</p>
-      ) : null}
+      {/* Announced to screen readers when it appears. */}
+      <FieldError>{error}</FieldError>
     </div>
   );
 };

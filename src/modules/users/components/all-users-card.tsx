@@ -4,7 +4,7 @@ import { useSearchParams } from "next/navigation";
 
 import { FilterBar } from "@/components/filters/filter-bar";
 import { FilterMenu } from "@/components/filters/filter-menu";
-import { Card, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 import { formatFullName } from "../format";
 import { ACCOUNT_STATUSES, ROLES, ROLE_LABELS } from "../types";
@@ -62,12 +62,12 @@ export const AllUsersCard = ({ users, currentUserId }: AllUsersCardProps) => {
           <h2 id="all-users-title">All users</h2>
         </CardTitle>
       </CardHeader>
-      <div className="px-5">
+      <CardContent>
         <FilterBar clearParams={["role", "status"]}>
           <FilterMenu label="Role" param="role" options={ROLE_OPTIONS} />
           <FilterMenu label="Status" param="status" options={STATUS_OPTIONS} />
         </FilterBar>
-      </div>
+      </CardContent>
       <AllUsersTable
         users={shown}
         currentUserId={currentUserId}

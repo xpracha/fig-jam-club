@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { PageContainer } from "@/components/page-container";
+import { Alert } from "@/components/ui/alert";
 import { SessionHeader } from "@/modules/sessions/components/session-header";
 import { Setlist } from "@/modules/sessions/components/setlist";
 import { SlotSignUpProvider } from "@/modules/sessions/components/slot-sign-up-provider";
@@ -57,10 +58,10 @@ const SessionPage = async ({ params }: PageProps<"/sessions/[id]">) => {
         {/* Kept only so a saved link still finds the session; everyone was
           signed out when it was cancelled, so there is no setlist to show. */}
         {cancelled ? (
-          <p className="rounded-card edge border-border bg-muted p-4">
+          <Alert variant="warning">
             This session was cancelled. Everyone who signed up was signed out
             and notified by email.
-          </p>
+          </Alert>
         ) : (
           <Setlist setlist={session.setlist} />
         )}

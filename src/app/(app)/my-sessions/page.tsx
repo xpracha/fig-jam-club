@@ -5,6 +5,7 @@ import { Suspense } from "react";
 
 import { PageContainer } from "@/components/page-container";
 import { ButtonLink } from "@/components/ui/button-link";
+import { Empty, EmptyDescription } from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
 import { MySessionCard } from "@/modules/sessions/components/manage/my-session-card";
 import { NEW_SESSION_HREF } from "@/modules/sessions/routes";
@@ -44,13 +45,13 @@ const MySessionsContent = async () => {
       </div>
 
       {sessions.length === 0 ? (
-        <div className="rounded-card edge border-border flex flex-col items-start gap-3 border-dashed p-6">
-          <p className="text-muted-foreground">
+        <Empty>
+          <EmptyDescription>
             {seesAll
               ? "There are no upcoming sessions."
               : "You don't manage any upcoming session."}
-          </p>
-        </div>
+          </EmptyDescription>
+        </Empty>
       ) : (
         <ul className="flex flex-col gap-5">
           {sessions.map((session) => (

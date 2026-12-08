@@ -46,8 +46,10 @@ export const UserMobileMenu = async () => {
   if (!user) {
     return (
       <MobileMenu items={[]}>
-        <MobileMenuLink href="/login">Log in</MobileMenuLink>
-        <MobileMenuLink href="/signup">Sign up</MobileMenuLink>
+        <MobileMenuGroup>
+          <MobileMenuLink href="/login">Log in</MobileMenuLink>
+          <MobileMenuLink href="/signup">Sign up</MobileMenuLink>
+        </MobileMenuGroup>
       </MobileMenu>
     );
   }

@@ -35,7 +35,7 @@ export const AddCategoryForm = () => {
       id="add-instrument-form"
       noValidate
       onSubmit={form.handleSubmit(onSubmit)}
-      className="flex items-start gap-3 px-5"
+      className="flex items-start gap-3"
     >
       <Controller
         name="name"

@@ -4,6 +4,7 @@ import { useOptimistic, useTransition } from "react";
 import { toast } from "sonner";
 
 import { ButtonLink } from "@/components/ui/button-link";
+import { Empty, EmptyContent, EmptyDescription } from "@/components/ui/empty";
 import { changeSlotAction } from "@/modules/sessions/actions";
 
 import type { MyJam, MySignup } from "../types";
@@ -62,14 +63,16 @@ export const MyJamsList = ({ jams: serverJams }: MyJamsListProps) => {
 
   if (jams.length === 0) {
     return (
-      <div className="rounded-card edge border-border flex flex-col items-start gap-3 border-dashed p-6">
-        <p className="text-muted-foreground">
+      <Empty>
+        <EmptyDescription>
           You are not signed up for any upcoming session.
-        </p>
-        <ButtonLink href="/sessions" variant="cta">
-          Browse sessions
-        </ButtonLink>
-      </div>
+        </EmptyDescription>
+        <EmptyContent>
+          <ButtonLink href="/sessions" variant="cta">
+            Browse sessions
+          </ButtonLink>
+        </EmptyContent>
+      </Empty>
     );
   }
 

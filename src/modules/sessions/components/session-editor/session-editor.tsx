@@ -4,6 +4,8 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useState } from "react";
 import { FormProvider, useForm } from "react-hook-form";
 
+import { Alert } from "@/components/ui/alert";
+
 import { sessionFormSchema } from "../../schemas";
 import type { SessionFormInput } from "../../schemas";
 import { isEditable } from "../../state";
@@ -94,10 +96,10 @@ export const SessionEditor = ({
         />
 
         {editable ? null : (
-          <p className="rounded-card edge border-border bg-muted p-4 text-sm">
+          <Alert variant="info">
             This session is {state === "FINISHED" ? "finished" : "cancelled"}{" "}
             and can no longer be edited.
-          </p>
+          </Alert>
         )}
 
         <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
