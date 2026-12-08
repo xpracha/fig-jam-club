@@ -1,7 +1,13 @@
 // Zod schemas for the songs module. Browser-safe: used by pages, forms and server actions.
 import { z } from "zod";
 
-import { ON_SETLIST_SORTS, PLAYED_SORTS, SUGGESTION_SORTS } from "./types";
+import {
+  FIRST_DIRS,
+  ON_SETLIST_SORTS,
+  PLAYED_SORTS,
+  SORT_DIRS,
+  SUGGESTION_SORTS,
+} from "./types";
 import type { AgendaParams } from "./types";
 
 const MAX_QUERY_LENGTH = 100;
@@ -20,9 +26,16 @@ const agendaSearchSchema = z.object({
   ),
   q: z.preprocess(
     firstValue,
-    z.string().trim().max(MAX_QUERY_LENGTH).catch("")
+    // Cut, not dropped: "Show it" links a duplicate by its title, which may
+    // be longer (manual titles allow 200 characters).
+    z
+      .string()
+      .trim()
+      .transform((q) => q.slice(0, MAX_QUERY_LENGTH))
+      .catch("")
   ),
   sort: text.catch(undefined),
+  dir: text.catch(undefined),
   genre: text.catch(undefined),
   artist: text.catch(undefined),
 });
@@ -36,30 +49,38 @@ const isOneOf = <T extends string>(
 export const parseAgendaParams = (
   searchParams: Record<string, string | string[] | undefined>
 ): AgendaParams => {
-  const { tab, q, sort, genre, artist } =
+  const { tab, q, sort, dir, genre, artist } =
     agendaSearchSchema.parse(searchParams);
   const filters = { q, genre: genre ?? null, artist: artist ?? null };
+  // Without a valid direction, the column's own first direction applies.
+  const validDir = isOneOf(SORT_DIRS, dir) ? dir : undefined;
 
   switch (tab) {
     case "played": {
+      const playedSort = isOneOf(PLAYED_SORTS, sort) ? sort : "date";
       return {
         ...filters,
         tab,
-        sort: isOneOf(PLAYED_SORTS, sort) ? sort : "recent",
+        sort: playedSort,
+        dir: validDir ?? FIRST_DIRS.played[playedSort],
       };
     }
     case "on-setlist": {
+      const onSetlistSort = isOneOf(ON_SETLIST_SORTS, sort) ? sort : "date";
       return {
         ...filters,
         tab,
-        sort: isOneOf(ON_SETLIST_SORTS, sort) ? sort : "date",
+        sort: onSetlistSort,
+        dir: validDir ?? FIRST_DIRS["on-setlist"][onSetlistSort],
       };
     }
     default: {
+      const suggestionSort = isOneOf(SUGGESTION_SORTS, sort) ? sort : "votes";
       return {
         ...filters,
         tab,
-        sort: isOneOf(SUGGESTION_SORTS, sort) ? sort : "votes",
+        sort: suggestionSort,
+        dir: validDir ?? FIRST_DIRS.suggestions[suggestionSort],
       };
     }
   }

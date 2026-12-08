@@ -8,24 +8,37 @@ import { sessionHref } from "@/modules/sessions/routes";
 import { formatPlayedDate } from "../format";
 import { songsHref } from "../routes";
 import { parseAgendaParams } from "../schemas";
-import type { PlayedSong } from "../types";
+import type { PlayedParams, PlayedSong } from "../types";
 import {
   cellClass,
   songCellClass,
-  RowNumber,
   SongInfo,
   SongTable,
   SongTableEmpty,
+  sortLink,
 } from "./song-table";
 import type { SongTableColumn } from "./song-table";
 import { SuggestAgainButton } from "./suggest-again-button";
 
-const COLUMNS: SongTableColumn[] = [
-  { label: "#" },
-  { label: "Song" },
-  { label: "Genre", className: "hidden lg:table-cell" },
+const columns = (params: PlayedParams): SongTableColumn[] => [
+  {
+    label: "Song",
+    sorts: [
+      sortLink(params, "title", "Title"),
+      sortLink(params, "artist", "Artist"),
+    ],
+  },
+  {
+    label: "Genre",
+    className: "hidden lg:table-cell",
+    sorts: [sortLink(params, "genre", "Genre")],
+  },
   { label: "Played at", className: "hidden md:table-cell" },
-  { label: "Date", className: "hidden md:table-cell" },
+  {
+    label: "Date",
+    className: "hidden md:table-cell",
+    sorts: [sortLink(params, "date", "Date")],
+  },
   { label: "Times played", srOnly: true, className: "hidden md:table-cell" },
   { label: "Actions", srOnly: true },
 ];
@@ -80,6 +93,8 @@ const TimesPlayed = ({ count }: { count: number }) =>
 
 interface PlayedTableProps {
   rows: PlayedSong[];
+  /** The tab's sort and filters, for the sortable column headers. */
+  params: PlayedParams;
   /** The viewer may suggest songs (members and up). */
   canSuggest: boolean;
   filtered: boolean;
@@ -88,56 +103,61 @@ interface PlayedTableProps {
 // PlayedTable — songs of sessions that took place, with when and where they were played (SONG-7)
 export const PlayedTable = ({
   rows,
+  params,
   canSuggest,
   filtered,
-}: PlayedTableProps) => (
-  <SongTable caption="Played songs" columns={COLUMNS}>
-    {rows.length === 0 ? (
-      <SongTableEmpty colSpan={COLUMNS.length}>
-        {filtered
-          ? "No played songs match your search."
-          : "Nothing played yet. Songs move here once their session has taken place."}
-      </SongTableEmpty>
-    ) : null}
-    {rows.map((song, index) => (
-      <tr key={song.id}>
-        <RowNumber value={index + 1} />
-        {/* A table cell, not a control; its text sits deeper inside SongInfo. */}
-        {/* oxlint-disable-next-line jsx-a11y/control-has-associated-label */}
-        <td className={songCellClass}>
-          <SongInfo song={song}>
-            <span className="mt-1 flex flex-wrap gap-x-2 text-sm md:hidden">
-              <SessionLink song={song} />
-              <time dateTime={song.lastPlayed.startsAt}>
-                {formatPlayedDate(song.lastPlayed.startsAt)}
-              </time>
-              <TimesPlayed count={song.timesPlayed} />
-            </span>
-          </SongInfo>
-        </td>
-        <td className={cn(cellClass, "hidden lg:table-cell")}>
-          {song.genre ?? "—"}
-        </td>
-        <td className={cn(cellClass, "hidden md:table-cell")}>
-          <SessionLink song={song} />
-        </td>
-        <td className={cn(cellClass, "hidden whitespace-nowrap md:table-cell")}>
-          <time dateTime={song.lastPlayed.startsAt}>
-            {formatPlayedDate(song.lastPlayed.startsAt)}
-          </time>
-        </td>
-        <td
-          className={cn(
-            cellClass,
-            "hidden text-right whitespace-nowrap md:table-cell"
-          )}
-        >
-          <TimesPlayed count={song.timesPlayed} />
-        </td>
-        <td className={cn(cellClass, "w-px text-right")}>
-          <PlayedAction song={song} canSuggest={canSuggest} />
-        </td>
-      </tr>
-    ))}
-  </SongTable>
-);
+}: PlayedTableProps) => {
+  const tableColumns = columns(params);
+  return (
+    <SongTable caption="Played songs" columns={tableColumns}>
+      {rows.length === 0 ? (
+        <SongTableEmpty colSpan={tableColumns.length}>
+          {filtered
+            ? "No played songs match your search."
+            : "Nothing played yet. Songs move here once their session has taken place."}
+        </SongTableEmpty>
+      ) : null}
+      {rows.map((song) => (
+        <tr key={song.id}>
+          {/* A table cell, not a control; its text sits deeper inside SongInfo. */}
+          {/* oxlint-disable-next-line jsx-a11y/control-has-associated-label */}
+          <td className={songCellClass}>
+            <SongInfo song={song}>
+              <span className="mt-1 flex flex-wrap gap-x-2 text-sm md:hidden">
+                <SessionLink song={song} />
+                <time dateTime={song.lastPlayed.startsAt}>
+                  {formatPlayedDate(song.lastPlayed.startsAt)}
+                </time>
+                <TimesPlayed count={song.timesPlayed} />
+              </span>
+            </SongInfo>
+          </td>
+          <td className={cn(cellClass, "hidden lg:table-cell")}>
+            {song.genre ?? "—"}
+          </td>
+          <td className={cn(cellClass, "hidden md:table-cell")}>
+            <SessionLink song={song} />
+          </td>
+          <td
+            className={cn(cellClass, "hidden whitespace-nowrap md:table-cell")}
+          >
+            <time dateTime={song.lastPlayed.startsAt}>
+              {formatPlayedDate(song.lastPlayed.startsAt)}
+            </time>
+          </td>
+          <td
+            className={cn(
+              cellClass,
+              "hidden text-right whitespace-nowrap md:table-cell"
+            )}
+          >
+            <TimesPlayed count={song.timesPlayed} />
+          </td>
+          <td className={cn(cellClass, "w-px text-right")}>
+            <PlayedAction song={song} canSuggest={canSuggest} />
+          </td>
+        </tr>
+      ))}
+    </SongTable>
+  );
+};

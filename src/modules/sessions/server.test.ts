@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { getSongAgenda } from "@/modules/songs/server";
 import { getCurrentUser } from "@/modules/users/server";
 import type * as UsersServer from "@/modules/users/server";
 import type { CurrentUser } from "@/modules/users/types";
@@ -16,7 +17,6 @@ import {
   getSessionDetail,
   getSessionsInMonth,
   getSetlistSongSessions,
-  getSongAgenda,
   getUpcomingSessions,
 } from "./server";
 

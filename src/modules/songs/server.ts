@@ -3,6 +3,7 @@ import "server-only";
 import { and, eq, inArray, notInArray } from "drizzle-orm";
 
 import { getSetlistSongSessions } from "@/modules/sessions/server";
+import type { AgendaSong as SetlistCandidate } from "@/modules/sessions/types";
 import type { CurrentUser } from "@/modules/users/types";
 import { db } from "@/server/db";
 import {
@@ -28,7 +29,7 @@ import {
   toAgenda,
 } from "./lib/agenda";
 import type { Agenda, AgendaData } from "./lib/agenda";
-import { toAgendaSong, toClubSong } from "./lib/rows";
+import { toAgendaSong, toClubSong, toVotedSong } from "./lib/rows";
 import type { SuggestSongInput } from "./schemas";
 import type {
   AgendaParams,
@@ -90,7 +91,12 @@ export const getAgendaTab = async (
     case "played": {
       return {
         tab: "played",
-        rows: sortPlayed(filterSongs(agenda.played, params), params.sort),
+        params,
+        rows: sortPlayed(
+          filterSongs(agenda.played, params),
+          params.sort,
+          params.dir
+        ),
         counts,
         genres: listValues(agenda.played, "genre"),
         artists: listValues(agenda.played, "artist"),
@@ -99,7 +105,12 @@ export const getAgendaTab = async (
     case "on-setlist": {
       return {
         tab: "on-setlist",
-        rows: sortOnSetlist(filterSongs(agenda.onSetlist, params), params.sort),
+        params,
+        rows: sortOnSetlist(
+          filterSongs(agenda.onSetlist, params),
+          params.sort,
+          params.dir
+        ),
         counts,
         genres: listValues(agenda.onSetlist, "genre"),
         artists: listValues(agenda.onSetlist, "artist"),
@@ -108,9 +119,11 @@ export const getAgendaTab = async (
     default: {
       return {
         tab: "suggestions",
+        params,
         rows: sortSuggestions(
           filterSongs(agenda.suggestions, params),
-          params.sort
+          params.sort,
+          params.dir
         ),
         counts,
         genres: listValues(agenda.suggestions, "genre"),
@@ -118,6 +131,18 @@ export const getAgendaTab = async (
       };
     }
   }
+};
+
+/**
+ * Setlist candidates from the song agenda: the suggested songs, most-voted
+ * first (JAM-2). Songs kept only as the club's copy, on setlists or played,
+ * have no suggestion; the editor finds them by search instead.
+ */
+export const getSongAgenda = async (): Promise<SetlistCandidate[]> => {
+  const rows = await db.query.songSuggestion.findMany({
+    with: { song: true, votes: { columns: { userId: true } } },
+  });
+  return rows.map(toVotedSong).toSorted((a, b) => b.votes - a.votes);
 };
 
 // getSuggestion — one "Suggestions" row as the viewer sees it, or null when

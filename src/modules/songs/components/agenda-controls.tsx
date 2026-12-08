@@ -39,12 +39,26 @@ export const AgendaSearch = ({ params }: { params: AgendaParams }) => {
   // The timer runs after this render, so it reads the params from a ref:
   // a filter picked while typing must not be undone by the search.
   const latestParams = useRef(params);
+  // Searches this field sent and the URL hasn't shown yet, to tell them from
+  // other navigations. Each is forgotten once it arrives, so an outside link
+  // to a text searched earlier still reaches the field.
+  const sent = useRef(new Set<string>());
 
   useEffect(() => {
     latestParams.current = params;
   });
   // Switching tabs remounts the search; a pending timer would bring the old tab back.
   useEffect(() => () => clearTimeout(timer.current), []);
+  // Another navigation changed the search (e.g. "Show it" on a duplicate
+  // suggestion): show it in the field, so it can be edited or cleared.
+  useEffect(() => {
+    if (sent.current.delete(params.q)) {
+      return;
+    }
+    clearTimeout(timer.current);
+    sent.current.clear();
+    setQuery(params.q);
+  }, [params.q]);
 
   const search = (value: string) => {
     setQuery(value);
@@ -53,6 +67,7 @@ export const AgendaSearch = ({ params }: { params: AgendaParams }) => {
       const q = value.trim();
       const { current } = latestParams;
       if (q !== current.q) {
+        sent.current.add(q);
         replace(songsHref({ ...current, q }));
       }
     }, SEARCH_DELAY_MS);
@@ -81,13 +96,13 @@ export interface FilterOption {
 }
 
 interface FilterMenuProps {
-  /** "Sort", "Genre", … — shown on the button and as the menu heading. */
+  /** "Genre", "Artist" — shown on the button and as the menu heading. */
   label: string;
   value: string;
   options: FilterOption[];
 }
 
-// FilterMenu — "Sort: Most votes ▾" button with a single-choice menu
+// FilterMenu — "Genre: Rock ▾" button with a single-choice menu
 export const FilterMenu = ({ label, value, options }: FilterMenuProps) => {
   const replace = useReplace();
   const selected = options.find((option) => option.value === value);

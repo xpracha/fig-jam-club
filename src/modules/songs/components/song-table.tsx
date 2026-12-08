@@ -1,10 +1,33 @@
 import { cn } from "cn";
+import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
+import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { SongCover } from "@/components/song-cover";
 import { Skeleton, SkeletonText } from "@/components/ui/skeleton";
 
-import type { SongBase } from "../types";
+import { sortHref } from "../routes";
+import type { SongsRoute } from "../routes";
+import type { AgendaParams, SongBase, SortDir } from "../types";
+
+/** A link in a column header that sorts the table. */
+export interface SortLink {
+  label: string;
+  href: SongsRoute;
+  /** The direction the table is sorted in by this link; null when it isn't. */
+  dir: SortDir | null;
+}
+
+// sortLink — the header link that sorts the agenda by `sort` (SONG-5)
+export const sortLink = <P extends AgendaParams>(
+  params: P,
+  sort: P["sort"],
+  label: string
+): SortLink => ({
+  label,
+  href: sortHref(params, sort),
+  dir: params.sort === sort ? params.dir : null,
+});
 
 export interface SongTableColumn {
   label: string;
@@ -12,7 +35,58 @@ export interface SongTableColumn {
   className?: string;
   /** Only for screen readers (e.g. the actions column). */
   srOnly?: boolean;
+  /** Sort links shown instead of the label, e.g. Title and Artist for the song. */
+  sorts?: SortLink[];
 }
+
+const SORT_ICONS = { asc: ArrowUp, desc: ArrowDown };
+const ARIA_SORT = { asc: "ascending", desc: "descending" } as const;
+
+// SortHeaderLink — click to sort by the column, again to reverse
+const SortHeaderLink = ({ sort }: { sort: SortLink }) => {
+  const Icon = sort.dir ? SORT_ICONS[sort.dir] : ArrowUpDown;
+  return (
+    <Link
+      href={sort.href}
+      scroll={false}
+      className={cn(
+        "focus-ring hover:text-foreground inline-flex items-center gap-1 rounded-sm uppercase",
+        sort.dir && "text-foreground"
+      )}
+    >
+      {sort.label}
+      {/* aria-sort on the header can't tell Title from Artist. */}
+      {sort.dir ? (
+        <span className="sr-only">, sorted {ARIA_SORT[sort.dir]}</span>
+      ) : null}
+      <Icon aria-hidden className="size-3.5" />
+    </Link>
+  );
+};
+
+// HeaderContent — the column's sort links, or its plain label
+const HeaderContent = ({ column }: { column: SongTableColumn }) => {
+  if (column.sorts) {
+    return (
+      <span className="inline-flex items-center gap-3">
+        {column.sorts.map((sort) => (
+          <SortHeaderLink key={sort.label} sort={sort} />
+        ))}
+      </span>
+    );
+  }
+  return column.srOnly ? (
+    <span className="sr-only">{column.label}</span>
+  ) : (
+    column.label
+  );
+};
+
+// ariaSort — "ascending" / "descending" on the header the table is sorted by
+const ariaSort = (column: SongTableColumn) => {
+  const active = column.sorts?.find((sort) => sort.dir !== null)?.dir;
+  return active ? ARIA_SORT[active] : undefined;
+};
 
 /** Shared padding of every cell; combine with the column's className. */
 export const cellClass =
@@ -38,17 +112,14 @@ export const SongTable = ({ caption, columns, children }: SongTableProps) => (
             <th
               key={column.label}
               scope="col"
+              aria-sort={ariaSort(column)}
               className={cn(
                 cellClass,
                 "text-muted-foreground py-3 font-mono text-xs font-semibold tracking-widest whitespace-nowrap uppercase",
                 column.className
               )}
             >
-              {column.srOnly ? (
-                <span className="sr-only">{column.label}</span>
-              ) : (
-                column.label
-              )}
+              <HeaderContent column={column} />
             </th>
           ))}
         </tr>

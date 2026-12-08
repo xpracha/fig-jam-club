@@ -8,6 +8,7 @@ import type { CurrentUser } from "@/modules/users/types";
 
 import type { AgendaSong, OnSetlistSong, SongSuggestion } from "../types";
 import {
+  denseRank,
   filterSongs,
   findDuplicate,
   isUpcoming,
@@ -77,10 +78,31 @@ const suggestion = (
   id: string,
   votes: number,
   title: string,
-  suggestedAt: string
-) => ({ id, votes, title, artist: "A", suggestedAt }) as SongSuggestion;
+  suggestedAt: string,
+  more: Partial<SongSuggestion> = {}
+) =>
+  ({
+    id,
+    votes,
+    title,
+    artist: "A",
+    genre: null,
+    suggestedAt,
+    ...more,
+  }) as SongSuggestion;
 
 const ids = (rows: { id: string }[]) => rows.map(({ id }) => id);
+
+// voters — that many different voter ids
+const voters = (count: number) =>
+  Array.from({ length: count }, (_voter, index) => `v${index}`);
+
+// ranks — each row's id with its place by votes
+const ranks = (rows: SongSuggestion[]) =>
+  rows.map(({ id, rank }) => [id, rank]);
+
+// rankAll — the place of every count among all of them
+const rankAll = (counts: number[]) => counts.map(denseRank(counts));
 
 // timed — a session's start and state, for the date rules
 const timed = (startsAt: string, status: SessionState) => ({
@@ -220,6 +242,52 @@ describe("toAgenda", () => {
     );
     expect(row).toMatchObject({ votes: 2, voted: true, own: true });
   });
+
+  it("ranks suggestions by votes among all of them, kept by filters", () => {
+    const { suggestions } = toAgenda(
+      {
+        suggestions: [
+          song("1", { voterIds: voters(1), genre: "Soul" }),
+          song("2", { voterIds: voters(3) }),
+          song("3", { voterIds: voters(3), genre: "Soul" }),
+        ],
+        songs: [],
+        setlistSongs: [],
+      },
+      MEMBER,
+      NOW
+    );
+    expect(ranks(suggestions)).toEqual([
+      ["1", 2],
+      ["2", 1],
+      ["3", 1],
+    ]);
+    const soul = filterSongs(suggestions, {
+      q: "",
+      genre: "Soul",
+      artist: null,
+    });
+    expect(ranks(soul)).toEqual([
+      ["1", 2],
+      ["3", 1],
+    ]);
+  });
+});
+
+describe("denseRank", () => {
+  it("gives equal vote counts the same place without skipping a number", () => {
+    expect(rankAll([5, 5, 3])).toEqual([1, 1, 2]);
+    expect(rankAll([7, 4, 4, 2])).toEqual([1, 2, 2, 3]);
+    expect(rankAll([6, 2, 2])).toEqual([1, 2, 2]);
+  });
+
+  it("puts everyone first when all have the same votes", () => {
+    expect(rankAll([0, 0, 0])).toEqual([1, 1, 1]);
+  });
+
+  it("doesn't depend on the order of the counts", () => {
+    expect(rankAll([1, 3, 2, 3])).toEqual([3, 1, 2, 1]);
+  });
 });
 
 // removeBlock — what stops the author deleting the song
@@ -315,17 +383,51 @@ describe("filterSongs", () => {
 
 describe("sorting", () => {
   const rows = [
-    suggestion("1", 3, "B", "2026-10-02T10:00:00Z"),
-    suggestion("2", 9, "C", "2026-10-01T10:00:00Z"),
-    suggestion("3", 3, "A", "2026-10-03T10:00:00Z"),
+    suggestion("1", 3, "B", "2026-10-02T10:00:00Z", {
+      artist: "Zappa",
+      genre: "Rock",
+    }),
+    suggestion("2", 9, "C", "2026-10-01T10:00:00Z", { artist: "Adele" }),
+    suggestion("3", 3, "A", "2026-10-03T10:00:00Z", {
+      artist: "Moby",
+      genre: "Pop",
+    }),
   ];
 
-  it("sorts suggestions by votes, ties by title", () => {
-    expect(ids(sortSuggestions(rows, "votes"))).toEqual(["2", "3", "1"]);
+  it("sorts suggestions by votes either way, ties always by title A → Z", () => {
+    expect(ids(sortSuggestions(rows, "votes", "desc"))).toEqual([
+      "2",
+      "3",
+      "1",
+    ]);
+    expect(ids(sortSuggestions(rows, "votes", "asc"))).toEqual(["3", "1", "2"]);
   });
 
-  it("sorts suggestions by newest", () => {
-    expect(ids(sortSuggestions(rows, "newest"))).toEqual(["3", "1", "2"]);
+  it("sorts suggestions by when they were suggested", () => {
+    expect(ids(sortSuggestions(rows, "suggested", "desc"))).toEqual([
+      "3",
+      "1",
+      "2",
+    ]);
+    expect(ids(sortSuggestions(rows, "suggested", "asc"))).toEqual([
+      "2",
+      "1",
+      "3",
+    ]);
+  });
+
+  it("sorts by title, artist and genre, songs without a genre first", () => {
+    expect(ids(sortSuggestions(rows, "title", "desc"))).toEqual([
+      "2",
+      "1",
+      "3",
+    ]);
+    expect(ids(sortSuggestions(rows, "artist", "asc"))).toEqual([
+      "2",
+      "3",
+      "1",
+    ]);
+    expect(ids(sortSuggestions(rows, "genre", "asc"))).toEqual(["2", "3", "1"]);
   });
 
   it("sorts played songs by the latest session, then by title", () => {
@@ -348,7 +450,8 @@ describe("sorting", () => {
       MEMBER,
       NOW
     );
-    expect(ids(sortPlayed(played, "recent"))).toEqual(["2", "1", "3"]);
+    expect(ids(sortPlayed(played, "date", "desc"))).toEqual(["2", "1", "3"]);
+    expect(ids(sortPlayed(played, "date", "asc"))).toEqual(["3", "2", "1"]);
   });
 
   it("sorts songs on setlists by their next session, then by title", () => {
@@ -369,7 +472,16 @@ describe("sorting", () => {
         sessions: [startingAt("2026-12-16T19:00:00+01:00")],
       },
     ] as OnSetlistSong[];
-    expect(ids(sortOnSetlist(onSetlist, "date"))).toEqual(["2", "3", "1"]);
+    expect(ids(sortOnSetlist(onSetlist, "date", "asc"))).toEqual([
+      "2",
+      "3",
+      "1",
+    ]);
+    expect(ids(sortOnSetlist(onSetlist, "date", "desc"))).toEqual([
+      "3",
+      "1",
+      "2",
+    ]);
   });
 });
 

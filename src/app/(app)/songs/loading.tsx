@@ -1,7 +1,8 @@
 import { Skeleton } from "@/components/ui/skeleton";
+import { AgendaHeader } from "@/modules/songs/components/agenda-header";
 import { SongTableSkeleton } from "@/modules/songs/components/song-table";
 
-const FILTER_PLACEHOLDERS = 3;
+const FILTER_PLACEHOLDERS = 2;
 
 // SongsLoadingPage — skeleton of the song agenda
 const SongsLoadingPage = () => (
@@ -11,13 +12,7 @@ const SongsLoadingPage = () => (
   >
     <output className="sr-only">Loading songs…</output>
 
-    <div className="flex flex-col gap-2">
-      <h1 className="type-display max-sm:text-3xl">Song agenda</h1>
-      <p className="type-body text-muted-foreground">
-        Suggest songs you would like to play or hear and upvote others.
-        Most-voted songs are picked for setlists first.
-      </p>
-    </div>
+    <AgendaHeader canSuggest={false} loading trackStates={{}} genres={[]} />
 
     <div className="flex gap-5 sm:gap-7">
       <Skeleton className="h-7 w-32" />

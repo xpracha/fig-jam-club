@@ -1,7 +1,7 @@
 // The club's own copy of songs (NFR-2), shared by the song agenda and the
 // setlists. Server-only: never import this from a client component.
 import "server-only";
-import type { db } from "@/server/db";
+import type { Tx } from "@/server/db/helpers";
 import { song } from "@/server/db/schema";
 
 import { catalogProvider } from "./catalog/provider";
@@ -9,9 +9,6 @@ import { musicCatalog } from "./catalog/server";
 import { findDuplicate } from "./lib/agenda";
 import type { SuggestSongInput } from "./schemas";
 import type { AgendaSong } from "./types";
-
-// Tx — a transaction
-type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 /** A song as the club stores it, before it has an id. */
 export type NewSong = Omit<

@@ -2,6 +2,7 @@
 import { asc, eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { getSongAgenda } from "@/modules/songs/server";
 import { getCurrentUser } from "@/modules/users/server";
 import type * as UsersServer from "@/modules/users/server";
 import type { CurrentUser } from "@/modules/users/types";
@@ -19,11 +20,7 @@ import { resetTestDb, TEST_NOW } from "@/server/db/test-db";
 
 import { createSessionAction, updateSessionAction } from "./actions";
 import type { SessionFormInput } from "./schemas";
-import {
-  changeSessionState,
-  getEditableSession,
-  getSongAgenda,
-} from "./server";
+import { changeSessionState, getEditableSession } from "./server";
 
 vi.mock("server-only", () => ({}));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
