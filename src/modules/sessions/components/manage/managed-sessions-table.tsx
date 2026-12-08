@@ -1,9 +1,13 @@
 import Link from "next/link";
 
 import { SortableHead } from "@/components/data-table/sortable-head";
-import { TableEmpty } from "@/components/data-table/table-states";
+import {
+  TableEmpty,
+  TableSkeleton,
+} from "@/components/data-table/table-states";
 import { UrlPagination } from "@/components/pagination/url-pagination";
 import { ButtonLink } from "@/components/ui/button-link";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   Table,
   TableBody,
@@ -122,4 +126,15 @@ export const ManagedSessionsTable = ({
 
     <UrlPagination page={result.page} pageCount={result.pageCount} />
   </div>
+);
+
+/** Placeholder heading, filter bar and rows while the managed sessions load. */
+export const ManagedSessionsSkeleton = () => (
+  <>
+    <Skeleton className="h-10 w-48" />
+    <Skeleton className="h-9 w-full" />
+    <TableSkeleton
+      columns={["Title", "Date", "Status", "Slots", "Listeners", ""]}
+    />
+  </>
 );

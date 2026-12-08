@@ -2,12 +2,13 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
-import { TableSkeleton } from "@/components/data-table/table-states";
 import { PageContainer } from "@/components/page-container";
 import { ButtonLink } from "@/components/ui/button-link";
-import { Skeleton } from "@/components/ui/skeleton";
 import { ManagedSessionsFilterBar } from "@/modules/sessions/components/manage/managed-sessions-filters";
-import { ManagedSessionsTable } from "@/modules/sessions/components/manage/managed-sessions-table";
+import {
+  ManagedSessionsSkeleton,
+  ManagedSessionsTable,
+} from "@/modules/sessions/components/manage/managed-sessions-table";
 import { NEW_SESSION_HREF } from "@/modules/sessions/routes";
 import { parseManagedSessionsFilters } from "@/modules/sessions/schemas";
 import { listSessionsForManagement } from "@/modules/sessions/server";
@@ -59,17 +60,7 @@ const AdminSessionsContent = async ({
 export default function AdminSessionsPage(props: AdminSessionsPageProps) {
   return (
     <PageContainer>
-      <Suspense
-        fallback={
-          <>
-            <Skeleton className="h-10 w-48" />
-            <Skeleton className="h-9 w-full" />
-            <TableSkeleton
-              columns={["Title", "Date", "Status", "Slots", "Listeners", ""]}
-            />
-          </>
-        }
-      >
+      <Suspense fallback={<ManagedSessionsSkeleton />}>
         <AdminSessionsContent {...props} />
       </Suspense>
     </PageContainer>
