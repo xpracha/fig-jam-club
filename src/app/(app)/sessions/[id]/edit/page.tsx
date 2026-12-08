@@ -50,7 +50,7 @@ const EditSessionContent = async ({ params }: EditSessionPageProps) => {
   );
 };
 
-// Create / edit a jam session (Figma: 04 Session editor). Data is mocked for now.
+// Edit a jam session (Figma: 04 Session editor).
 export default function EditSessionPage(props: EditSessionPageProps) {
   return (
     <PageContainer>
