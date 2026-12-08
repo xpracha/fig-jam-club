@@ -20,6 +20,19 @@ describe("SlotChip", () => {
     expect(onAction).toHaveBeenCalledOnce();
   });
 
+  it("always shows the count of a one-place slot, the player below", () => {
+    const { rerender } = render(<SlotChip instrument="Drums" />);
+    expect(screen.getByText("0/1")).toBeInTheDocument();
+
+    const long = { id: "x", name: "Maximilián", surname: "Šťastný" };
+    rerender(<SlotChip instrument="Drums" players={[long]} />);
+    expect(screen.getByText("1/1")).toBeInTheDocument();
+    expect(screen.getByText("Drums")).toBeInTheDocument();
+    expect(screen.getByTitle("Maximilián Šťastný")).toHaveTextContent(
+      "Maximilián Š."
+    );
+  });
+
   it("offers to join the queue of a slot someone else plays", () => {
     render(
       <SlotChip
