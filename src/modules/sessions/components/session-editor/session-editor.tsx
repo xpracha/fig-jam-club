@@ -21,11 +21,7 @@ import {
   updateSessionAction,
 } from "../../actions";
 import { isOnSetlist as isSongOnSetlist } from "../../lib/setlist";
-import {
-  MANAGE_SESSIONS_HREF,
-  sessionEditHref,
-  sessionHref,
-} from "../../routes";
+import { MY_SESSIONS_HREF, sessionEditHref, sessionHref } from "../../routes";
 import { sessionFormSchema, toSetlistSong } from "../../schemas";
 import type { SessionFormInput, SetlistSongPick } from "../../schemas";
 import {
@@ -147,7 +143,7 @@ export const SessionEditor = ({
   const removeSong = (index: number) => {
     const title = form.getValues(`setlist.${index}.title`);
     setlist.remove(index);
-    toast(`${title} removed from the setlist`);
+    toast.info(`${title} removed from the setlist`);
   };
 
   // persist — saves the form on the server; false when it was refused
@@ -193,7 +189,7 @@ export const SessionEditor = ({
         toast.success(done);
         if (result.state === null) {
           // A deleted draft has no page left to stay on.
-          router.push(MANAGE_SESSIONS_HREF);
+          router.push(MY_SESSIONS_HREF);
           return;
         }
         setState(result.state);
@@ -261,12 +257,12 @@ export const SessionEditor = ({
               items={
                 session.id
                   ? [
-                      { label: "Manage sessions", href: MANAGE_SESSIONS_HREF },
+                      { label: "My sessions", href: MY_SESSIONS_HREF },
                       { label: title, href: sessionHref(session.id) },
                       { label: "Edit" },
                     ]
                   : [
-                      { label: "Manage sessions", href: MANAGE_SESSIONS_HREF },
+                      { label: "My sessions", href: MY_SESSIONS_HREF },
                       { label: "New session" },
                     ]
               }

@@ -6,7 +6,11 @@
 import { revalidatePath } from "next/cache";
 
 import type { ActionResult } from "@/lib/action-result";
-import { canManageSessions, canSignUp } from "@/modules/users/permissions";
+import {
+  canManageSession,
+  canManageSessions,
+  canSignUp,
+} from "@/modules/users/permissions";
 import { getCurrentUser } from "@/modules/users/server";
 
 import type { SignUpResult } from "./lib/sign-ups";
@@ -20,6 +24,7 @@ import {
   changeSessionState,
   changeSlotSignUp,
   createSession,
+  getSessionManagerId,
   SessionChangeError,
   updateSession,
 } from "./server";
@@ -36,10 +41,22 @@ export type ChangeSessionStateResult =
 
 const UNAUTHORIZED = { ok: false, error: "Unauthorized" } as const;
 
-// managerOrNothing — the current user when they may manage sessions
+// managerOrNothing — the current user when they may create sessions
 const managerOrNothing = async () => {
   const user = await getCurrentUser();
   return user && canManageSessions(user.role) ? user : undefined;
+};
+
+// mayManage — whether the current user may manage this session: admins any,
+// managers only the ones they manage (JAM-11). A missing session can't be
+// managed either; the same answer doesn't reveal which ids exist.
+const mayManage = async (sessionId: string) => {
+  const user = await getCurrentUser();
+  if (!(user && canManageSessions(user.role))) {
+    return false;
+  }
+  const managerId = await getSessionManagerId(sessionId);
+  return managerId !== undefined && canManageSession(user, managerId);
 };
 
 // revalidateSession — every page that shows the session
@@ -117,7 +134,7 @@ export const updateSessionAction = async (
   if (form.error) {
     return form.error;
   }
-  if (!(await managerOrNothing())) {
+  if (!(await mayManage(id))) {
     return UNAUTHORIZED;
   }
   try {
@@ -138,7 +155,7 @@ export const changeSessionStateAction = async (
   if (!parsed.success) {
     return { ok: false, error: "Invalid input" };
   }
-  if (!(await managerOrNothing())) {
+  if (!(await mayManage(parsed.data.id))) {
     return UNAUTHORIZED;
   }
   try {

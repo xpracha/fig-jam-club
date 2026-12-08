@@ -14,7 +14,8 @@ const ADMIN: NavItem = { href: "/admin", label: "Admin" };
  */
 const APP_NAV: Record<Role, NavItem[]> = {
   member: [SESSIONS_NAV_ITEM, SONGS, MY_JAMS],
-  manager: [SESSIONS_NAV_ITEM, SONGS, MY_JAMS, MY_SESSIONS, ADMIN],
+  // No admin section for managers: they manage their sessions on My sessions.
+  manager: [SESSIONS_NAV_ITEM, SONGS, MY_JAMS, MY_SESSIONS],
   admin: [SESSIONS_NAV_ITEM, SONGS, MY_JAMS, MY_SESSIONS, ADMIN],
 };
 

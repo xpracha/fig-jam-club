@@ -9,7 +9,7 @@ import { ManagedSessionsTable } from "@/modules/sessions/components/manage/manag
 import { NEW_SESSION_HREF } from "@/modules/sessions/routes";
 import { parseManagedSessionsFilters } from "@/modules/sessions/schemas";
 import { listSessionsForManagement } from "@/modules/sessions/server";
-import { canManageSessions } from "@/modules/users/permissions";
+import { canOpenAdmin } from "@/modules/users/permissions";
 import { getCurrentUser } from "@/modules/users/server";
 
 export const metadata: Metadata = { title: "Sessions · FI-g Jam Club" };
@@ -21,7 +21,8 @@ const AdminSessionsContent = async ({
   searchParams,
 }: AdminSessionsPageProps) => {
   const user = await getCurrentUser();
-  if (!(user && canManageSessions(user.role))) {
+  // Admins only: managers manage their own sessions on My sessions (JAM-11).
+  if (!(user && canOpenAdmin(user.role))) {
     notFound();
   }
   const filters = parseManagedSessionsFilters(await searchParams);
@@ -52,7 +53,7 @@ const AdminSessionsContent = async ({
   );
 };
 
-// Where managers and admins create and manage jam sessions (#55).
+// Where admins manage every jam session (#55, JAM-11).
 export default function AdminSessionsPage(props: AdminSessionsPageProps) {
   return (
     <main className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-10 sm:px-6">

@@ -421,7 +421,7 @@ describe("SessionEditor", () => {
       id: DRAFT.id,
       action: "cancel",
     });
-    expect(router.push).toHaveBeenCalledWith("/admin/sessions");
+    expect(router.push).toHaveBeenCalledWith("/my-sessions");
   });
 
   it("keeps the draft when the dialog is dismissed", async () => {

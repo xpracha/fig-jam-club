@@ -35,9 +35,10 @@
   --fig-ink: #0f0e17; /* brand.ink      */
   --fig-white: #ffffff; /* brand.white    */
 
-  /* Extensions — needed for success/error states. */
+  /* Extensions — needed for success/warning/error states. */
   --fig-green: #12855a;
   --fig-red: #c81e3a;
+  --fig-amber: #b45309; /* 5:1 on white, unlike the gold (NFR-10) */
 }
 
 /* ---------------------------------------------------------------------------
@@ -95,6 +96,18 @@
   --destructive-foreground: var(--fig-white);
   --destructive-soft: color-mix(in oklch, var(--fig-red) 12%, var(--fig-white));
   --destructive-soft-foreground: var(--fig-red);
+  --warning: var(--fig-amber);
+  --warning-foreground: var(--fig-white);
+  --warning-soft: color-mix(in oklch, var(--fig-amber) 14%, var(--fig-white));
+  --warning-soft-foreground: color-mix(
+    in oklch,
+    var(--fig-amber) 75%,
+    var(--fig-ink)
+  );
+  --info: var(--fig-midnight);
+  --info-foreground: var(--fig-white);
+  --info-soft: var(--fig-lavender);
+  --info-soft-foreground: var(--fig-midnight);
 
   /* Lines & focus */
   --border: var(--fig-ink);
@@ -185,6 +198,14 @@
   --color-destructive-foreground: var(--destructive-foreground);
   --color-destructive-soft: var(--destructive-soft);
   --color-destructive-soft-foreground: var(--destructive-soft-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-warning-soft: var(--warning-soft);
+  --color-warning-soft-foreground: var(--warning-soft-foreground);
+  --color-info: var(--info);
+  --color-info-foreground: var(--info-foreground);
+  --color-info-soft: var(--info-soft);
+  --color-info-soft-foreground: var(--info-soft-foreground);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);

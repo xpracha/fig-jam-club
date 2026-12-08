@@ -12,6 +12,7 @@ import {
   lt,
   ne,
   notInArray,
+  or,
   sql,
 } from "drizzle-orm";
 import type { SQL, SQLWrapper } from "drizzle-orm";
@@ -27,9 +28,9 @@ import { isUpcoming } from "@/modules/songs/lib/agenda";
 import { toVotedSong } from "@/modules/songs/lib/rows";
 import type { SuggestSongInput } from "@/modules/songs/schemas";
 import {
+  canManageSession,
   canManageSessions,
   canSeeAllSessions,
-  canSeeDrafts,
 } from "@/modules/users/permissions";
 import { getCurrentUser } from "@/modules/users/server";
 import type { CurrentUser } from "@/modules/users/types";
@@ -121,7 +122,24 @@ export const getEditableSession = async (
     with: withSetlist,
   });
 
-  return row ? toEditableSession(row) : undefined;
+  // Someone else's session looks like a missing one (JAM-11).
+  return row && canManageSession(currentUser, row.managerId)
+    ? toEditableSession(row)
+    : undefined;
+};
+
+/**
+ * The manager of a session (null when they deleted their account), or
+ * undefined when there is no such session: for the checks of who may manage it.
+ */
+export const getSessionManagerId = async (
+  id: string
+): Promise<string | null | undefined> => {
+  const [row] = await db
+    .select({ managerId: jamSession.managerId })
+    .from(jamSession)
+    .where(eq(jamSession.id, id));
+  return row?.managerId;
 };
 
 /**
@@ -136,9 +154,17 @@ export const getSongAgenda = async (): Promise<AgendaSong[]> => {
   return rows.map(toVotedSong).toSorted((a, b) => b.votes - a.votes);
 };
 
-// hiddenDrafts — the condition that hides drafts from viewers who can't see them
-const hiddenDrafts = (viewer: CurrentUser | undefined) =>
-  canSeeDrafts(viewer?.role) ? undefined : ne(jamSession.status, "DRAFT");
+// hiddenDrafts — the condition that hides drafts from viewers who can't see
+// them: a draft shows only to its manager and to admins (section 4, JAM-11)
+const hiddenDrafts = (viewer: CurrentUser | undefined) => {
+  const published = ne(jamSession.status, "DRAFT");
+  if (!viewer || canSeeAllSessions(viewer.role)) {
+    return viewer ? undefined : published;
+  }
+  return canManageSessions(viewer.role)
+    ? or(published, eq(jamSession.managerId, viewer.id))
+    : published;
+};
 
 // performerIdsSql — users signed up to play a setlist item, as a JSON array
 const performerIdsSql = sql<string>`(select json_group_array(distinct ps.user_id) from performer_signup ps join slot s on s.id = ps.slot_id where s.setlist_item_id = ${setlistItem.id})`;
@@ -880,8 +906,9 @@ export const listSessionsForManagement = async (
   now: Date
 ): Promise<ManagedSessionsPage> => {
   // Second check next to the data: the page checks too, to show notFound().
-  if (!canManageSessions(viewer.role)) {
-    throw new Error("Only managers and admins can list all sessions");
+  // Managers have My sessions instead (JAM-11).
+  if (!canSeeAllSessions(viewer.role)) {
+    throw new Error("Only admins can list all sessions");
   }
   const where = and(
     filters.status === "all"

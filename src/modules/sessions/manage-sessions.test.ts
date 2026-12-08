@@ -51,14 +51,18 @@ describe("parseManagedSessionsFilters", () => {
 });
 
 describe("listSessionsForManagement", () => {
-  it("refuses members", async () => {
-    await expect(
-      listSessionsForManagement(
-        parseManagedSessionsFilters({}),
-        { ...VIEWER, role: "member" },
-        TEST_NOW
+  it("refuses members and managers: it lists every session (JAM-11)", async () => {
+    await Promise.all(
+      (["member", "manager"] as const).map((role) =>
+        expect(
+          listSessionsForManagement(
+            parseManagedSessionsFilters({}),
+            { ...VIEWER, role },
+            TEST_NOW
+          )
+        ).rejects.toThrow("Only admins")
       )
-    ).rejects.toThrow("Only managers and admins");
+    );
   });
 
   it("lists every session, upcoming soonest first, then past latest first", async () => {

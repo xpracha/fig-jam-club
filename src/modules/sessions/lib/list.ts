@@ -1,7 +1,5 @@
 import { toZonedYearMonth } from "@/lib/calendar";
 import type { YearMonth } from "@/lib/calendar";
-import { canSeeDrafts } from "@/modules/users/permissions";
-import type { Role } from "@/modules/users/types";
 
 import { CLUB_TIME_ZONE } from "../format";
 import type {
@@ -11,12 +9,6 @@ import type {
   UpcomingSession,
 } from "../types";
 import { countPlaces } from "./slots";
-
-// isVisibleTo — whether a session may be shown to a viewer with the role
-export const isVisibleTo = (
-  session: Pick<SessionSummary, "status">,
-  role: Role | undefined
-): boolean => session.status !== "DRAFT" || canSeeDrafts(role);
 
 // isPast — whether a session started before now
 export const isPast = (session: SessionSummary, now: Date): boolean =>

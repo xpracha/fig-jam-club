@@ -4,32 +4,19 @@ import type { ReactNode } from "react";
 
 import { NavLink } from "@/components/site-header/nav-link";
 import { AppHeader } from "@/modules/users/components/app-header";
-import {
-  canManageInstruments,
-  canManageSessions,
-  canManageUsers,
-} from "@/modules/users/permissions";
+import { canOpenAdmin } from "@/modules/users/permissions";
 import { getCurrentUser } from "@/modules/users/server";
-import type { Role } from "@/modules/users/types";
 
-const ADMIN_TABS: {
-  href: Route;
-  label: string;
-  allowed: (role: Role) => boolean;
-}[] = [
-  { href: "/admin/sessions", label: "Sessions", allowed: canManageSessions },
-  { href: "/admin/users", label: "Users", allowed: canManageUsers },
-  {
-    href: "/admin/instruments",
-    label: "Instruments",
-    allowed: canManageInstruments,
-  },
+const ADMIN_TABS: { href: Route; label: string }[] = [
+  { href: "/admin/sessions", label: "Sessions" },
+  { href: "/admin/users", label: "Users" },
+  { href: "/admin/instruments", label: "Instruments" },
 ];
 
 const AdminTabs = async () => {
   const user = await getCurrentUser();
-  // Only the tabs the user may open: managers see just Sessions.
-  const tabs = user ? ADMIN_TABS.filter((tab) => tab.allowed(user.role)) : [];
+  // The admin section is admins only (JAM-11); every page checks it too.
+  const tabs = canOpenAdmin(user?.role) ? ADMIN_TABS : [];
   return (
     <ul className="flex gap-1">
       {tabs.map((tab) => (
