@@ -1,4 +1,4 @@
-import { Card } from "@/components/ui/card";
+import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton, SkeletonText } from "@/components/ui/skeleton";
 import {
   Table,
@@ -9,7 +9,59 @@ import {
   TableRow,
 } from "@/components/ui/table";
 
-const INSTRUMENT_PLACEHOLDERS = 6;
+const ROW_PLACEHOLDERS = 6;
+
+const TableCardSkeleton = ({
+  title,
+  columns,
+}: {
+  title: string;
+  columns: [string, string];
+}) => (
+  <Card>
+    <CardHeader>
+      <CardTitle>
+        <h2>{title}</h2>
+      </CardTitle>
+    </CardHeader>
+    <div className="flex gap-3 px-5">
+      <Skeleton className="h-11 flex-1" />
+      <Skeleton className="h-11 w-28" />
+    </div>
+    <Table>
+      <TableHeader>
+        <TableRow>
+          {columns.map((column) => (
+            <TableHead key={column} scope="col">
+              {column}
+            </TableHead>
+          ))}
+          <TableHead scope="col">
+            <span className="sr-only">Actions</span>
+          </TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {Array.from({ length: ROW_PLACEHOLDERS }, (_, index) => (
+          <TableRow key={index}>
+            <TableHead scope="row">
+              <SkeletonText className="w-24" />
+            </TableHead>
+            <TableCell>
+              <SkeletonText className="w-16" />
+            </TableCell>
+            <TableCell>
+              <div className="flex justify-end gap-2">
+                <Skeleton className="h-8 w-14" />
+                <Skeleton className="h-8 w-18" />
+              </div>
+            </TableCell>
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
+  </Card>
+);
 
 const AdminInstrumentsLoadingPage = () => (
   <main
@@ -21,50 +73,20 @@ const AdminInstrumentsLoadingPage = () => (
     <div className="flex max-w-2xl flex-col gap-3">
       <h1 className="type-heading-xl">Instrument inventory</h1>
       <p className="text-muted-foreground">
-        Instruments the club has. Each one can become a slot on a setlist song.
-        Removed instruments are hidden for new slots and profiles, but past
-        sessions keep them.
+        Categories are the instruments members can play: each one can become a
+        slot on a setlist song. Removing one hides it for new slots and takes it
+        off every profile, but past sessions keep it. The club inventory only
+        records how many pieces the club owns.
       </p>
     </div>
 
-    <Card className="max-w-2xl">
-      <div className="flex flex-col gap-2 px-5">
-        <p className="font-heading text-sm font-bold">New instrument</p>
-        <div className="flex gap-3">
-          <Skeleton className="h-11 flex-1" />
-          <Skeleton className="h-11 w-40" />
-        </div>
-      </div>
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead scope="col">Name</TableHead>
-            <TableHead scope="col">Used in</TableHead>
-            <TableHead scope="col">
-              <span className="sr-only">Actions</span>
-            </TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {Array.from({ length: INSTRUMENT_PLACEHOLDERS }, (_, index) => (
-            <TableRow key={index}>
-              <TableHead scope="row">
-                <SkeletonText className="w-28" />
-              </TableHead>
-              <TableCell>
-                <SkeletonText className="w-16" />
-              </TableCell>
-              <TableCell>
-                <div className="flex justify-end gap-2">
-                  <Skeleton className="h-8 w-16" />
-                  <Skeleton className="h-8 w-20" />
-                </div>
-              </TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
-    </Card>
+    <div className="grid items-start gap-6 lg:grid-cols-2">
+      <TableCardSkeleton title="Categories" columns={["Name", "Used in"]} />
+      <TableCardSkeleton
+        title="Club inventory"
+        columns={["Instrument", "Quantity"]}
+      />
+    </div>
   </main>
 );
 

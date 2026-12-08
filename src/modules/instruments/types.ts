@@ -10,3 +10,13 @@ export interface InstrumentCategory {
 export interface InstrumentCategoryWithUsage extends InstrumentCategory {
   playerCount: number;
 }
+
+/** A category the club owns, and how many pieces (CLUB_INSTRUMENT, INST-3). */
+export interface ClubInstrument {
+  id: string;
+  categoryId: string;
+  name: string;
+  /** false: the category was removed, the club may still own the pieces. */
+  active: boolean;
+  quantity: number;
+}
