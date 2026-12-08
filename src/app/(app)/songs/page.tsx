@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 
 import { PageContainer } from "@/components/page-container";
+import { UrlPendingProvider, UrlPendingRegion } from "@/lib/url-pending";
 import { AgendaHeader } from "@/modules/songs/components/agenda-header";
 import { AgendaTabs } from "@/modules/songs/components/agenda-tabs";
 import { AgendaToolbar } from "@/modules/songs/components/agenda-toolbar";
@@ -47,40 +48,44 @@ const SongsPage = async ({ searchParams }: PageProps<"/songs">) => {
       />
       <AgendaTabs active={params.tab} counts={agenda.counts} />
 
-      <div className="flex flex-col gap-5">
-        <AgendaToolbar
-          params={params}
-          genres={agenda.genres}
-          artists={agenda.artists}
-        />
+      <UrlPendingProvider>
+        <div className="flex flex-col gap-5">
+          <AgendaToolbar
+            params={params}
+            genres={agenda.genres}
+            artists={agenda.artists}
+          />
 
-        {agenda.tab === "suggestions" ? (
-          <SuggestionsTable
-            rows={agenda.rows}
-            params={agenda.params}
-            now={now}
-            canVote={viewerCanVote}
-            canManage={canManageSongs(user.role)}
-            genres={genres}
-            filtered={isFiltered(params)}
-          />
-        ) : null}
-        {agenda.tab === "on-setlist" ? (
-          <OnSetlistTable
-            rows={agenda.rows}
-            params={agenda.params}
-            filtered={isFiltered(params)}
-          />
-        ) : null}
-        {agenda.tab === "played" ? (
-          <PlayedTable
-            rows={agenda.rows}
-            params={agenda.params}
-            canSuggest={viewerCanVote}
-            filtered={isFiltered(params)}
-          />
-        ) : null}
-      </div>
+          <UrlPendingRegion>
+            {agenda.tab === "suggestions" ? (
+              <SuggestionsTable
+                rows={agenda.rows}
+                params={agenda.params}
+                now={now}
+                canVote={viewerCanVote}
+                canManage={canManageSongs(user.role)}
+                genres={genres}
+                filtered={isFiltered(params)}
+              />
+            ) : null}
+            {agenda.tab === "on-setlist" ? (
+              <OnSetlistTable
+                rows={agenda.rows}
+                params={agenda.params}
+                filtered={isFiltered(params)}
+              />
+            ) : null}
+            {agenda.tab === "played" ? (
+              <PlayedTable
+                rows={agenda.rows}
+                params={agenda.params}
+                canSuggest={viewerCanVote}
+                filtered={isFiltered(params)}
+              />
+            ) : null}
+          </UrlPendingRegion>
+        </div>
+      </UrlPendingProvider>
     </PageContainer>
   );
 };

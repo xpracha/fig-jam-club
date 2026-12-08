@@ -7,6 +7,7 @@ import { useId, useState } from "react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
 
 import {
   formatShortName,
@@ -43,10 +44,11 @@ interface SlotChipProps {
   queue?: SlotPerson[];
   /** Fired by the state's button: sign up, join queue, sign out or leave queue. */
   onAction?: () => void;
-  /** Disables the button while its action runs. */
-  actionPending?: boolean;
-  /** Shows the button disabled, e.g. when the viewer is on another instrument of the song. */
-  actionDisabled?: boolean;
+  /**
+   * "pending": the action runs (disabled, with a spinner); "disabled": not
+   * available, e.g. the viewer is on another instrument of the song.
+   */
+  actionState?: "ready" | "pending" | "disabled";
   className?: string;
 }
 
@@ -87,8 +89,7 @@ export const SlotChip = ({
   players = NO_PEOPLE,
   queue = NO_PEOPLE,
   onAction,
-  actionPending = false,
-  actionDisabled = false,
+  actionState = "ready",
   className,
 }: SlotChipProps) => {
   const [expanded, setExpanded] = useState(false);
@@ -178,11 +179,14 @@ export const SlotChip = ({
           <Button
             variant={action.variant}
             size="sm"
-            disabled={actionPending || actionDisabled}
+            disabled={actionState !== "ready"}
             onClick={onAction}
             aria-label={`${action.label}: ${instrument}`}
             className="mt-auto"
           >
+            {actionState === "pending" ? (
+              <Spinner aria-hidden data-icon="inline-start" />
+            ) : null}
             {action.label}
           </Button>
         ) : null}

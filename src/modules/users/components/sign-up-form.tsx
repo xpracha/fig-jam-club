@@ -19,6 +19,7 @@ import {
   FieldLabel,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Spinner } from "@/components/ui/spinner";
 import { authClient } from "@/lib/auth-client";
 import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from "@/lib/password";
 
@@ -202,6 +203,9 @@ export const SignUpForm = () => {
         </Alert>
 
         <Button type="submit" disabled={form.formState.isSubmitting}>
+          {form.formState.isSubmitting ? (
+            <Spinner aria-hidden data-icon="inline-start" />
+          ) : null}
           Create account
         </Button>
       </FieldGroup>

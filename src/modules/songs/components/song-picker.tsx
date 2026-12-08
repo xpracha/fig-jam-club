@@ -32,6 +32,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Spinner } from "@/components/ui/spinner";
 
 import { catalogProvider } from "../catalog/provider";
 import { catalogSearchQuery } from "../catalog/search-query";
@@ -403,7 +404,11 @@ export const ManualSongForm = ({
           void submit();
         }}
       >
-        <Plus aria-hidden data-icon="inline-start" />
+        {form.formState.isSubmitting ? (
+          <Spinner aria-hidden data-icon="inline-start" />
+        ) : (
+          <Plus aria-hidden data-icon="inline-start" />
+        )}
         {submitLabel}
       </Button>
     </>

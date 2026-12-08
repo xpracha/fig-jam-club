@@ -80,7 +80,10 @@ export const SessionEditor = ({
   return (
     <FormProvider {...form}>
       <form
-        onSubmit={saving.handleSave}
+        onSubmit={(event) => {
+          stateActions.forgetAction();
+          void saving.handleSave(event);
+        }}
         noValidate
         aria-labelledby="session-editor-heading"
         className="flex flex-col gap-6"
@@ -91,6 +94,10 @@ export const SessionEditor = ({
           actions={stateActions.actions}
           busy={
             stateActions.busy || saving.saving || form.formState.isSubmitting
+          }
+          pending={
+            stateActions.pendingAction ??
+            (saving.saving || form.formState.isSubmitting ? "save" : null)
           }
           onAction={stateActions.handleAction}
         />

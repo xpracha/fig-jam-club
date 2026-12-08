@@ -15,6 +15,7 @@ import {
   FieldLabel,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Spinner } from "@/components/ui/spinner";
 import { authClient } from "@/lib/auth-client";
 
 import { signInSchema } from "../schemas";
@@ -89,6 +90,9 @@ export const SignInForm = () => {
         />
 
         <Button type="submit" disabled={form.formState.isSubmitting}>
+          {form.formState.isSubmitting ? (
+            <Spinner aria-hidden data-icon="inline-start" />
+          ) : null}
           Log in
         </Button>
       </FieldGroup>

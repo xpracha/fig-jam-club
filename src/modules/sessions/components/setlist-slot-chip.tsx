@@ -14,6 +14,13 @@ interface SetlistSlotChipProps {
   viewerOnOtherInstrument?: boolean;
 }
 
+const chipActionState = (pending: boolean, blocked: boolean) => {
+  if (pending) {
+    return "pending";
+  }
+  return blocked ? "disabled" : "ready";
+};
+
 // SetlistSlotChip — a setlist slot whose button saves through a server action
 export const SetlistSlotChip = ({
   itemId,
@@ -35,8 +42,7 @@ export const SetlistSlotChip = ({
         players={slot.players}
         queue={slot.queue}
         onAction={allowed ? request : undefined}
-        actionPending={pending}
-        actionDisabled={viewerOnOtherInstrument}
+        actionState={chipActionState(pending, viewerOnOtherInstrument)}
       />
       <SlotLeaveDialog {...confirm} />
     </>

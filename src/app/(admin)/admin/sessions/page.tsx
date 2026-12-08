@@ -4,6 +4,7 @@ import { Suspense } from "react";
 
 import { PageContainer } from "@/components/page-container";
 import { ButtonLink } from "@/components/ui/button-link";
+import { UrlPendingProvider, UrlPendingRegion } from "@/lib/url-pending";
 import { ManagedSessionsFilterBar } from "@/modules/sessions/components/manage/managed-sessions-filters";
 import {
   ManagedSessionsSkeleton,
@@ -46,12 +47,16 @@ const AdminSessionsContent = async ({
           New session
         </ButtonLink>
       </div>
-      <ManagedSessionsFilterBar />
-      <ManagedSessionsTable
-        result={result}
-        filters={filters}
-        labelledBy="sessions-heading"
-      />
+      <UrlPendingProvider>
+        <ManagedSessionsFilterBar />
+        <UrlPendingRegion>
+          <ManagedSessionsTable
+            result={result}
+            filters={filters}
+            labelledBy="sessions-heading"
+          />
+        </UrlPendingRegion>
+      </UrlPendingProvider>
     </>
   );
 };

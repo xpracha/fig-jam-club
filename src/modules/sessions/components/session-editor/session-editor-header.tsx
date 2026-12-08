@@ -4,6 +4,7 @@ import { useFormContext, useWatch } from "react-hook-form";
 
 import { PageBreadcrumbs } from "@/components/page-breadcrumbs";
 import { Button } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
 
 import { MY_SESSIONS_HREF, sessionHref } from "../../routes";
 import type { SessionFormInput } from "../../schemas";
@@ -22,6 +23,8 @@ interface SessionEditorHeaderProps {
   actions: SessionAction[];
   /** A save or a state change is running. */
   busy: boolean;
+  /** What is running, so its button shows a spinner. */
+  pending?: SessionAction | "save" | null;
   onAction: (action: SessionAction) => void;
 }
 
@@ -31,6 +34,7 @@ export const SessionEditorHeader = ({
   state,
   actions,
   busy,
+  pending = null,
   onAction,
 }: SessionEditorHeaderProps) => {
   const { control } = useFormContext<SessionFormInput>();
@@ -75,6 +79,9 @@ export const SessionEditorHeader = ({
         ) : null}
         {isEditable(state) ? (
           <Button type="submit" variant="outline" disabled={busy}>
+            {pending === "save" ? (
+              <Spinner aria-hidden data-icon="inline-start" />
+            ) : null}
             Save
           </Button>
         ) : null}
@@ -86,6 +93,9 @@ export const SessionEditorHeader = ({
             disabled={busy}
             onClick={() => onAction(action)}
           >
+            {pending === action ? (
+              <Spinner aria-hidden data-icon="inline-start" />
+            ) : null}
             {ACTION_BUTTONS[action].label}
           </Button>
         ))}

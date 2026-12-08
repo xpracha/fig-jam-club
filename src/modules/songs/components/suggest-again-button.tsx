@@ -6,6 +6,7 @@ import { useTransition } from "react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
 
 import { suggestAgainAction } from "../actions";
 
@@ -51,7 +52,11 @@ export const SuggestAgainButton = ({
       onClick={suggest}
       aria-label={`Suggest ${title} again`}
     >
-      <RotateCcwIcon aria-hidden data-icon="inline-start" />
+      {isPending ? (
+        <Spinner aria-hidden data-icon="inline-start" />
+      ) : (
+        <RotateCcwIcon aria-hidden data-icon="inline-start" />
+      )}
       Suggest again
     </Button>
   );
