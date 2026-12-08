@@ -31,7 +31,14 @@ vi.mock("@/modules/users/server", async (importOriginal) => ({
   getCurrentUser: vi.fn(),
 }));
 
-const MANAGER: CurrentUser = { id: "mock", name: "Demo", role: "manager" };
+// Tomáš manages Funk & Soul Jam and the drafts; Hana the Welcome Jam.
+const MANAGER: CurrentUser = {
+  id: "user-tomas",
+  name: "Tomáš",
+  role: "manager",
+};
+const HANA: CurrentUser = { id: "user-hana", name: "Hana", role: "manager" };
+const ADMIN: CurrentUser = { id: "mock", name: "Demo", role: "admin" };
 const MEMBER: CurrentUser = { id: "mock", name: "Demo", role: "member" };
 
 const statusOf = async (id: string) => {
@@ -81,6 +88,7 @@ describe("changeSessionStateAction", () => {
   });
 
   it("refuses changes the state doesn't allow, and members", async () => {
+    vi.mocked(getCurrentUser).mockResolvedValue(HANA);
     expect(
       await changeSessionStateAction({ id: "welcome-jam", action: "publish" })
     ).toEqual({
@@ -93,6 +101,33 @@ describe("changeSessionStateAction", () => {
       await changeSessionStateAction({ id: "funk-soul-jam", action: "cancel" })
     ).toEqual({ ok: false, error: "Unauthorized" });
     expect(await statusOf("funk-soul-jam")).toBe("SIGNUPS_OPEN");
+  });
+
+  it("refuses a manager who doesn't manage the session (JAM-11)", async () => {
+    vi.mocked(getCurrentUser).mockResolvedValue(HANA);
+
+    expect(
+      await changeSessionStateAction({ id: "funk-soul-jam", action: "cancel" })
+    ).toEqual({ ok: false, error: "Unauthorized" });
+    expect(
+      await changeSessionStateAction({
+        id: "movie-soundtracks",
+        action: "publish",
+      })
+    ).toEqual({ ok: false, error: "Unauthorized" });
+    expect(await statusOf("funk-soul-jam")).toBe("SIGNUPS_OPEN");
+    expect(await statusOf("movie-soundtracks")).toBe("DRAFT");
+  });
+
+  it("lets an admin change any session (JAM-11)", async () => {
+    vi.mocked(getCurrentUser).mockResolvedValue(ADMIN);
+
+    expect(
+      await changeSessionStateAction({
+        id: "movie-soundtracks",
+        action: "publish",
+      })
+    ).toEqual({ ok: true, state: "SIGNUPS_OPEN" });
   });
 
   it("finishes a session only after it starts", async () => {

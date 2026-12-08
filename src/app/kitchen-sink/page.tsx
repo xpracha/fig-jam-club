@@ -11,6 +11,7 @@ import { SiteHeader } from "@/components/site-header/site-header";
 import { SlotCard } from "@/components/slot/slot-card";
 import { SlotChip } from "@/components/slot/slot-chip";
 import type { Slot, SlotPerson } from "@/components/slot/slot-state";
+import { Alert } from "@/components/ui/alert";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -38,6 +39,8 @@ import { VoteButton } from "@/components/vote-button";
 import { getAppNav } from "@/modules/users/app-nav";
 import { UserMenu } from "@/modules/users/components/user-menu";
 
+import { ToastDemo } from "./toast-demo";
+
 export const metadata: Metadata = { title: "Kitchen sink · FI-g Jam Club" };
 
 // Class names are written out in full (not built with `bg-${name}`) because
@@ -54,7 +57,13 @@ const SWATCHES = [
   { token: "punch", className: "bg-punch" },
   { token: "punch-soft", className: "bg-punch-soft" },
   { token: "success", className: "bg-success" },
+  { token: "success-soft", className: "bg-success-soft" },
+  { token: "warning", className: "bg-warning" },
+  { token: "warning-soft", className: "bg-warning-soft" },
+  { token: "info", className: "bg-info" },
+  { token: "info-soft", className: "bg-info-soft" },
   { token: "destructive", className: "bg-destructive" },
+  { token: "destructive-soft", className: "bg-destructive-soft" },
 ];
 
 const BADGE_VARIANTS = [
@@ -192,6 +201,24 @@ export default function KitchenSinkPage() {
                 {v}
               </Badge>
             ))}
+          </Row>
+        </Section>
+
+        <Section title="Messages">
+          <Row label="Alert (inline)">
+            <div className="grid w-full max-w-md gap-2">
+              <Alert variant="error">
+                Couldn&apos;t sign you up – the slot is full
+              </Alert>
+              <Alert variant="success">Signed up for Drums on song 3</Alert>
+              <Alert variant="warning">
+                You were moved to the substitute queue
+              </Alert>
+              <Alert variant="info">Sign-ups open on Monday</Alert>
+            </div>
+          </Row>
+          <Row label="Toast">
+            <ToastDemo />
           </Row>
         </Section>
 
@@ -409,11 +436,11 @@ export default function KitchenSinkPage() {
           />
         </Labeled>
         <Labeled
-          label="signed in · guest"
+          label="signed in · pending"
           className="[&>span]:mx-auto [&>span]:w-full [&>span]:max-w-6xl [&>span]:px-4 sm:[&>span]:px-6"
         >
           <SiteHeader
-            nav={<MainNavigation items={getAppNav("guest")} />}
+            nav={<MainNavigation items={getAppNav(undefined)} />}
             actions={<UserMenu user={{ name: "Ninka" }} />}
           />
         </Labeled>

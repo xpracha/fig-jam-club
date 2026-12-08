@@ -8,6 +8,7 @@ export {
   getNextSession,
   getPastSessions,
   getSessionDetail,
+  getSessionManagerId,
   getSessionsInMonth,
   getSetlistSongSessions,
   getUpcomingSessions,

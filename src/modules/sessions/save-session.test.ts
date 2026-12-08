@@ -33,7 +33,14 @@ vi.mock("@/modules/users/server", async (importOriginal) => ({
   getCurrentUser: vi.fn(),
 }));
 
-const MANAGER: CurrentUser = { id: "mock", name: "Demo", role: "manager" };
+// Tomáš manages Funk & Soul Jam, Hana the Acoustic Warm-up and Welcome Jam.
+const MANAGER: CurrentUser = {
+  id: "user-tomas",
+  name: "Tomáš",
+  role: "manager",
+};
+const HANA: CurrentUser = { id: "user-hana", name: "Hana", role: "manager" };
+const ADMIN: CurrentUser = { id: "mock", name: "Demo", role: "admin" };
 const MEMBER: CurrentUser = { id: "mock", name: "Demo", role: "member" };
 
 // A summer date: Prague is UTC+2 then.
@@ -88,7 +95,7 @@ describe("createSessionAction", () => {
       .where(eq(jamSession.id, id));
     expect(row).toMatchObject({
       status: "DRAFT",
-      managerId: "mock",
+      managerId: "user-tomas",
       venueShort: "A318",
       theme: "Beach songs",
       description: null,
@@ -263,6 +270,7 @@ const listenersOf = async (sessionId: string) => {
 };
 
 const withCapacity = async (listenerCapacity: number) => {
+  vi.mocked(getCurrentUser).mockResolvedValue(HANA);
   const before = await getEditableSession("acoustic-warm-up");
   if (!before) {
     throw new Error("seed session missing");
@@ -278,6 +286,65 @@ const withCapacity = async (listenerCapacity: number) => {
     })),
   });
 };
+
+// rename — saves the session with a new title and an empty setlist
+const rename = (id: string) =>
+  updateSessionAction(id, { ...FORM, setlist: [], title: "Renamed" });
+
+const titleOf = async (id: string) => {
+  const [row] = await db.select().from(jamSession).where(eq(jamSession.id, id));
+  return row?.title;
+};
+
+describe("who may save a session (JAM-11)", () => {
+  it("refuses a manager who doesn't manage the session", async () => {
+    vi.mocked(getCurrentUser).mockResolvedValue(HANA);
+
+    expect(await rename("funk-soul-jam")).toEqual({
+      ok: false,
+      error: "Unauthorized",
+    });
+    expect(await titleOf("funk-soul-jam")).toBe("Funk & Soul Jam");
+  });
+
+  it("lets the session's manager save it", async () => {
+    expect(await rename("funk-soul-jam")).toEqual({
+      ok: true,
+      id: "funk-soul-jam",
+    });
+    expect(await titleOf("funk-soul-jam")).toBe("Renamed");
+  });
+
+  it("lets an admin save any session", async () => {
+    vi.mocked(getCurrentUser).mockResolvedValue(ADMIN);
+
+    expect(await rename("acoustic-warm-up")).toEqual({
+      ok: true,
+      id: "acoustic-warm-up",
+    });
+  });
+
+  it("leaves a session whose manager was deleted to admins", async () => {
+    await db
+      .update(jamSession)
+      .set({ managerId: null })
+      .where(eq(jamSession.id, "funk-soul-jam"));
+
+    expect(await rename("funk-soul-jam")).toEqual({
+      ok: false,
+      error: "Unauthorized",
+    });
+    vi.mocked(getCurrentUser).mockResolvedValue(ADMIN);
+    expect(await rename("funk-soul-jam")).toMatchObject({ ok: true });
+  });
+
+  it("answers an unknown session like someone else's", async () => {
+    expect(await rename("no-such-jam")).toEqual({
+      ok: false,
+      error: "Unauthorized",
+    });
+  });
+});
 
 describe("updateSessionAction", () => {
   it("saves details, order, key and tempo, and keeps existing slots", async () => {
@@ -342,6 +409,7 @@ describe("updateSessionAction", () => {
   });
 
   it("refuses to edit a finished session", async () => {
+    vi.mocked(getCurrentUser).mockResolvedValue(HANA);
     const result = await updateSessionAction("welcome-jam", FORM);
     expect(result).toEqual({
       ok: false,

@@ -5,7 +5,10 @@ import { cacheLife, cacheTag } from "next/cache";
 import { cache } from "react";
 
 import type { YearMonth } from "@/lib/calendar";
-import { canManageSessions } from "@/modules/users/permissions";
+import {
+  canManageSession,
+  canManageSessions,
+} from "@/modules/users/permissions";
 import { getCurrentUser } from "@/modules/users/server";
 import type { CurrentUser } from "@/modules/users/types";
 import { db } from "@/server/db";
@@ -42,7 +45,24 @@ export const getEditableSession = async (
     with: withSetlist,
   });
 
-  return row ? toEditableSession(row) : undefined;
+  // Someone else's session looks like a missing one (JAM-11).
+  return row && canManageSession(currentUser, row.managerId)
+    ? toEditableSession(row)
+    : undefined;
+};
+
+/**
+ * The manager of a session (null when they deleted their account), or
+ * undefined when there is no such session: for the checks of who may manage it.
+ */
+export const getSessionManagerId = async (
+  id: string
+): Promise<string | null | undefined> => {
+  const [row] = await db
+    .select({ managerId: jamSession.managerId })
+    .from(jamSession)
+    .where(eq(jamSession.id, id));
+  return row?.managerId;
 };
 
 // performerIdsSql — users signed up to play a setlist item, as a JSON array

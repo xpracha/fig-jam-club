@@ -4,7 +4,6 @@ import { getMockSession, MOCK_SESSIONS } from "../mock";
 import type { SessionState, SessionSummary } from "../types";
 import {
   isPast,
-  isVisibleTo,
   selectInMonth,
   toPastSession,
   toUpcomingSession,
@@ -26,27 +25,6 @@ const session = (
 const ids = (sessions: SessionSummary[]) => sessions.map(({ id }) => id);
 
 const NOW = new Date("2026-11-28T12:00:00+01:00");
-
-describe("isVisibleTo", () => {
-  const draft = session("draft", "2027-01-27T19:00:00+01:00", "DRAFT");
-
-  it("hides drafts from members and anonymous visitors", () => {
-    expect(isVisibleTo(draft, "member")).toBe(false);
-    expect(isVisibleTo(draft, undefined)).toBe(false);
-  });
-
-  it("shows drafts to managers", () => {
-    expect(isVisibleTo(draft, "manager")).toBe(true);
-  });
-
-  it("shows published and cancelled sessions to everyone", () => {
-    for (const status of ["SIGNUPS_OPEN", "CANCELLED", "FINISHED"] as const) {
-      expect(
-        isVisibleTo(session("s", NOW.toISOString(), status), undefined)
-      ).toBe(true);
-    }
-  });
-});
 
 describe("isPast", () => {
   it("is past once the session started, whatever its status", () => {

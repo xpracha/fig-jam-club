@@ -10,7 +10,7 @@ import {
 } from "@/components/ui/native-select";
 
 import { roleFilterSchema } from "../schemas";
-import { ASSIGNABLE_ROLES, ROLE_LABELS } from "../types";
+import { ROLES, ROLE_LABELS } from "../types";
 import type { UserRecord } from "../types";
 import { AllUsersTable } from "./all-users-table";
 
@@ -40,7 +40,7 @@ export const AllUsersCard = ({ users, currentUserId }: AllUsersCardProps) => {
             }
           >
             <NativeSelectOption value="all">All roles</NativeSelectOption>
-            {ASSIGNABLE_ROLES.map((r) => (
+            {ROLES.map((r) => (
               <NativeSelectOption key={r} value={r}>
                 {ROLE_LABELS[r]}
               </NativeSelectOption>

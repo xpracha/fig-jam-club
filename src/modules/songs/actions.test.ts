@@ -24,7 +24,6 @@ vi.mock("@/server/db", async () => {
 });
 
 const MEMBER: CurrentUser = { id: "user-lucie", name: "Lucie", role: "member" };
-const GUEST: CurrentUser = { id: "user-guest", name: "Guest", role: "guest" };
 const MANAGER: CurrentUser = { id: "user-hana", name: "Hana", role: "manager" };
 const ADMIN: CurrentUser = { id: "user-admin", name: "Admin", role: "admin" };
 
@@ -81,14 +80,12 @@ describe("suggestSongAction", () => {
 
   it("lets only members suggest, checked on the server (NFR-4)", async () => {
     const before = await db.$count(song);
-    loggedInAs(GUEST);
+    // Signed out, or pending: getCurrentUser gives neither a role (AUTH-3).
+    loggedInAs(undefined);
     expect(await suggestSongAction(manual)).toEqual({
       ok: false,
       error: "Only approved members can suggest songs",
     });
-
-    loggedInAs(undefined);
-    expect(await suggestSongAction(manual)).toMatchObject({ ok: false });
 
     expect(await db.$count(song)).toBe(before);
     expect(revalidatePath).not.toHaveBeenCalled();

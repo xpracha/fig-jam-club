@@ -10,8 +10,8 @@ import {
 
 import { setUserRoleAction } from "../actions";
 import { formatFullName } from "../format";
-import { assignableRoleSchema } from "../schemas";
-import { ASSIGNABLE_ROLES, ROLE_LABELS } from "../types";
+import { roleSchema } from "../schemas";
+import { ROLES, ROLE_LABELS } from "../types";
 import type { UserRecord } from "../types";
 
 interface RoleSelectProps {
@@ -25,7 +25,7 @@ export const RoleSelect = ({ user, disabled = false }: RoleSelectProps) => {
   const [isPending, startTransition] = useTransition();
 
   const change = (value: string) => {
-    const next = assignableRoleSchema.parse(value);
+    const next = roleSchema.parse(value);
     startTransition(async () => {
       setOptimisticRole(next);
       const result = await setUserRoleAction({ userId: user.id, role: next });
@@ -44,7 +44,7 @@ export const RoleSelect = ({ user, disabled = false }: RoleSelectProps) => {
       disabled={disabled || isPending}
       onChange={(e) => change(e.currentTarget.value)}
     >
-      {ASSIGNABLE_ROLES.map((r) => (
+      {ROLES.map((r) => (
         <NativeSelectOption key={r} value={r}>
           {ROLE_LABELS[r]}
         </NativeSelectOption>
