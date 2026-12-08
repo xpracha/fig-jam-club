@@ -5,8 +5,9 @@
 import { eq } from "drizzle-orm";
 import { beforeAll, describe, expect, it } from "vitest";
 
+import { byQueueOrder } from "@/modules/sessions/lib/rows";
 import {
-  instrument,
+  instrumentCategory,
   jamSession,
   listenerRegistration,
   memberInstrument,
@@ -14,6 +15,7 @@ import {
   setlistItem,
   slot,
   song,
+  songSuggestion,
   songVote,
   user,
 } from "@/server/db/schema";
@@ -30,11 +32,12 @@ const signups = () =>
   db
     .select({
       userId: performerSignup.userId,
-      status: performerSignup.status,
+      position: performerSignup.position,
+      createdAt: performerSignup.createdAt,
       slotId: slot.id,
       capacity: slot.capacity,
       itemId: setlistItem.id,
-      instrumentActive: instrument.active,
+      instrumentActive: instrumentCategory.active,
       sessionStatus: jamSession.status,
       startsAt: jamSession.startsAt,
       userStatus: user.accountStatus,
@@ -42,7 +45,7 @@ const signups = () =>
     })
     .from(performerSignup)
     .innerJoin(slot, eq(slot.id, performerSignup.slotId))
-    .innerJoin(instrument, eq(instrument.id, slot.instrumentId))
+    .innerJoin(instrumentCategory, eq(instrumentCategory.id, slot.categoryId))
     .innerJoin(setlistItem, eq(setlistItem.id, slot.setlistItemId))
     .innerJoin(jamSession, eq(jamSession.id, setlistItem.sessionId))
     .innerJoin(user, eq(user.id, performerSignup.userId));
@@ -64,18 +67,22 @@ describe("seed data follows the rules", () => {
     expect([...perSong].filter(([, count]) => count > 1)).toEqual([]);
   });
 
-  it("fills slots up to capacity and queues only when full", async () => {
+  it("keeps one queue order per slot, without ties", async () => {
     const rows = await signups();
-    const playing = countBy(
-      rows.filter(({ status }) => status === "PLAYING"),
-      ({ slotId }) => slotId
+    const perPlace = countBy(
+      rows,
+      ({ slotId, position }) => `${slotId} ${position}`
     );
-    for (const row of rows) {
-      const players = playing.get(row.slotId) ?? 0;
-      expect(players, row.slotId).toBeLessThanOrEqual(row.capacity);
-      if (row.status === "SUBSTITUTE") {
-        expect(players, row.slotId).toBe(row.capacity);
-      }
+    expect([...perPlace].filter(([, count]) => count > 1)).toEqual([]);
+    // Whoever is ahead in the queue signed up earlier.
+    const bySlot = Map.groupBy(rows, ({ slotId }) => slotId);
+    for (const [slotId, slotRows] of bySlot) {
+      const ordered = slotRows.toSorted(byQueueOrder);
+      expect(ordered, slotId).toEqual(
+        slotRows.toSorted(
+          (a, b) => a.createdAt.getTime() - b.createdAt.getTime()
+        )
+      );
     }
   });
 
@@ -96,22 +103,18 @@ describe("seed data follows the rules", () => {
     }
   });
 
-  it("keeps listeners within capacity and waitlists only full rooms", async () => {
-    const sessions = await db.query.jamSession.findMany({
-      with: { listeners: { columns: { status: true } } },
-    });
-    for (const session of sessions) {
-      const attending = session.listeners.filter(
-        ({ status }) => status === "ATTENDING"
-      ).length;
-      const waiting = session.listeners.length - attending;
-      expect(attending, session.id).toBeLessThanOrEqual(
-        session.listenerCapacity
-      );
-      if (waiting > 0) {
-        expect(attending, session.id).toBe(session.listenerCapacity);
-      }
-    }
+  it("keeps one listener order per session, without ties", async () => {
+    const rows = await db
+      .select({
+        sessionId: listenerRegistration.sessionId,
+        position: listenerRegistration.position,
+      })
+      .from(listenerRegistration);
+    const perPlace = countBy(
+      rows,
+      ({ sessionId, position }) => `${sessionId} ${position}`
+    );
+    expect([...perPlace].filter(([, count]) => count > 1)).toEqual([]);
   });
 
   it("offers hidden instruments only on past setlists", async () => {
@@ -126,22 +129,25 @@ describe("seed data follows the rules", () => {
     const hidden = await db
       .select({ userId: memberInstrument.userId })
       .from(memberInstrument)
-      .innerJoin(instrument, eq(instrument.id, memberInstrument.instrumentId))
-      .where(eq(instrument.active, false));
+      .innerJoin(
+        instrumentCategory,
+        eq(instrumentCategory.id, memberInstrument.categoryId)
+      )
+      .where(eq(instrumentCategory.active, false));
     expect(hidden).toEqual([]);
   });
 
   it("dates songs after their author joined, and plays them after that", async () => {
-    const songs = await db
+    const suggestions = await db
       .select({
-        id: song.id,
-        createdAt: song.createdAt,
+        id: songSuggestion.id,
+        suggestedAt: songSuggestion.suggestedAt,
         joinedAt: user.createdAt,
       })
-      .from(song)
-      .innerJoin(user, eq(user.id, song.suggestedBy));
-    for (const row of songs) {
-      expect(row.createdAt.getTime(), row.id).toBeGreaterThan(
+      .from(songSuggestion)
+      .innerJoin(user, eq(user.id, songSuggestion.suggestedBy));
+    for (const row of suggestions) {
+      expect(row.suggestedAt.getTime(), row.id).toBeGreaterThan(
         row.joinedAt.getTime()
       );
     }
@@ -167,8 +173,6 @@ describe("seed data follows the rules", () => {
       .selectDistinct({ status: user.accountStatus })
       .from(songVote)
       .innerJoin(user, eq(user.id, songVote.userId));
-    expect(
-      voters.every(({ status }) => ["APPROVED", "BLOCKED"].includes(status))
-    ).toBe(true);
+    expect(voters.every(({ status }) => status === "APPROVED")).toBe(true);
   });
 });
