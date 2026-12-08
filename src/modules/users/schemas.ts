@@ -33,6 +33,16 @@ export const signUpSchema = z.object({
   surname,
   email,
   password: newPassword,
+  // NFR-5: the terms and the privacy notice must be accepted; being
+  // photographed at jams is up to each person. The server checks the terms
+  // again (src/server/auth/config.ts).
+  termsAccepted: z
+    .boolean()
+    .refine(
+      (accepted) => accepted,
+      "Accept the terms and the privacy notice to sign up"
+    ),
+  photoConsent: z.boolean(),
 });
 
 export type SignUpInput = z.infer<typeof signUpSchema>;

@@ -1,6 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
@@ -8,8 +9,10 @@ import { toast } from "sonner";
 import { PasswordInput } from "@/components/password-input";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   Field,
+  FieldContent,
   FieldDescription,
   FieldError,
   FieldGroup,
@@ -26,7 +29,14 @@ export const SignUpForm = () => {
   const router = useRouter();
   const form = useForm<SignUpInput>({
     resolver: zodResolver(signUpSchema),
-    defaultValues: { name: "", surname: "", email: "", password: "" },
+    defaultValues: {
+      name: "",
+      surname: "",
+      email: "",
+      password: "",
+      termsAccepted: false,
+      photoConsent: false,
+    },
   });
 
   const onSubmit = async (values: SignUpInput) => {
@@ -125,6 +135,63 @@ export const SignUpForm = () => {
                 At least {PASSWORD_MIN_LENGTH} characters.
               </FieldDescription>
               {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+            </Field>
+          )}
+        />
+
+        <Controller
+          name="termsAccepted"
+          control={form.control}
+          render={({ field, fieldState }) => (
+            <Field orientation="horizontal" data-invalid={fieldState.invalid}>
+              <Checkbox
+                id="signup-terms"
+                name={field.name}
+                checked={field.value}
+                onCheckedChange={(checked) => field.onChange(checked)}
+                inputRef={field.ref}
+                aria-invalid={fieldState.invalid}
+                required
+              />
+              <FieldContent>
+                <FieldLabel htmlFor="signup-terms">
+                  I accept the club rules and the privacy notice
+                </FieldLabel>
+                <FieldDescription>
+                  Read the{" "}
+                  <Link href="/privacy" target="_blank">
+                    privacy notice (opens in a new tab)
+                  </Link>
+                  .
+                </FieldDescription>
+                {fieldState.invalid && (
+                  <FieldError errors={[fieldState.error]} />
+                )}
+              </FieldContent>
+            </Field>
+          )}
+        />
+
+        <Controller
+          name="photoConsent"
+          control={form.control}
+          render={({ field }) => (
+            <Field orientation="horizontal">
+              <Checkbox
+                id="signup-photo-consent"
+                name={field.name}
+                checked={field.value}
+                onCheckedChange={(checked) => field.onChange(checked)}
+                inputRef={field.ref}
+              />
+              <FieldContent>
+                <FieldLabel htmlFor="signup-photo-consent">
+                  I agree to be photographed at jams (optional)
+                </FieldLabel>
+                <FieldDescription>
+                  The club may share the photos on its website and social media.
+                </FieldDescription>
+              </FieldContent>
             </Field>
           )}
         />

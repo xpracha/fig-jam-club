@@ -2,6 +2,7 @@
 // App code should import from "@/server/auth", which has the guard.
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
+import { APIError } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
 import { after } from "next/server";
 
@@ -10,6 +11,7 @@ import {
   passwordResetEmail,
   verificationEmail,
 } from "@/modules/users/lib/auth-emails";
+import { consentFromSignUp } from "@/modules/users/lib/consent";
 import { db } from "@/server/db/client";
 // "/index" spelled out: the Better Auth CLI does not resolve a folder to its index file.
 import * as schema from "@/server/db/schema/index";
@@ -77,13 +79,35 @@ export const auth = betterAuth({
         input: false,
         references: { model: "user", field: "id", onDelete: "set null" },
       },
-      // GDPR consent (NFR-5); filled in once the sign-up form asks for it.
+      // GDPR consent (NFR-5), set from the sign-up form by the
+      // databaseHooks below, never straight from the request.
       termsAcceptedAt: { type: "date", required: false, input: false },
       photoConsent: {
         type: "boolean",
         required: true,
         defaultValue: false,
         input: false,
+      },
+    },
+  },
+  databaseHooks: {
+    user: {
+      create: {
+        // NFR-5: a sign-up must accept the terms and the privacy notice; the
+        // photo consent is optional. The server checks it (NFR-4), as the
+        // request need not come from our form.
+        before: (user, context) => {
+          if (context?.path !== "/sign-up/email") {
+            return Promise.resolve();
+          }
+          const consent = consentFromSignUp(context.body, new Date());
+          if (!consent) {
+            throw new APIError("BAD_REQUEST", {
+              message: "Accept the terms and the privacy notice to sign up",
+            });
+          }
+          return Promise.resolve({ data: { ...user, ...consent } });
+        },
       },
     },
   },
