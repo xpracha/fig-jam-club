@@ -127,7 +127,8 @@ Each role includes all permissions of the role above it (Guest ⊂ Member ⊂ Se
 
 ### Jam sessions
 
-- A session manager creates a session with a title, theme, description, date and time, venue (plus a short venue label such as "A217" for compact views like the calendar), listener capacity and the offered instruments, and builds its setlist.
+- A session manager creates a session with a title, theme, description, date and time, venue (plus a short venue label such as "A217" for compact views like the calendar), and listener capacity, and builds its setlist.
+- Each song on the setlist has its own slots: an instrument and how many people can play it (at least 1). A new song has no slots; the manager adds them per song, or to every song at once with "Add slots to all songs". A song has at most one slot per instrument, so two guitars are one Guitar slot with capacity 2. Lowering a capacity signs out the players over it, and removing a slot signs out everyone in it; they are told by email.
 - Session states:
 
   | State | Meaning | Next states |
@@ -169,17 +170,18 @@ MVP screens are in [Figma – FI-g Jam Club IS – MVP Screens](https://www.figm
 **Notes on the data model**
 
 - `SETLIST_ITEM` has a unique constraint on `(session_id, song_id)` and on `(session_id, position)`.
-- `PERFORMER_SIGNUP` has a unique constraint on `(setlist_item_id, user_id)` – one instrument per member per song. The instrument must be one of the session's `SESSION_INSTRUMENT`s.
+- `SLOT` has a unique constraint on `(setlist_item_id, category_id)` – one slot per instrument per song – and `capacity >= 1`.
+- `PERFORMER_SIGNUP` has a unique constraint on `(slot_id, user_id)`; the app keeps a member on one instrument per song.
 - The vote count of a song is derived from `SONG_VOTE` (`COUNT(*)`), not stored.
 - `SONG.status` is updated by the rules in [Songs agenda](#songs-agenda) whenever a setlist changes or a session is finished or cancelled.
-- Removing an instrument sets `active = false`; existing `SESSION_INSTRUMENT` and `PERFORMER_SIGNUP` rows keep referencing it, so past sessions are unaffected.
+- Removing an instrument sets `active = false`; existing `SLOT` and `PERFORMER_SIGNUP` rows keep referencing it, so past sessions are unaffected.
 
 ## Design decisions
 
 Decisions on points the assignment does not state explicitly.
 
-- **Instruments are managed by the admin.** They are club property, so one role owns the inventory. The session manager only picks which instruments are offered in a session.
-- **Each session has its own offered instruments** (`SESSION_INSTRUMENT`). This is what makes the soft delete work – a removed instrument disappears from new sessions only.
+- **Instruments are managed by the admin.** They are club property, so one role owns the inventory. The session manager only picks which instruments each song has slots for.
+- **Slots belong to setlist songs, not to the session** (`SLOT`). This is what makes the soft delete work – a removed instrument can't get new slots, but the slots that already use it stay.
 - **Performers on a song are limited by available pieces** of a club instrument, so the club never promises more equipment than it has.
 - **A member is either a listener or a performer** at one session – performers attend anyway, and listener capacity stays free for people who only listen.
 - **Sign-ups can be reopened** – useful when a spot frees up after closing.
