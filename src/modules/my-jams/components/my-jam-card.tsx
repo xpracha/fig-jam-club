@@ -5,15 +5,25 @@ import { formatSessionDateTime } from "@/modules/sessions/format";
 import { sessionHref } from "@/modules/sessions/routes";
 
 import type { MyJam, MySignup } from "../types";
+import { MyListenerRow } from "./my-listener-row";
 import { MySignupRow } from "./my-signup-row";
 
 interface MyJamCardProps {
   jam: MyJam;
   onLeave: (signup: MySignup) => void;
+  /** Give up the listener place, or leave the listener waitlist. */
+  onLeaveListeners: () => void;
 }
 
-/** One upcoming session with the songs the member plays or waits for. */
-export const MyJamCard = ({ jam, onLeave }: MyJamCardProps) => {
+/**
+ * One upcoming session with the songs the member plays or waits for, or
+ * their listener place.
+ */
+export const MyJamCard = ({
+  jam,
+  onLeave,
+  onLeaveListeners,
+}: MyJamCardProps) => {
   // Queued sign-ups are not slots yet, so they are not counted.
   const slotCount = jam.signups.filter((s) => s.status === "playing").length;
   const headingId = `jam-${jam.id}`;
@@ -62,6 +72,14 @@ export const MyJamCard = ({ jam, onLeave }: MyJamCardProps) => {
                   onLeave={() => onLeave(signup)}
                 />
               ))}
+              {jam.listener ? (
+                <MyListenerRow
+                  listener={jam.listener}
+                  sessionTitle={jam.title}
+                  disabled={!canLeave}
+                  onLeave={onLeaveListeners}
+                />
+              ) : null}
             </ul>
           </div>
         </CardContent>

@@ -3,7 +3,12 @@ import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { db } from "@/server/db";
-import { jamSession, performerSignup, slot } from "@/server/db/schema";
+import {
+  jamSession,
+  listenerRegistration,
+  performerSignup,
+  slot,
+} from "@/server/db/schema";
 import { SEED_VIEWER_ID } from "@/server/db/seed";
 import { resetTestDb, TEST_NOW } from "@/server/db/test-db";
 
@@ -24,8 +29,13 @@ const moveViewer = (createdAt: Date) =>
     .set({ position: 1, createdAt })
     .where(eq(performerSignup.id, "funk-soul-jam-3-guitar-mock"));
 
+const funkSoulJam = async () => {
+  const jams = await myJams();
+  return jams.find((jam) => jam.id === "funk-soul-jam");
+};
+
 const viewerSignup = async () => {
-  const [funk] = await myJams();
+  const funk = await funkSoulJam();
   return funk?.signups[1];
 };
 
@@ -39,10 +49,12 @@ describe("listMyJams", () => {
 
     // Finished sessions the viewer played in are in the past, so not here.
     expect(jams.map((jam) => [jam.id, jam.status])).toEqual([
+      ["acoustic-warm-up", "SIGNUPS_OPEN"],
       ["funk-soul-jam", "SIGNUPS_OPEN"],
       ["late-night-blues", "SIGNUPS_CLOSED"],
     ]);
-    expect(jams[0]?.signups).toEqual([
+    expect(jams[1]?.listener).toBeUndefined();
+    expect(jams[1]?.signups).toEqual([
       {
         id: "funk-soul-jam-2-bass-mock",
         itemId: "funk-soul-jam-2",
@@ -68,7 +80,7 @@ describe("listMyJams", () => {
       .delete(performerSignup)
       .where(eq(performerSignup.id, "funk-soul-jam-3-guitar-user-maximilian"));
 
-    const [funk] = await myJams();
+    const funk = await funkSoulJam();
     expect(funk?.signups[1]).toMatchObject({
       status: "substitute",
       queuePosition: 1,
@@ -97,7 +109,7 @@ describe("listMyJams", () => {
       .set({ capacity: 3 })
       .where(eq(slot.id, "funk-soul-jam-3-guitar"));
 
-    const [funk] = await myJams();
+    const funk = await funkSoulJam();
     expect(funk?.signups[1]).toMatchObject({ status: "playing" });
   });
 
@@ -110,8 +122,33 @@ describe("listMyJams", () => {
       .update(jamSession)
       .set({ status: "CANCELLED" })
       .where(eq(jamSession.id, "late-night-blues"));
+    await db
+      .update(jamSession)
+      .set({ status: "CANCELLED" })
+      .where(eq(jamSession.id, "acoustic-warm-up"));
 
     expect(await myJams()).toEqual([]);
+  });
+
+  it("lists sessions the user comes to listen to, with their waitlist place", async () => {
+    // Acoustic Warm-up: three listeners attend, the viewer waits first.
+    const [acoustic] = await myJams();
+
+    expect(acoustic).toMatchObject({
+      id: "acoustic-warm-up",
+      title: "Acoustic Warm-up",
+      signups: [],
+      listener: { status: "waitlisted", position: 1 },
+    });
+  });
+
+  it("lets a waiting listener attend when someone ahead gives up their place", async () => {
+    await db
+      .delete(listenerRegistration)
+      .where(eq(listenerRegistration.userId, "user-jakub"));
+
+    const [acoustic] = await myJams();
+    expect(acoustic?.listener).toEqual({ status: "attending" });
   });
 
   it("is empty for a user with no sign-ups", async () => {
