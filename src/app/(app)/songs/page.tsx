@@ -61,6 +61,7 @@ const SongsPage = async ({ searchParams }: PageProps<"/songs">) => {
             now={now}
             canVote={viewerCanVote}
             canManage={canManageSongs(user.role)}
+            genres={genres}
             filtered={isFiltered(params)}
           />
         ) : null}

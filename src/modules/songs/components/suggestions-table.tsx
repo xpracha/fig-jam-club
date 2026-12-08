@@ -82,6 +82,8 @@ interface SuggestionsTableProps {
   canVote: boolean;
   /** The viewer may manage every suggestion (managers and admins). */
   canManage: boolean;
+  /** Known genres, for editing a suggestion (SONG-9). */
+  genres: string[];
   /** Search or filters are applied: changes the empty message. */
   filtered: boolean;
 }
@@ -93,6 +95,7 @@ export const SuggestionsTable = ({
   now,
   canVote,
   canManage,
+  genres,
   filtered,
 }: SuggestionsTableProps) => {
   const tableColumns = columns(params);
@@ -141,8 +144,8 @@ export const SuggestionsTable = ({
               ) : null}
               {canManage ? (
                 <SuggestionMenu
-                  songId={song.id}
-                  title={song.title}
+                  song={song}
+                  genres={genres}
                   removable={song.removable}
                 />
               ) : null}

@@ -1,6 +1,6 @@
 // Queries and business logic for the songs module. Server-only: never import this from a client component.
 import "server-only";
-import { and, eq, inArray, notInArray } from "drizzle-orm";
+import { and, eq, inArray, ne, notInArray } from "drizzle-orm";
 import { cache } from "react";
 
 import { getSetlistSongSessions } from "@/modules/sessions/server";
@@ -31,7 +31,7 @@ import {
 } from "./lib/agenda";
 import type { Agenda, AgendaData } from "./lib/agenda";
 import { toAgendaSong, toClubSong, toVotedSong } from "./lib/rows";
-import type { SuggestSongInput } from "./schemas";
+import type { EditSuggestionInput, SuggestSongInput } from "./schemas";
 import type {
   AgendaParams,
   AgendaSong,
@@ -254,6 +254,62 @@ export const getSongGenres = async (): Promise<string[]> => {
   return rows
     .flatMap(({ genre }) => (genre === null ? [] : [genre]))
     .toSorted((a, b) => a.localeCompare(b));
+};
+
+export type EditSuggestionResult =
+  | { ok: true }
+  /** The song has no suggestion (anymore). */
+  | { ok: false; reason: "notFound" }
+  /** Another of the club's songs has that title and artist (SONG-3). */
+  | { ok: false; reason: "duplicate"; existing: ClubSong };
+
+// editSuggestion — a manager corrects a suggested song (SONG-9). A song added
+// by hand gets the new title, artist, genre and link. A music catalog song
+// only its genre: title and artist name the catalog track, whose cover and
+// preview (SONG-8) are looked up by its id, so changing them would show one
+// song's name with another's audio; the catalog gives it no link. The song
+// row is the club's copy (NFR-2), so a draft setlist with it changes too.
+export const editSuggestion = async (
+  input: EditSuggestionInput
+): Promise<EditSuggestionResult> => {
+  const { songId } = input;
+  const [row] = await db
+    .select({ externalId: song.externalId })
+    .from(song)
+    .innerJoin(songSuggestion, eq(songSuggestion.songId, song.id))
+    .where(eq(song.id, songId));
+  if (!row) {
+    return { ok: false, reason: "notFound" };
+  }
+  const genre = input.genre || null;
+  if (row.externalId !== null) {
+    await db.update(song).set({ genre }).where(eq(song.id, songId));
+    return { ok: true };
+  }
+
+  // Matching ignores case and accents, which SQLite can't do, so it runs in
+  // memory, against every club song, so that no two copies of one song split
+  // its votes or plays (SONG-3).
+  const others = await db.select().from(song).where(ne(song.id, songId));
+  const existing = findDuplicate(others.map(toClubSong), {
+    title: input.title,
+    artist: input.artist,
+    externalSource: null,
+    externalId: null,
+  });
+  if (existing) {
+    return { ok: false, reason: "duplicate", existing };
+  }
+  await db
+    .update(song)
+    .set({
+      title: input.title,
+      artist: input.artist,
+      genre,
+      link: input.link || null,
+    })
+    .where(eq(song.id, songId));
+  return { ok: true };
 };
 
 export type AddSuggestionResult =

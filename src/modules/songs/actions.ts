@@ -6,15 +6,21 @@
 import { revalidatePath } from "next/cache";
 
 import type { ActionResult } from "@/lib/action-result";
-import { canVote } from "@/modules/users/permissions";
+import { canManageSongs, canVote } from "@/modules/users/permissions";
 import { getCurrentUser } from "@/modules/users/server";
 
 import { catalogProvider } from "./catalog/provider";
 import { songsHref } from "./routes";
 import type { SongsRoute } from "./routes";
-import { parseAgendaParams, songIdSchema, suggestSongSchema } from "./schemas";
+import {
+  editSuggestionSchema,
+  parseAgendaParams,
+  songIdSchema,
+  suggestSongSchema,
+} from "./schemas";
 import {
   addSuggestion,
+  editSuggestion,
   getSuggestion,
   removeSuggestion,
   suggestAgain,
@@ -68,6 +74,34 @@ export const removeSuggestionAction = async (
     // Logged; the user gets a message instead of a crash.
     console.error("Removing a song failed", error);
     return { ok: false, error: "The song couldn't be deleted. Try again." };
+  }
+  revalidatePath("/songs");
+  return { ok: true };
+};
+
+// editSuggestionAction — a manager or admin corrects a suggested song's
+// details (SONG-9)
+export const editSuggestionAction = async (
+  input: unknown
+): Promise<ActionResult> => {
+  const parsed = editSuggestionSchema.safeParse(input);
+  if (!parsed.success) {
+    return { ok: false, error: "Invalid input" };
+  }
+  const user = await getCurrentUser();
+  if (!(user && canManageSongs(user.role))) {
+    return { ok: false, error: "Only session managers can edit suggestions" };
+  }
+
+  const result = await editSuggestion(parsed.data);
+  if (!result.ok) {
+    return {
+      ok: false,
+      error:
+        result.reason === "notFound"
+          ? "This song is no longer a suggestion"
+          : `The club already has “${result.existing.title}” by ${result.existing.artist}`,
+    };
   }
   revalidatePath("/songs");
   return { ok: true };

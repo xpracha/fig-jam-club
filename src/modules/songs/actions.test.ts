@@ -10,7 +10,11 @@ import { db } from "@/server/db";
 import { setlistItem, song, songSuggestion } from "@/server/db/schema";
 import { resetTestDb } from "@/server/db/test-db";
 
-import { removeSuggestionAction, suggestSongAction } from "./actions";
+import {
+  editSuggestionAction,
+  removeSuggestionAction,
+  suggestSongAction,
+} from "./actions";
 import { fakeCatalog } from "./catalog/fake";
 import { CatalogUnavailableError } from "./catalog/types";
 
@@ -223,5 +227,143 @@ describe("removeSuggestionAction", () => {
       }
     );
     expect(console.error).toHaveBeenCalled();
+  });
+});
+
+// songRow — the club's copy of a song, as stored
+const songRow = async (songId: string) => {
+  const [row] = await db.select().from(song).where(eq(song.id, songId));
+  return row;
+};
+
+// "Kolíbka" is a song added by hand; "Dreams" comes from the music catalog.
+const kolibkaEdit = {
+  songId: "song-kolibka",
+  title: "Kolíbka (live)",
+  artist: "Tomáš Klus",
+  genre: "Pop",
+  link: "https://example.com/kolibka",
+};
+
+describe("editSuggestionAction", () => {
+  it("refuses a member, checked on the server (SONG-9, NFR-4)", async () => {
+    // Lucie may delete her own suggestions, but not edit any.
+    expect(await editSuggestionAction(kolibkaEdit)).toEqual({
+      ok: false,
+      error: "Only session managers can edit suggestions",
+    });
+    expect(await songRow("song-kolibka")).toMatchObject({ title: "Kolíbka" });
+    expect(revalidatePath).not.toHaveBeenCalled();
+  });
+
+  it("refuses a signed-out or pending user", async () => {
+    loggedInAs(undefined);
+    expect(await editSuggestionAction(kolibkaEdit)).toMatchObject({
+      ok: false,
+    });
+  });
+
+  it("lets a manager edit a song added by hand (SONG-9)", async () => {
+    loggedInAs(MANAGER);
+    expect(await editSuggestionAction(kolibkaEdit)).toEqual({ ok: true });
+    expect(await songRow("song-kolibka")).toMatchObject({
+      title: "Kolíbka (live)",
+      artist: "Tomáš Klus",
+      genre: "Pop",
+      link: "https://example.com/kolibka",
+    });
+    // Still a suggestion, with its votes.
+    expect(await isSuggested("song-kolibka")).toBe(true);
+    expect(revalidatePath).toHaveBeenCalledWith("/songs");
+  });
+
+  it("clears an emptied genre and link", async () => {
+    loggedInAs(ADMIN);
+    expect(
+      await editSuggestionAction({ ...kolibkaEdit, genre: "", link: "" })
+    ).toEqual({ ok: true });
+    expect(await songRow("song-kolibka")).toMatchObject({
+      genre: null,
+      link: null,
+    });
+  });
+
+  it("changes only the genre of a music catalog song", async () => {
+    loggedInAs(MANAGER);
+    expect(
+      await editSuggestionAction({
+        songId: "song-dreams",
+        title: "Nightmares",
+        artist: "Someone Else",
+        genre: "Pop",
+        link: "https://example.com/dreams",
+      })
+    ).toEqual({ ok: true });
+    expect(await songRow("song-dreams")).toMatchObject({
+      title: "Dreams",
+      artist: "Fleetwood Mac",
+      genre: "Pop",
+      link: null,
+      externalId: "63480987",
+    });
+  });
+
+  it("refuses the title and artist of another club song (SONG-3)", async () => {
+    loggedInAs(MANAGER);
+    // Case is ignored, as when suggesting.
+    expect(
+      await editSuggestionAction({
+        ...kolibkaEdit,
+        title: "hey jude",
+        artist: "The Beatles",
+      })
+    ).toEqual({
+      ok: false,
+      error: "The club already has “Hey Jude” by The Beatles",
+    });
+    expect(await songRow("song-kolibka")).toMatchObject({ title: "Kolíbka" });
+  });
+
+  it("keeps the song's own title when only other details change", async () => {
+    loggedInAs(MANAGER);
+    expect(
+      await editSuggestionAction({ ...kolibkaEdit, title: "Kolíbka" })
+    ).toEqual({ ok: true });
+  });
+
+  it("refuses invalid input", async () => {
+    loggedInAs(MANAGER);
+    expect(await editSuggestionAction({ ...kolibkaEdit, title: " " })).toEqual({
+      ok: false,
+      error: "Invalid input",
+    });
+    expect(
+      await editSuggestionAction({
+        ...kolibkaEdit,
+        link: "ftp://example.com/kolibka",
+      })
+    ).toEqual({ ok: false, error: "Invalid input" });
+    expect(await editSuggestionAction("not an object")).toEqual({
+      ok: false,
+      error: "Invalid input",
+    });
+  });
+
+  it("refuses an unknown song or one without a suggestion", async () => {
+    loggedInAs(MANAGER);
+    const notSuggestion = {
+      ok: false,
+      error: "This song is no longer a suggestion",
+    };
+    expect(
+      await editSuggestionAction({ ...kolibkaEdit, songId: "song-nope" })
+    ).toEqual(notSuggestion);
+    // A manager put "Get Lucky" straight on a setlist.
+    expect(
+      await editSuggestionAction({ ...kolibkaEdit, songId: "song-get-lucky" })
+    ).toEqual(notSuggestion);
+    expect(await songRow("song-get-lucky")).toMatchObject({
+      title: "Get Lucky",
+    });
   });
 });
