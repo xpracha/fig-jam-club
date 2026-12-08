@@ -110,6 +110,27 @@ describe("addSuggestion", () => {
     });
   });
 
+  it("reuses a song the club kept without a suggestion, instead of copying it", async () => {
+    // "Somebody's Watching Me" is only the club's copy: its suggestion was deleted.
+    const result = await addSuggestion(
+      manual({ title: "somebody's watching me", artist: "ROCKWELL" }),
+      MEMBER
+    );
+
+    expect(result).toMatchObject({
+      ok: true,
+      song: {
+        id: "song-somebodys-watching-me",
+        suggestedBy: { id: "user-lucie" },
+        voterIds: ["user-lucie"],
+      },
+    });
+    expect(await db.$count(song, eq(song.artist, "Rockwell"))).toBe(1);
+    expect(await votesOf("song-somebodys-watching-me")).toEqual([
+      { userId: "user-lucie" },
+    ]);
+  });
+
   it("gives a new song an id no other song has", async () => {
     const existing = await db.select({ id: song.id }).from(song);
     const taken = new Set(existing.map(({ id }) => id));
@@ -238,6 +259,29 @@ describe("toggleSongVote", () => {
     expect(await hasVoted("song-espresso", "user-lucie")).toBe(true);
     await toggleSongVote("song-espresso", "user-lucie");
     expect(await hasVoted("song-espresso", "user-lucie")).toBe(false);
+  });
+});
+
+// suggestionOf — the suggestion of "Get Lucky", put straight on a setlist
+const suggestionOf = () =>
+  db
+    .select({ suggestedBy: songSuggestion.suggestedBy })
+    .from(songSuggestion)
+    .where(eq(songSuggestion.songId, "song-get-lucky"));
+
+describe("toggleSongVote on a setlist pick", () => {
+  it("gives the song a suggestion without an author on its first vote", async () => {
+    // No suggestion yet.
+    expect(await suggestionOf()).toEqual([]);
+
+    await toggleSongVote("song-get-lucky", "user-lucie");
+    expect(await suggestionOf()).toEqual([{ suggestedBy: null }]);
+    expect(await hasVoted("song-get-lucky", "user-lucie")).toBe(true);
+
+    // Taking the vote back keeps the suggestion.
+    await toggleSongVote("song-get-lucky", "user-lucie");
+    expect(await hasVoted("song-get-lucky", "user-lucie")).toBe(false);
+    expect(await suggestionOf()).toHaveLength(1);
   });
 });
 

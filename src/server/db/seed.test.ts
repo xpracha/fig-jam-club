@@ -19,6 +19,7 @@ import {
   songVote,
   user,
 } from "@/server/db/schema";
+import { SEED_SESSIONS } from "@/server/db/seed";
 import { createTestDb, resetTestDb } from "@/server/db/test-db";
 
 const db = await createTestDb();
@@ -65,6 +66,36 @@ describe("seed data follows the rules", () => {
       ({ itemId, userId }) => `${itemId} ${userId}`
     );
     expect([...perSong].filter(([, count]) => count > 1)).toEqual([]);
+  });
+
+  // Who plays and who waits is derived from the order and the capacity, so a
+  // seeded player over the capacity would silently turn into a substitute.
+  it("seeds players within capacity and queues only for full slots", () => {
+    for (const session of SEED_SESSIONS) {
+      for (const item of session.setlist ?? []) {
+        for (const [categoryId, seeded] of Object.entries(item.lineup ?? {})) {
+          const where = `${session.id} ${item.song} ${categoryId}`;
+          const slotData = Array.isArray(seeded) ? { players: seeded } : seeded;
+          const players = slotData.players?.length ?? 0;
+          const capacity = slotData.capacity ?? Math.max(1, players);
+          expect(players, where).toBeLessThanOrEqual(capacity);
+          if ((slotData.queue?.length ?? 0) > 0) {
+            expect(players, where).toBe(capacity);
+          }
+        }
+      }
+    }
+  });
+
+  it("seeds listeners within capacity and waitlists only full rooms", () => {
+    for (const session of SEED_SESSIONS) {
+      const { attending = [], waitlisted = [] } = session.listeners ?? {};
+      const capacity = session.listenerCapacity ?? 40;
+      expect(attending.length, session.id).toBeLessThanOrEqual(capacity);
+      if (waitlisted.length > 0) {
+        expect(attending.length, session.id).toBe(capacity);
+      }
+    }
   });
 
   it("keeps one queue order per slot, without ties", async () => {
