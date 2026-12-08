@@ -56,7 +56,7 @@ describe("NoNextSessionCard", () => {
 });
 
 describe("PastSessions", () => {
-  it("lists archived sessions with their songs", () => {
+  it("lists finished sessions with their songs", () => {
     render(
       <PastSessions
         sessions={[
@@ -66,7 +66,7 @@ describe("PastSessions", () => {
       />
     );
 
-    expect(screen.getAllByText("Archived")).toHaveLength(2);
+    expect(screen.getAllByText("Finished")).toHaveLength(2);
     expect(screen.getAllByText("Creep – Radiohead")).toHaveLength(2);
   });
 

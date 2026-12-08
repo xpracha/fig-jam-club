@@ -1,6 +1,5 @@
 import Link from "next/link";
 
-import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { SkeletonText } from "@/components/ui/skeleton";
 import type { Access } from "@/modules/users/types";
@@ -8,6 +7,7 @@ import type { Access } from "@/modules/users/types";
 import { formatSessionDate } from "../format";
 import { sessionHref } from "../routes";
 import type { PastSession } from "../types";
+import { SessionStatusBadge } from "./session-status-badge";
 
 interface PastSessionCardProps {
   session: PastSession;
@@ -29,9 +29,7 @@ export const PastSessionCard = ({
           >
             {formatSessionDate(session.startsAt)}
           </time>
-          <Badge variant="neutral" raised>
-            Archived
-          </Badge>
+          <SessionStatusBadge status={session.status} raised />
         </div>
 
         <h3 className="type-heading-md">
