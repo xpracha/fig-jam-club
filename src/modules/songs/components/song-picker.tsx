@@ -6,6 +6,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQuery } from "@tanstack/react-query";
+import { cn } from "cn";
 import { Check, Plus } from "lucide-react";
 import { useId, useState } from "react";
 import type { KeyboardEvent } from "react";
@@ -163,7 +164,11 @@ export const CatalogSearch = ({
       </Field>
       <p
         aria-live="polite"
-        className="text-muted-foreground text-xs empty:hidden"
+        // A failed search is an error, in the error red (#82).
+        className={cn(
+          "text-xs empty:hidden",
+          isError && !searching ? "text-destructive" : "text-muted-foreground"
+        )}
       >
         {searchStatus({ typed, searched, searching, isError, results })}
       </p>
