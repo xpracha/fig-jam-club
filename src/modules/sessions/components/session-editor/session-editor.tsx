@@ -143,7 +143,7 @@ export const SessionEditor = ({
   const removeSong = (index: number) => {
     const title = form.getValues(`setlist.${index}.title`);
     setlist.remove(index);
-    toast(`${title} removed from the setlist`);
+    toast.info(`${title} removed from the setlist`);
   };
 
   // persist — saves the form on the server; false when it was refused

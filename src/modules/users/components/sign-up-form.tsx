@@ -6,6 +6,7 @@ import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
 
 import { PasswordInput } from "@/components/password-input";
+import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
   Field,
@@ -122,10 +123,10 @@ export const SignUpForm = () => {
           )}
         />
 
-        <p className="bg-cta-soft text-cta-soft-foreground rounded-control px-3 py-2.5 text-sm">
+        <Alert variant="info">
           New accounts wait for an admin to approve them. Until then you can
           only edit your profile.
-        </p>
+        </Alert>
 
         <Button type="submit" disabled={form.formState.isSubmitting}>
           Create account
