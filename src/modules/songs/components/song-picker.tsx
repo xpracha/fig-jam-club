@@ -94,11 +94,23 @@ export const SongPickRow = ({
   </li>
 );
 
+/** What a search result shows instead of the defaults. */
+export interface TrackNote {
+  /** Added to the "Artist · Album" line, e.g. "Played Oct 7, 2026". */
+  detail: string;
+  /** Replaces `actionLabel`, e.g. "Suggest again". */
+  actionLabel: string;
+}
+
+const noNote = (): TrackNote | null => null;
+
 interface CatalogSearchProps {
   isPicked: (track: CatalogTrack) => boolean;
   onPick: (track: CatalogTrack) => void;
   actionLabel: string;
   pickedLabel: string;
+  /** A note for some tracks, e.g. played songs offered again (SONG-7). */
+  noteFor?: (track: CatalogTrack) => TrackNote | null;
   disabled?: boolean;
 }
 
@@ -111,6 +123,7 @@ export const CatalogSearch = ({
   onPick,
   actionLabel,
   pickedLabel,
+  noteFor = noNote,
   disabled = false,
 }: CatalogSearchProps) => {
   const id = useId();
@@ -155,23 +168,26 @@ export const CatalogSearch = ({
       </p>
       {typed === "" ? null : (
         <ul className="flex flex-col" aria-label="Search results">
-          {results.map((track, index) => (
-            <SongPickRow
-              key={track.externalId}
-              title={track.title}
-              artist={track.artist}
-              detail={[track.artist, track.album]
-                .filter((part) => part !== null)
-                .join(" · ")}
-              coverUrl={track.coverUrl}
-              picked={isPicked(track)}
-              actionLabel={actionLabel}
-              pickedLabel={pickedLabel}
-              primary={index === 0}
-              disabled={disabled}
-              onPick={() => onPick(track)}
-            />
-          ))}
+          {results.map((track, index) => {
+            const note = noteFor(track);
+            return (
+              <SongPickRow
+                key={track.externalId}
+                title={track.title}
+                artist={track.artist}
+                detail={[track.artist, track.album, note?.detail ?? null]
+                  .filter((part) => part !== null)
+                  .join(" · ")}
+                coverUrl={track.coverUrl}
+                picked={isPicked(track)}
+                actionLabel={note?.actionLabel ?? actionLabel}
+                pickedLabel={pickedLabel}
+                primary={index === 0}
+                disabled={disabled}
+                onPick={() => onPick(track)}
+              />
+            );
+          })}
         </ul>
       )}
     </>

@@ -1,14 +1,17 @@
 // Shared types for the songs module (song agenda, SONG-1 … SONG-9).
 
-export type AgendaTab = "suggestions" | "played";
+export type AgendaTab = "suggestions" | "on-setlist" | "played";
 
 export const SUGGESTION_SORTS = ["votes", "newest", "title", "artist"] as const;
 export type SuggestionSort = (typeof SUGGESTION_SORTS)[number];
 
-export const PLAYED_SORTS = ["recent", "votes", "title"] as const;
+export const ON_SETLIST_SORTS = ["date", "title", "artist"] as const;
+export type OnSetlistSort = (typeof ON_SETLIST_SORTS)[number];
+
+export const PLAYED_SORTS = ["recent", "title"] as const;
 export type PlayedSort = (typeof PLAYED_SORTS)[number];
 
-/** Search, genre and artist filters shared by both tabs. */
+/** Search, genre and artist filters shared by all tabs. */
 export interface AgendaFilters {
   /** Search text (the `q` URL param); "" when not searching. */
   q: string;
@@ -18,11 +21,8 @@ export interface AgendaFilters {
 
 /** The agenda's state as kept in the URL (/songs?tab=…&sort=…). */
 export type AgendaParams =
-  | (AgendaFilters & {
-      tab: "suggestions";
-      sort: SuggestionSort;
-      hideOnSetlist: boolean;
-    })
+  | (AgendaFilters & { tab: "suggestions"; sort: SuggestionSort })
+  | (AgendaFilters & { tab: "on-setlist"; sort: OnSetlistSort })
   | (AgendaFilters & { tab: "played"; sort: PlayedSort });
 
 export interface SongPerson {
@@ -42,14 +42,18 @@ export interface SongBase {
 }
 
 /** A song in the club's catalogue, as stored. */
-export interface AgendaSong extends SongBase {
+export interface ClubSong extends SongBase {
   /** The music catalog the song was found in ("deezer"); null for songs added manually (SONG-2). */
   externalSource: string | null;
   /** The song's id in that catalog; null for songs added manually. */
   externalId: string | null;
   /** Optional link for manually added songs. */
   link: string | null;
-  /** Null when a manager put the song straight on a setlist. */
+}
+
+/** A suggested song with its suggestion, as stored. */
+export interface AgendaSong extends ClubSong {
+  /** Null when the author deleted their account. */
   suggestedBy: SongPerson | null;
   /** ISO date-time of the suggestion. */
   suggestedAt: string;
@@ -65,20 +69,10 @@ export interface SessionRef {
 }
 
 /**
- * Why a suggestion can't be deleted, whoever looks at it: it was played at a
- * finished session (nobody deletes it, so the archive keeps its setlists), it
- * is on an upcoming setlist, or someone other than its author upvoted it
- * (SONG-1).
+ * Why its author can't delete a suggestion: someone else upvoted it (SONG-1).
+ * Managers and admins delete it anyway (SONG-9).
  */
-export type RemoveBlock = "played" | "onSetlist" | "voted";
-
-/** What deleting a song on upcoming setlists takes with it (admins only). */
-export interface RemovalImpact {
-  /** Upcoming and draft sessions whose setlist has the song. */
-  sessions: number;
-  /** People signed up to play it there, signed out and emailed. */
-  people: number;
-}
+export type RemoveBlock = "voted";
 
 /** A row of the "Suggestions" tab, seen by one viewer. */
 export interface SongSuggestion extends SongBase {
@@ -94,30 +88,39 @@ export interface SongSuggestion extends SongBase {
   own: boolean;
   /** The viewer may delete or remove it (SONG-1, SONG-9). */
   removable: boolean;
-  /** What stops deleting it; null when nothing does. */
+  /** What stops its author deleting it; null when nothing does. */
   removeBlock: RemoveBlock | null;
-  /** The upcoming session whose setlist has the song (SONG-6). */
-  onSetlist: SessionRef | null;
-  /** For admins, what deleting a song on upcoming setlists releases; else null. */
-  removalImpact: RemovalImpact | null;
+}
+
+/** A row of the "On setlist" tab (SONG-6). */
+export interface OnSetlistSong extends SongBase {
+  /** The published upcoming sessions whose setlist has the song, soonest first. */
+  sessions: SessionRef[];
 }
 
 /** A row of the "Played" tab (SONG-7). */
 export interface PlayedSong extends SongBase {
-  /** The latest finished session that played it. */
+  /** The latest session that played it. */
   lastPlayed: SessionRef;
   timesPlayed: number;
-  finalVotes: number;
+  /** Also in Suggestions or On setlist; null when it can be suggested again. */
+  alsoIn: "suggestions" | "on-setlist" | null;
 }
 
-export interface SongAgendaCounts {
-  suggestions: number;
-  played: number;
-}
+export type SongAgendaCounts = Record<AgendaTab, number>;
+
+/**
+ * Where the agenda already has a song: in Suggestions or On setlist it can't
+ * be suggested; a played one can be suggested again (SONG-3, SONG-7).
+ */
+export type SongState =
+  | { tab: "suggestions" | "on-setlist" }
+  | { tab: "played"; lastPlayed: SessionRef };
 
 /** One tab of the agenda, filtered and sorted, with the filter options. */
 export type SongAgendaView =
   | { tab: "suggestions"; rows: SongSuggestion[] }
+  | { tab: "on-setlist"; rows: OnSetlistSong[] }
   | { tab: "played"; rows: PlayedSong[] };
 
 export type SongAgenda = SongAgendaView & {

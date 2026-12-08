@@ -1,7 +1,7 @@
 // Zod schemas for the songs module. Browser-safe: used by pages, forms and server actions.
 import { z } from "zod";
 
-import { PLAYED_SORTS, SUGGESTION_SORTS } from "./types";
+import { ON_SETLIST_SORTS, PLAYED_SORTS, SUGGESTION_SORTS } from "./types";
 import type { AgendaParams } from "./types";
 
 const MAX_QUERY_LENGTH = 100;
@@ -16,7 +16,7 @@ const text = z.preprocess(firstValue, z.string().trim().min(1).optional());
 const agendaSearchSchema = z.object({
   tab: z.preprocess(
     firstValue,
-    z.enum(["suggestions", "played"]).catch("suggestions")
+    z.enum(["suggestions", "on-setlist", "played"]).catch("suggestions")
   ),
   q: z.preprocess(
     firstValue,
@@ -25,7 +25,6 @@ const agendaSearchSchema = z.object({
   sort: text.catch(undefined),
   genre: text.catch(undefined),
   artist: text.catch(undefined),
-  hide: z.preprocess(firstValue, z.literal("1").optional().catch(undefined)),
 });
 
 const isOneOf = <T extends string>(
@@ -37,23 +36,33 @@ const isOneOf = <T extends string>(
 export const parseAgendaParams = (
   searchParams: Record<string, string | string[] | undefined>
 ): AgendaParams => {
-  const { tab, q, sort, genre, artist, hide } =
+  const { tab, q, sort, genre, artist } =
     agendaSearchSchema.parse(searchParams);
   const filters = { q, genre: genre ?? null, artist: artist ?? null };
 
-  if (tab === "played") {
-    return {
-      ...filters,
-      tab,
-      sort: isOneOf(PLAYED_SORTS, sort) ? sort : "recent",
-    };
+  switch (tab) {
+    case "played": {
+      return {
+        ...filters,
+        tab,
+        sort: isOneOf(PLAYED_SORTS, sort) ? sort : "recent",
+      };
+    }
+    case "on-setlist": {
+      return {
+        ...filters,
+        tab,
+        sort: isOneOf(ON_SETLIST_SORTS, sort) ? sort : "date",
+      };
+    }
+    default: {
+      return {
+        ...filters,
+        tab,
+        sort: isOneOf(SUGGESTION_SORTS, sort) ? sort : "votes",
+      };
+    }
   }
-  return {
-    ...filters,
-    tab,
-    sort: isOneOf(SUGGESTION_SORTS, sort) ? sort : "votes",
-    hideOnSetlist: hide === "1",
-  };
 };
 
 export const songIdSchema = z.object({

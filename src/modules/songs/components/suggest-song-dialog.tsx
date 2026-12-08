@@ -17,12 +17,19 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 import { suggestSongAction } from "../actions";
 import { catalogProvider } from "../catalog/provider";
+import { formatPlayedDate } from "../format";
 import type { SuggestSongInput } from "../schemas";
+import type { SongState } from "../types";
 import { CatalogSearch, ManualSongForm } from "./song-picker";
+import type { TrackNote } from "./song-picker";
 
 interface SuggestSongDialogProps {
-  /** Ids of the music catalog tracks already in the catalogue: marked instead of offered (SONG-3). */
-  catalogTrackIds: string[];
+  /**
+   * Where the agenda has each music catalog track, by its id: tracks in
+   * Suggestions or On setlist are marked instead of offered (SONG-3); played
+   * ones can be suggested again.
+   */
+  trackStates: Record<string, SongState>;
   /** Known genres, offered in the manual form. */
   genres: string[];
 }
@@ -30,13 +37,26 @@ interface SuggestSongDialogProps {
 // SuggestSongDialog — "Suggest a song" button with a music catalog search and a
 // manual form (SONG-1 … SONG-3). The suggestion starts with the author's upvote.
 export const SuggestSongDialog = ({
-  catalogTrackIds,
+  trackStates,
   genres,
 }: SuggestSongDialogProps) => {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [isPending, startTransition] = useTransition();
-  const inCatalogue = new Set(catalogTrackIds);
+  const inAgenda = (externalId: string) => {
+    const state = trackStates[externalId];
+    return state !== undefined && state.tab !== "played";
+  };
+  // A played track is offered again, with when it was played (SONG-7).
+  const noteFor = (externalId: string): TrackNote | null => {
+    const state = trackStates[externalId];
+    return state?.tab === "played"
+      ? {
+          detail: `Played ${formatPlayedDate(state.lastPlayed.startsAt)}`,
+          actionLabel: "Suggest again",
+        }
+      : null;
+  };
 
   /** Saves the suggestion; true when it was added. */
   const suggest = async (input: SuggestSongInput, title: string) => {
@@ -88,7 +108,8 @@ export const SuggestSongDialog = ({
 
           <TabsContent value="catalog">
             <CatalogSearch
-              isPicked={(track) => inCatalogue.has(track.externalId)}
+              isPicked={(track) => inAgenda(track.externalId)}
+              noteFor={(track) => noteFor(track.externalId)}
               onPick={(track) =>
                 startTransition(async () => {
                   await suggest(

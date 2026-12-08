@@ -258,13 +258,15 @@ interface SeedSong {
   /** Only for songs added by hand. */
   link?: string;
   /**
-   * The suggestion's author. Null with votes: the author deleted their
-   * account. Null without votes: a manager put the song straight on a
-   * setlist, so it has no suggestion.
+   * The suggestion's author; null: the author deleted their account. Left
+   * out: the song has no suggestion (it was never suggested, or publishing a
+   * session removed its suggestion, SONG-6).
    */
-  by: string | null;
-  /** Suggested this many days ago. */
+  by?: string | null;
+  /** Added to the club's songs, and suggested, this many days ago. */
   daysAgo: number;
+  /** Suggested again later, this many days ago (SONG-7). */
+  suggestedDaysAgo?: number;
   /** Upvotes besides the author's own one (SONG-1 starts with it). */
   votes?: string[];
   /** The author took their own upvote back (SONG-4). */
@@ -503,11 +505,11 @@ export const SEED_SONGS: SeedSong[] = [
     album: "Somebody's Watching Me",
     genre: "Pop",
     externalId: "1484703292",
-    by: null,
     daysAgo: 50,
   },
 
-  // ── On an upcoming setlist ("on setlist", can't be deleted) ──
+  // ── On an upcoming published setlist ("On setlist" tab) ──
+  // Publishing removed their suggestions and votes (SONG-6).
 
   {
     id: "song-superstition",
@@ -516,17 +518,7 @@ export const SEED_SONGS: SeedSong[] = [
     album: "Talking Book",
     genre: "Funk",
     externalId: "2505668",
-    by: "user-lucie",
     daysAgo: 65,
-    votes: [
-      SEED_VIEWER_ID,
-      "user-eva",
-      "user-adam",
-      "user-jakub",
-      "user-marek",
-      "user-hana",
-      "user-ondrej",
-    ],
   },
   {
     id: "song-september",
@@ -535,11 +527,9 @@ export const SEED_SONGS: SeedSong[] = [
     album: "The Best of Earth, Wind & Fire, Vol. 1",
     genre: "Funk",
     externalId: "650364542",
-    by: "user-eva",
     daysAgo: 58,
-    votes: ["user-klara", "user-tomas"],
   },
-  // A manager put it straight on the setlist: no author, no votes.
+  // A manager found it on Deezer for the setlist: it was never suggested.
   {
     id: "song-get-lucky",
     title: "Get Lucky",
@@ -547,7 +537,6 @@ export const SEED_SONGS: SeedSong[] = [
     album: "Random Access Memories",
     genre: "Funk",
     externalId: "67238735",
-    by: null,
     daysAgo: 14,
   },
   {
@@ -557,11 +546,9 @@ export const SEED_SONGS: SeedSong[] = [
     album: "Just As I Am",
     genre: "Soul",
     externalId: "2312047",
-    by: "user-hana",
     daysAgo: 33,
-    votes: ["user-ninka"],
   },
-  // Played twice already and on the next setlist again: stays a suggestion.
+  // Played twice already and on the next setlist again.
   {
     id: "song-valerie",
     title: "Valerie",
@@ -569,9 +556,7 @@ export const SEED_SONGS: SeedSong[] = [
     album: "Back to Black",
     genre: "Soul",
     externalId: "71238373",
-    by: "user-eva",
     daysAgo: 90,
-    votes: ["user-lucie", "user-klara", "user-ninka", "user-sofia"],
   },
   {
     id: "song-banana-pancakes",
@@ -580,9 +565,7 @@ export const SEED_SONGS: SeedSong[] = [
     album: "In Between Dreams",
     genre: "Folk",
     externalId: "2320088",
-    by: "user-sofia",
     daysAgo: 28,
-    votes: ["user-klara"],
   },
   {
     id: "song-riptide",
@@ -591,9 +574,7 @@ export const SEED_SONGS: SeedSong[] = [
     album: "Dream Your Life Away",
     genre: "Folk",
     externalId: "83841464",
-    by: "user-klara",
     daysAgo: 27,
-    votes: ["user-sofia", "user-lucie", "user-matej"],
   },
   {
     id: "song-thrill-is-gone",
@@ -602,16 +583,13 @@ export const SEED_SONGS: SeedSong[] = [
     album: "Completely Well",
     genre: "Blues",
     externalId: "538698692",
-    by: "user-tomas",
     daysAgo: 22,
-    votes: ["user-hana", SEED_VIEWER_ID],
   },
   // Added by hand, without a link or genre.
   {
     id: "song-jam-blues",
     title: "Jam Blues in F (club original)",
     artist: "FI-g House Band",
-    by: "user-tomas",
     daysAgo: 21,
   },
   {
@@ -621,9 +599,7 @@ export const SEED_SONGS: SeedSong[] = [
     album: "(What's the Story) Morning Glory?",
     genre: "Rock",
     externalId: "84572613",
-    by: "user-adam",
     daysAgo: 18,
-    votes: [SEED_VIEWER_ID, "user-jakub"],
   },
   {
     id: "song-song-2",
@@ -632,7 +608,6 @@ export const SEED_SONGS: SeedSong[] = [
     album: "Blur",
     genre: "Rock",
     externalId: "3102130",
-    by: "user-marek",
     daysAgo: 17,
   },
   {
@@ -642,9 +617,7 @@ export const SEED_SONGS: SeedSong[] = [
     album: "Different Class",
     genre: "Indie",
     externalId: "910074",
-    by: "user-lucie",
     daysAgo: 16,
-    votes: ["user-eva", "user-hana", "user-sofia"],
   },
   {
     id: "song-bitter-sweet-symphony",
@@ -653,11 +626,10 @@ export const SEED_SONGS: SeedSong[] = [
     album: "Urban Hymns",
     genre: "Indie",
     externalId: "398570642",
-    by: null,
     daysAgo: 16,
   },
 
-  // ── Only on a draft setlist: blocked for everyone, linked only for managers ──
+  // ── Only on a draft setlist: still suggestions until it is published ──
 
   {
     id: "song-eye-of-the-tiger",
@@ -688,7 +660,8 @@ export const SEED_SONGS: SeedSong[] = [
     ],
   },
 
-  // ── Played at finished sessions ("Played" tab) ──
+  // ── Played at past sessions ("Played" tab) ──
+  // Publishing removed their suggestions and votes (SONG-6).
 
   {
     id: "song-hey-jude",
@@ -697,18 +670,7 @@ export const SEED_SONGS: SeedSong[] = [
     album: "Hey Jude",
     genre: "Rock",
     externalId: "116348108",
-    by: "user-ninka",
     daysAgo: 95,
-    votes: [
-      SEED_VIEWER_ID,
-      "user-tomas",
-      "user-hana",
-      "user-lucie",
-      "user-eva",
-      "user-adam",
-      "user-jakub",
-      "user-marek",
-    ],
   },
   {
     id: "song-hallelujah-buckley",
@@ -717,9 +679,7 @@ export const SEED_SONGS: SeedSong[] = [
     album: "Grace",
     genre: "Alternative",
     externalId: "108733464",
-    by: "user-eva",
     daysAgo: 90,
-    votes: ["user-lucie"],
   },
   {
     id: "song-mr-brightside",
@@ -728,9 +688,7 @@ export const SEED_SONGS: SeedSong[] = [
     album: "Hot Fuss",
     genre: "Indie",
     externalId: "2947340",
-    by: "user-adam",
     daysAgo: 88,
-    votes: ["user-eva", "user-jakub"],
   },
   {
     id: "song-do-i-wanna-know",
@@ -739,9 +697,7 @@ export const SEED_SONGS: SeedSong[] = [
     album: "AM",
     genre: "Indie",
     externalId: "70322130",
-    by: "user-marek",
     daysAgo: 87,
-    votes: ["user-klara"],
   },
   {
     id: "song-last-nite",
@@ -750,9 +706,9 @@ export const SEED_SONGS: SeedSong[] = [
     album: "Is This It",
     genre: "Indie",
     externalId: "958109",
-    by: "user-jakub",
     daysAgo: 86,
   },
+  // Suggested again after it was played (SONG-7): in Played and Suggestions.
   {
     id: "song-my-girl",
     title: "My Girl",
@@ -760,9 +716,10 @@ export const SEED_SONGS: SeedSong[] = [
     album: "The Temptations Sing Smokey",
     genre: "Soul",
     externalId: "538643262",
-    by: "user-eva",
     daysAgo: 80,
-    votes: ["user-lucie", "user-hana"],
+    by: "user-lucie",
+    suggestedDaysAgo: 6,
+    votes: ["user-hana"],
   },
   {
     id: "song-i-want-you-back",
@@ -771,11 +728,9 @@ export const SEED_SONGS: SeedSong[] = [
     album: "Diana Ross Presents the Jackson 5",
     genre: "Soul",
     externalId: "3578281",
-    by: "user-lucie",
     daysAgo: 78,
-    votes: ["user-eva"],
   },
-  // Played without ever being suggested: no author, 0 votes.
+  // Played at Beginners Jam, which was never marked finished.
   {
     id: "song-knockin",
     title: "Knockin' on Heaven's Door",
@@ -783,7 +738,6 @@ export const SEED_SONGS: SeedSong[] = [
     album: "Pat Garrett & Billy the Kid",
     genre: "Folk",
     externalId: "71154320",
-    by: null,
     daysAgo: 25,
   },
   {
@@ -793,9 +747,7 @@ export const SEED_SONGS: SeedSong[] = [
     album: "Nevermind",
     genre: "Grunge",
     externalId: "13791930",
-    by: "user-klara",
     daysAgo: 40,
-    votes: ["user-adam", "user-jakub", "user-marek"],
   },
   {
     id: "song-black-hole-sun",
@@ -804,7 +756,6 @@ export const SEED_SONGS: SeedSong[] = [
     album: "Superunknown",
     genre: "Grunge",
     externalId: "78631539",
-    by: "user-tomas",
     daysAgo: 39,
   },
 ];
@@ -983,14 +934,15 @@ export const SEED_SESSIONS: SeedSession[] = [
     ],
     listeners: { attending: ["user-matej", "user-ninka"] },
   },
-  // Two sessions on the same day.
+  // Two sessions on the same day. The manager never marked this one finished:
+  // it took place anyway, so its songs are played (section 4).
   {
     id: "beginners-jam",
     title: "Beginners' Jam",
     theme: "First steps on stage",
     week: -3,
     time: "16:00",
-    status: "FINISHED",
+    status: "SIGNUPS_CLOSED",
     // Most slots stayed empty.
     setlist: [
       {
@@ -1359,17 +1311,25 @@ export const seed = async (db: Db, now = new Date()): Promise<void> => {
     }))
   );
 
-  // A song with an author or votes is on the agenda; the suggestion has the
-  // song's id. The rest were put straight on a setlist.
-  const suggested = SEED_SONGS.filter(
-    (s) => s.by !== null || (s.votes?.length ?? 0) > 0
+  // A song with `by` (even null) is on the agenda; the suggestion has the
+  // song's id.
+  const suggested = SEED_SONGS.flatMap(({ by, ...s }) =>
+    by === undefined
+      ? []
+      : [
+          {
+            ...s,
+            by,
+            suggestedAt: daysBefore(now, s.suggestedDaysAgo ?? s.daysAgo),
+          },
+        ]
   );
   await db.insert(schema.songSuggestion).values(
     suggested.map((s) => ({
       id: s.id,
       songId: s.id,
       suggestedBy: s.by,
-      suggestedAt: daysBefore(now, s.daysAgo),
+      suggestedAt: s.suggestedAt,
     }))
   );
 
@@ -1380,7 +1340,7 @@ export const seed = async (db: Db, now = new Date()): Promise<void> => {
         ...(s.by && !s.authorUnvoted ? [s.by] : []),
         ...(s.votes ?? []),
       ];
-      const suggestedAt = daysBefore(now, s.daysAgo).getTime();
+      const suggestedAt = s.suggestedAt.getTime();
       return voters.map((userId, index) => ({
         userId,
         suggestionId: s.id,

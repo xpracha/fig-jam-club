@@ -40,6 +40,7 @@ import {
   setlistItem,
   slot,
   song,
+  songSuggestion,
   user as userTable,
 } from "@/server/db/schema";
 import { sendEmails } from "@/server/email";
@@ -122,10 +123,14 @@ export const getEditableSession = async (
   return row ? toEditableSession(row) : undefined;
 };
 
-/** Songs agenda, most-voted first. */
+/**
+ * Setlist candidates from the song agenda: the suggested songs, most-voted
+ * first (JAM-2). Songs kept only as the club's copy, on setlists or played,
+ * have no suggestion; the editor finds them by search instead.
+ */
 export const getSongAgenda = async (): Promise<AgendaSong[]> => {
-  const rows = await db.query.song.findMany({
-    with: { suggestion: { with: { votes: { columns: { userId: true } } } } },
+  const rows = await db.query.songSuggestion.findMany({
+    with: { song: true, votes: { columns: { userId: true } } },
   });
   return rows.map(toVotedSong).toSorted((a, b) => b.votes - a.votes);
 };
@@ -464,33 +469,21 @@ const saveSetlist = async (
   return lost;
 };
 
-// removeSongFromSetlists — takes the song off the setlists of upcoming and
-// draft sessions (and of cancelled ones, if any still have it) before the song
-// is deleted; returns the sign-ups it released, whose performers are told
-// (JAM-8). A song on a finished session's setlist is refused, so the archive
-// keeps its history.
-export const removeSongFromSetlists = async (
-  tx: Tx,
-  songId: string
-): Promise<LostSignup[]> => {
-  const items = await tx
-    .select({ id: setlistItem.id, status: jamSession.status })
-    .from(setlistItem)
-    .innerJoin(jamSession, eq(jamSession.id, setlistItem.sessionId))
-    .where(eq(setlistItem.songId, songId));
-  if (items.some((item) => item.status === "FINISHED")) {
-    throw new SessionChangeError(
-      "This song was played at a finished session, so it can't be deleted"
+// removeSetlistSuggestions — the suggestions of the session's songs, with
+// their votes (ON DELETE CASCADE): once its setlist is published, a song
+// leaves the Suggestions for "On setlist" (SONG-6)
+const removeSetlistSuggestions = async (tx: Tx, sessionId: string) => {
+  await tx
+    .delete(songSuggestion)
+    .where(
+      inArray(
+        songSuggestion.songId,
+        tx
+          .select({ songId: setlistItem.songId })
+          .from(setlistItem)
+          .where(eq(setlistItem.sessionId, sessionId))
+      )
     );
-  }
-  const ahead = items.filter((item) => isEditable(item.status));
-  const lost = await lostSignups(
-    tx,
-    ahead.map((item) => item.id)
-  );
-  // Slots and sign-ups go with the items (ON DELETE CASCADE).
-  await tx.delete(setlistItem).where(eq(setlistItem.songId, songId));
-  return lost;
 };
 
 // knownUserId — the user's id if they have an account row, else null
@@ -527,7 +520,8 @@ export const createSession = async (
 };
 
 // updateSession — saves the editor; performers of removed songs are told,
-// unless the session is still a draft (JAM-8)
+// unless the session is still a draft (JAM-8). Songs added to a published
+// setlist lose their suggestions, as on publishing (SONG-6).
 export const updateSession = async (
   id: string,
   input: SessionFormInput
@@ -560,7 +554,11 @@ export const updateSession = async (
       current.listenerCapacity
     );
     const removed = await saveSetlist(tx, id, input, lookedUp);
-    return current.status === "DRAFT" ? [] : removed;
+    if (current.status === "DRAFT") {
+      return [];
+    }
+    await removeSetlistSuggestions(tx, id);
+    return removed;
   });
   await sendEmails(removedSongEmails(lost));
 };
@@ -657,7 +655,8 @@ const cancelSession = async (
 
 // changeSessionState — publish, close or reopen sign-ups, finish or cancel
 // (section 4 of the requirements); returns the new state, or null when a
-// draft was deleted
+// draft was deleted. Publishing removes the suggestions of the setlist's
+// songs in the same transaction (SONG-6, NFR-3).
 export const changeSessionState = async (
   id: string,
   action: SessionAction,
@@ -696,6 +695,9 @@ export const changeSessionState = async (
       .update(jamSession)
       .set({ status: state })
       .where(eq(jamSession.id, id));
+    if (action === "publish") {
+      await removeSetlistSuggestions(tx, id);
+    }
     return { next: state, emails: [] };
   });
   await sendEmails(emails);

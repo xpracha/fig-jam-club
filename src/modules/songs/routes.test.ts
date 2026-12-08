@@ -11,7 +11,6 @@ describe("parseAgendaParams", () => {
       q: "",
       genre: null,
       artist: null,
-      hideOnSetlist: false,
     });
   });
 
@@ -22,13 +21,20 @@ describe("parseAgendaParams", () => {
     });
   });
 
-  it("falls back on unknown values instead of failing", () => {
+  it("reads the on-setlist tab, soonest session first by default", () => {
+    expect(parseAgendaParams({ tab: "on-setlist" })).toMatchObject({
+      tab: "on-setlist",
+      sort: "date",
+    });
     expect(
-      parseAgendaParams({ tab: "nope", sort: "recent", hide: "yes" })
-    ).toMatchObject({
+      parseAgendaParams({ tab: "on-setlist", sort: "votes" })
+    ).toMatchObject({ sort: "date" });
+  });
+
+  it("falls back on unknown values instead of failing", () => {
+    expect(parseAgendaParams({ tab: "nope", sort: "recent" })).toMatchObject({
       tab: "suggestions",
       sort: "votes",
-      hideOnSetlist: false,
     });
   });
 
@@ -49,10 +55,9 @@ describe("songsHref", () => {
       q: "rock & roll",
       sort: "newest",
       genre: "Rock",
-      hide: "1",
     });
     const href = songsHref(params);
-    expect(href).toBe("/songs?q=rock+%26+roll&sort=newest&genre=Rock&hide=1");
+    expect(href).toBe("/songs?q=rock+%26+roll&sort=newest&genre=Rock");
 
     const search = new URL(href, "http://localhost").searchParams;
     expect(parseAgendaParams(Object.fromEntries(search))).toEqual(params);

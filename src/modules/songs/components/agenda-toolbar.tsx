@@ -1,7 +1,12 @@
 import { songsHref } from "../routes";
-import { PLAYED_SORTS, SUGGESTION_SORTS } from "../types";
-import type { AgendaParams, PlayedSort, SuggestionSort } from "../types";
-import { AgendaSearch, FilterMenu, FilterToggle } from "./agenda-controls";
+import { ON_SETLIST_SORTS, PLAYED_SORTS, SUGGESTION_SORTS } from "../types";
+import type {
+  AgendaParams,
+  OnSetlistSort,
+  PlayedSort,
+  SuggestionSort,
+} from "../types";
+import { AgendaSearch, FilterMenu } from "./agenda-controls";
 import type { FilterOption } from "./agenda-controls";
 
 const SUGGESTION_SORT_LABELS: Record<SuggestionSort, string> = {
@@ -11,27 +16,45 @@ const SUGGESTION_SORT_LABELS: Record<SuggestionSort, string> = {
   artist: "Artist",
 };
 
+const ON_SETLIST_SORT_LABELS: Record<OnSetlistSort, string> = {
+  date: "Soonest",
+  title: "Title",
+  artist: "Artist",
+};
+
 const PLAYED_SORT_LABELS: Record<PlayedSort, string> = {
   recent: "Recently played",
-  votes: "Most votes",
   title: "Title",
 };
 
 // "All" is the empty value; the URL then leaves the filter out.
 const ALL = "";
 
-const sortOptions = (params: AgendaParams): FilterOption[] =>
-  params.tab === "played"
-    ? PLAYED_SORTS.map((sort) => ({
+const sortOptions = (params: AgendaParams): FilterOption[] => {
+  switch (params.tab) {
+    case "played": {
+      return PLAYED_SORTS.map((sort) => ({
         value: sort,
         label: PLAYED_SORT_LABELS[sort],
         href: songsHref({ ...params, sort }),
-      }))
-    : SUGGESTION_SORTS.map((sort) => ({
+      }));
+    }
+    case "on-setlist": {
+      return ON_SETLIST_SORTS.map((sort) => ({
+        value: sort,
+        label: ON_SETLIST_SORT_LABELS[sort],
+        href: songsHref({ ...params, sort }),
+      }));
+    }
+    default: {
+      return SUGGESTION_SORTS.map((sort) => ({
         value: sort,
         label: SUGGESTION_SORT_LABELS[sort],
         href: songsHref({ ...params, sort }),
       }));
+    }
+  }
+};
 
 const valueOptions = (
   params: AgendaParams,
@@ -77,14 +100,6 @@ export const AgendaToolbar = ({
         value={params.artist ?? ALL}
         options={valueOptions(params, "artist", artists)}
       />
-      {params.tab === "suggestions" ? (
-        <FilterToggle
-          pressed={params.hideOnSetlist}
-          href={songsHref({ ...params, hideOnSetlist: !params.hideOnSetlist })}
-        >
-          Hide songs on setlist
-        </FilterToggle>
-      ) : null}
     </div>
   </div>
 );

@@ -13,12 +13,17 @@ import {
   slot,
   song,
   songSuggestion,
+  songVote,
 } from "@/server/db/schema";
-import { resetTestDb } from "@/server/db/test-db";
+import { resetTestDb, TEST_NOW } from "@/server/db/test-db";
 
 import { createSessionAction, updateSessionAction } from "./actions";
 import type { SessionFormInput } from "./schemas";
-import { getEditableSession } from "./server";
+import {
+  changeSessionState,
+  getEditableSession,
+  getSongAgenda,
+} from "./server";
 
 vi.mock("server-only", () => ({}));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
@@ -345,5 +350,61 @@ describe("updateSessionAction", () => {
       ok: false,
       error: "Finished and cancelled sessions can't be edited",
     });
+  });
+});
+
+// TAKE_ON_ME — a suggested song on no setlist, with its author's vote
+const TAKE_ON_ME: SessionFormInput["setlist"][number] = {
+  source: "song",
+  songId: "song-take-on-me",
+  title: "Take On Me",
+  artist: "a-ha",
+  slotCount: 3,
+};
+
+const isSuggested = async (songId: string) =>
+  (await db.$count(songSuggestion, eq(songSuggestion.songId, songId))) === 1;
+
+describe("suggestions of setlist songs (SONG-6)", () => {
+  it("keeps the suggestion of a song on a draft's setlist", async () => {
+    await created({ ...FORM, setlist: [TAKE_ON_ME] });
+
+    expect(await isSuggested("song-take-on-me")).toBe(true);
+    const candidates = await getSongAgenda();
+    expect(candidates.map((candidate) => candidate.id)).toContain(
+      "song-take-on-me"
+    );
+  });
+
+  it("removes the suggestions and votes of the setlist's songs on publishing", async () => {
+    const id = await created({ ...FORM, setlist: [TAKE_ON_ME] });
+    const votesBefore = await db.$count(songVote);
+
+    await changeSessionState(id, "publish", TEST_NOW);
+
+    expect(await isSuggested("song-take-on-me")).toBe(false);
+    // Lucie's own upvote went with it; the song stays as the club's copy.
+    expect(await db.$count(songVote)).toBe(votesBefore - 1);
+    expect(await db.$count(song, eq(song.id, "song-take-on-me"))).toBe(1);
+    // Suggestions on no setlist keep theirs.
+    expect(await isSuggested("song-dreams")).toBe(true);
+    const candidates = await getSongAgenda();
+    expect(candidates.map((candidate) => candidate.id)).not.toContain(
+      "song-take-on-me"
+    );
+  });
+
+  it("removes the suggestion of a song added to a published setlist", async () => {
+    const id = await created();
+    await changeSessionState(id, "publish", TEST_NOW);
+    expect(await isSuggested("song-take-on-me")).toBe(true);
+
+    const result = await updateSessionAction(id, {
+      ...FORM,
+      setlist: [...FORM.setlist, TAKE_ON_ME],
+    });
+
+    expect(result).toEqual({ ok: true, id });
+    expect(await isSuggested("song-take-on-me")).toBe(false);
   });
 });
