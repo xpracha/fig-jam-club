@@ -6,7 +6,7 @@ const FIELD_LABELS = ["Name", "Email (used to log in)"];
 const CHIP_PLACEHOLDERS = 5;
 
 const ProfileLoadingPage = () => (
-  <PageContainer aria-busy>
+  <PageContainer width="form" aria-busy>
     <output className="sr-only">Loading profile…</output>
 
     <div className="flex items-center gap-3">
@@ -14,7 +14,7 @@ const ProfileLoadingPage = () => (
       <Skeleton className="h-6 w-16" />
     </div>
 
-    <Card className="max-w-lg">
+    <Card>
       <CardContent>
         <div className="flex flex-col gap-6">
           <div className="flex items-center gap-4">

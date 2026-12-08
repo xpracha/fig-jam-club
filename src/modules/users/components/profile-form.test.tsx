@@ -60,4 +60,39 @@ describe("ProfileForm", () => {
       )
     );
   });
+
+  it("shows the server's values when the page is shown again, keeping edits", async () => {
+    const user = userEvent.setup();
+    const values = {
+      name: "Jana",
+      surname: "Nováková",
+      email: "jana@example.com",
+      instrumentIds: ["guitar", "drums"],
+    };
+    // Next keeps the visited form (Activity) and gives it fresh props.
+    const { rerender } = render(
+      <ProfileForm defaultValues={values} instruments={INSTRUMENTS} />
+    );
+    await user.clear(screen.getByLabelText("Surname"));
+    await user.type(screen.getByLabelText("Surname"), "Edited");
+
+    // An admin hid Drums: it was removed from every profile (INST-2).
+    rerender(
+      <ProfileForm
+        defaultValues={{ ...values, instrumentIds: ["guitar"] }}
+        instruments={INSTRUMENTS.filter((i) => i.id !== "drums")}
+      />
+    );
+
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Guitar" })).toHaveAttribute(
+        "aria-pressed",
+        "true"
+      )
+    );
+    expect(
+      screen.queryByRole("button", { name: "Drums" })
+    ).not.toBeInTheDocument();
+    expect(screen.getByLabelText("Surname")).toHaveValue("Edited");
+  });
 });

@@ -60,6 +60,13 @@ export const SessionEditor = ({
   genres,
 }: SessionEditorProps) => {
   const [state, setState] = useState<SessionState>(session.state);
+  // Next keeps a visited page's client state (Activity): when the server
+  // sends a different state (changed elsewhere), take it instead of the old one.
+  const [serverState, setServerState] = useState(session.state);
+  if (serverState !== session.state) {
+    setServerState(session.state);
+    setState(session.state);
+  }
   const editable = isEditable(state);
   const published = session.id !== null && state !== "DRAFT";
   const form = useForm<SessionFormInput>({

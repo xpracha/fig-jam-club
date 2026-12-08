@@ -619,6 +619,27 @@ describe("SessionEditor", () => {
     ).toBeDisabled();
   });
 
+  it("takes a state changed elsewhere when the page is shown again", () => {
+    const props = {
+      instruments: INSTRUMENTS,
+      agenda: MOCK_AGENDA,
+      genres: ["Funk", "Soul"],
+    };
+    // Next keeps the visited editor (Activity) and gives it fresh props.
+    const { rerender } = render(
+      <SessionEditor session={PUBLISHED} {...props} />,
+      { wrapper: createQueryWrapper() }
+    );
+    expect(screen.getByLabelText("Title")).toBeEnabled();
+
+    rerender(
+      <SessionEditor session={{ ...PUBLISHED, state: "FINISHED" }} {...props} />
+    );
+
+    expect(screen.getByText(/can no longer be edited/u)).toBeVisible();
+    expect(screen.getByLabelText("Title")).toBeDisabled();
+  });
+
   it("refuses to finish a session that has not started yet", async () => {
     const user = renderEditor({ ...PUBLISHED, startsAt: "2099-01-06T19:00" });
 

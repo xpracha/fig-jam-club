@@ -4,10 +4,11 @@ import type { ComponentProps } from "react";
 const WIDTHS = {
   default: "max-w-6xl",
   narrow: "max-w-4xl",
+  form: "max-w-lg",
 } as const;
 
 type PageContainerProps = ComponentProps<"main"> & {
-  /** narrow: single-column reading pages (My jams, My sessions). */
+  /** narrow: single-column reading pages (My jams, My sessions); form: one form (Profile). */
   width?: keyof typeof WIDTHS;
 };
 

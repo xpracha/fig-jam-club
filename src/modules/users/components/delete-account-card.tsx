@@ -47,7 +47,7 @@ export const DeleteAccountCard = () => {
     });
 
   return (
-    <Card className="max-w-lg">
+    <Card>
       <CardHeader>
         <CardTitle>Delete account</CardTitle>
         <CardDescription>
