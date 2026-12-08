@@ -41,7 +41,13 @@ vi.mock("next/headers", () => ({
   headers: vi.fn().mockResolvedValue(new Headers()),
 }));
 vi.mock("@/server/auth", () => ({
-  auth: { api: { getSession: vi.fn(), signOut: vi.fn() } },
+  auth: {
+    api: {
+      getSession: vi.fn(),
+      signOut: vi.fn(),
+      sendVerificationEmail: vi.fn(),
+    },
+  },
 }));
 vi.mock("@/server/email", () => ({ sendEmails: vi.fn() }));
 // after() needs a request; here its task runs at once.
@@ -86,6 +92,41 @@ describe("updateProfileAction", () => {
   it("saves the signed-in user's profile", async () => {
     expect(await updateProfileAction(profile)).toEqual({ ok: true });
     expect(await getUserProfile(DEMO.id)).toMatchObject(profile);
+  });
+
+  it("emails a verification link to a new address (AUTH-2)", async () => {
+    vi.mocked(auth.api.sendVerificationEmail).mockClear();
+
+    expect(
+      await updateProfileAction({ ...profile, email: "Demo.New@example.com" })
+    ).toEqual({ ok: true });
+    expect(auth.api.sendVerificationEmail).toHaveBeenCalledWith(
+      expect.objectContaining({
+        body: { email: "Demo.New@example.com", callbackURL: "/profile" },
+      })
+    );
+  });
+
+  it("sends no verification link when the email stays the same", async () => {
+    vi.mocked(auth.api.sendVerificationEmail).mockClear();
+
+    await updateProfileAction({ ...profile, email: "DEMO@example.com" });
+
+    expect(auth.api.sendVerificationEmail).not.toHaveBeenCalled();
+  });
+
+  it("keeps the saved profile when the verification email fails", async () => {
+    vi.mocked(auth.api.sendVerificationEmail).mockRejectedValueOnce(
+      new Error("Resend is down")
+    );
+    vi.spyOn(console, "error").mockImplementationOnce(() => {});
+
+    expect(
+      await updateProfileAction({ ...profile, email: "demo.new@example.com" })
+    ).toEqual({ ok: true });
+    await expect(getUserProfile(DEMO.id)).resolves.toMatchObject({
+      email: "demo.new@example.com",
+    });
   });
 
   it("lets a pending account edit its profile (AUTH-3)", async () => {

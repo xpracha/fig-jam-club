@@ -8,6 +8,10 @@ import { ROLES } from "./types";
 const name = z.string().trim().min(1, "Name is required").max(100);
 const surname = z.string().trim().min(1, "Surname is required").max(100);
 const email = z.email("Enter a valid email address");
+const newPassword = z
+  .string()
+  .min(PASSWORD_MIN_LENGTH, `Use at least ${PASSWORD_MIN_LENGTH} characters`)
+  .max(PASSWORD_MAX_LENGTH, `Use at most ${PASSWORD_MAX_LENGTH} characters`);
 
 export const updateProfileSchema = z.object({
   name,
@@ -28,10 +32,7 @@ export const signUpSchema = z.object({
   name,
   surname,
   email,
-  password: z
-    .string()
-    .min(PASSWORD_MIN_LENGTH, `Use at least ${PASSWORD_MIN_LENGTH} characters`)
-    .max(PASSWORD_MAX_LENGTH, `Use at most ${PASSWORD_MAX_LENGTH} characters`),
+  password: newPassword,
 });
 
 export type SignUpInput = z.infer<typeof signUpSchema>;
@@ -60,3 +61,18 @@ export const signInSchema = z.object({
 });
 
 export type SignInInput = z.infer<typeof signInSchema>;
+
+// AUTH-2: the forgot-password page asks for the email, the reset link's page
+// for the new password twice.
+export const forgotPasswordSchema = z.object({ email });
+
+export type ForgotPasswordInput = z.infer<typeof forgotPasswordSchema>;
+
+export const resetPasswordSchema = z
+  .object({ password: newPassword, confirmPassword: z.string() })
+  .refine((values) => values.password === values.confirmPassword, {
+    message: "The passwords do not match",
+    path: ["confirmPassword"],
+  });
+
+export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>;
