@@ -2,14 +2,43 @@
 
 export type AgendaTab = "suggestions" | "on-setlist" | "played";
 
-export const SUGGESTION_SORTS = ["votes", "newest", "title", "artist"] as const;
+export const SUGGESTION_SORTS = [
+  "votes",
+  "suggested",
+  "title",
+  "artist",
+  "genre",
+] as const;
 export type SuggestionSort = (typeof SUGGESTION_SORTS)[number];
 
-export const ON_SETLIST_SORTS = ["date", "title", "artist"] as const;
+export const ON_SETLIST_SORTS = ["date", "title", "artist", "genre"] as const;
 export type OnSetlistSort = (typeof ON_SETLIST_SORTS)[number];
 
-export const PLAYED_SORTS = ["recent", "title"] as const;
+export const PLAYED_SORTS = ["date", "title", "artist", "genre"] as const;
 export type PlayedSort = (typeof PLAYED_SORTS)[number];
+
+export const SORT_DIRS = ["asc", "desc"] as const;
+export type SortDir = (typeof SORT_DIRS)[number];
+
+/**
+ * The direction a column sorts in on the first click: most votes, newest
+ * suggestion, soonest session and latest played first; text A → Z.
+ */
+export const FIRST_DIRS: {
+  suggestions: Record<SuggestionSort, SortDir>;
+  "on-setlist": Record<OnSetlistSort, SortDir>;
+  played: Record<PlayedSort, SortDir>;
+} = {
+  suggestions: {
+    votes: "desc",
+    suggested: "desc",
+    title: "asc",
+    artist: "asc",
+    genre: "asc",
+  },
+  "on-setlist": { date: "asc", title: "asc", artist: "asc", genre: "asc" },
+  played: { date: "desc", title: "asc", artist: "asc", genre: "asc" },
+};
 
 /** Search, genre and artist filters shared by all tabs. */
 export interface AgendaFilters {
@@ -19,11 +48,15 @@ export interface AgendaFilters {
   artist: string | null;
 }
 
-/** The agenda's state as kept in the URL (/songs?tab=…&sort=…). */
+/** The agenda's state as kept in the URL (/songs?tab=…&sort=…&dir=…). */
 export type AgendaParams =
-  | (AgendaFilters & { tab: "suggestions"; sort: SuggestionSort })
-  | (AgendaFilters & { tab: "on-setlist"; sort: OnSetlistSort })
-  | (AgendaFilters & { tab: "played"; sort: PlayedSort });
+  | (AgendaFilters & { tab: "suggestions"; sort: SuggestionSort; dir: SortDir })
+  | (AgendaFilters & { tab: "on-setlist"; sort: OnSetlistSort; dir: SortDir })
+  | (AgendaFilters & { tab: "played"; sort: PlayedSort; dir: SortDir });
+
+export type SuggestionParams = Extract<AgendaParams, { tab: "suggestions" }>;
+export type OnSetlistParams = Extract<AgendaParams, { tab: "on-setlist" }>;
+export type PlayedParams = Extract<AgendaParams, { tab: "played" }>;
 
 export interface SongPerson {
   id: string;
@@ -122,11 +155,14 @@ export type SongState =
   | { tab: "suggestions" | "on-setlist" }
   | { tab: "played"; lastPlayed: SessionRef };
 
-/** One tab of the agenda, filtered and sorted, with the filter options. */
+/**
+ * One tab of the agenda, filtered and sorted, with the filter options and the
+ * params it was built from (for the sortable column headers).
+ */
 export type SongAgendaView =
-  | { tab: "suggestions"; rows: SongSuggestion[] }
-  | { tab: "on-setlist"; rows: OnSetlistSong[] }
-  | { tab: "played"; rows: PlayedSong[] };
+  | { tab: "suggestions"; rows: SongSuggestion[]; params: SuggestionParams }
+  | { tab: "on-setlist"; rows: OnSetlistSong[]; params: OnSetlistParams }
+  | { tab: "played"; rows: PlayedSong[]; params: PlayedParams };
 
 export type SongAgenda = SongAgendaView & {
   counts: SongAgendaCounts;

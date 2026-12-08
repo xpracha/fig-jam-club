@@ -90,7 +90,12 @@ export const getAgendaTab = async (
     case "played": {
       return {
         tab: "played",
-        rows: sortPlayed(filterSongs(agenda.played, params), params.sort),
+        params,
+        rows: sortPlayed(
+          filterSongs(agenda.played, params),
+          params.sort,
+          params.dir
+        ),
         counts,
         genres: listValues(agenda.played, "genre"),
         artists: listValues(agenda.played, "artist"),
@@ -99,7 +104,12 @@ export const getAgendaTab = async (
     case "on-setlist": {
       return {
         tab: "on-setlist",
-        rows: sortOnSetlist(filterSongs(agenda.onSetlist, params), params.sort),
+        params,
+        rows: sortOnSetlist(
+          filterSongs(agenda.onSetlist, params),
+          params.sort,
+          params.dir
+        ),
         counts,
         genres: listValues(agenda.onSetlist, "genre"),
         artists: listValues(agenda.onSetlist, "artist"),
@@ -108,9 +118,11 @@ export const getAgendaTab = async (
     default: {
       return {
         tab: "suggestions",
+        params,
         rows: sortSuggestions(
           filterSongs(agenda.suggestions, params),
-          params.sort
+          params.sort,
+          params.dir
         ),
         counts,
         genres: listValues(agenda.suggestions, "genre"),

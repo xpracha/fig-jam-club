@@ -94,13 +94,13 @@ export interface FilterOption {
 }
 
 interface FilterMenuProps {
-  /** "Sort", "Genre", … — shown on the button and as the menu heading. */
+  /** "Genre", "Artist" — shown on the button and as the menu heading. */
   label: string;
   value: string;
   options: FilterOption[];
 }
 
-// FilterMenu — "Sort: Most votes ▾" button with a single-choice menu
+// FilterMenu — "Genre: Rock ▾" button with a single-choice menu
 export const FilterMenu = ({ label, value, options }: FilterMenuProps) => {
   const replace = useReplace();
   const selected = options.find((option) => option.value === value);

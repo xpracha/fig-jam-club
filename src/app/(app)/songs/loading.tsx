@@ -2,7 +2,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { AgendaHeader } from "@/modules/songs/components/agenda-header";
 import { SongTableSkeleton } from "@/modules/songs/components/song-table";
 
-const FILTER_PLACEHOLDERS = 3;
+const FILTER_PLACEHOLDERS = 2;
 
 // SongsLoadingPage — skeleton of the song agenda
 const SongsLoadingPage = () => (
