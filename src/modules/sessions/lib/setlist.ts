@@ -29,3 +29,12 @@ export const isOnSetlist = (setlist: SetlistSong[], song: SetlistSong) =>
 // hasDuplicateSongs — whether any song appears on the setlist more than once
 export const hasDuplicateSongs = (setlist: SetlistSong[]) =>
   setlist.some((song, index) => isOnSetlist(setlist.slice(0, index), song));
+
+// withSlots — a song's slots plus the given ones for instruments it lacks
+export const withSlots = <Slot extends { categoryId: string }>(
+  slots: Slot[],
+  added: Slot[]
+): Slot[] => [
+  ...slots,
+  ...added.filter((a) => !slots.some((s) => s.categoryId === a.categoryId)),
+];

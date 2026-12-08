@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 
+import { PageContainer } from "@/components/page-container";
 import { listCategories } from "@/modules/instruments/server";
 import { SessionEditor } from "@/modules/sessions/components/session-editor/session-editor";
 import { SessionEditorSkeleton } from "@/modules/sessions/components/session-editor/session-editor-skeleton";
@@ -27,7 +28,6 @@ const NewSessionContent = async () => {
     getSongAgenda(),
     getSongGenres(),
   ]);
-  // Every active instrument is offered by default (JAM-3).
   const session: EditableSession = {
     id: null,
     state: "DRAFT",
@@ -37,7 +37,6 @@ const NewSessionContent = async () => {
     startsAt: "",
     venue: "FI MUNI, Room A217",
     listenerCapacity: 40,
-    instrumentIds: instruments.filter((i) => i.active).map((i) => i.id),
     setlist: [],
   };
 
@@ -54,10 +53,10 @@ const NewSessionContent = async () => {
 // Create a jam session (JAM-1): the session editor without a saved session.
 export default function NewSessionPage() {
   return (
-    <main className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6">
+    <PageContainer>
       <Suspense fallback={<SessionEditorSkeleton />}>
         <NewSessionContent />
       </Suspense>
-    </main>
+    </PageContainer>
   );
 }

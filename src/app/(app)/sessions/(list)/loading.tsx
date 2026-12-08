@@ -1,3 +1,4 @@
+import { PageContainer } from "@/components/page-container";
 import { Skeleton, SkeletonText } from "@/components/ui/skeleton";
 import { SessionAgendaSkeleton } from "@/modules/sessions/components/session-agenda";
 import { UpcomingSessionsSkeleton } from "@/modules/sessions/components/upcoming-sessions";
@@ -44,10 +45,7 @@ const SessionsCalendarSkeleton = () => (
 
 // SessionsLoadingPage — skeleton of the sessions calendar page
 const SessionsLoadingPage = () => (
-  <main
-    aria-busy
-    className="mx-auto flex w-full max-w-6xl flex-col gap-8 px-4 py-10 sm:px-6"
-  >
+  <PageContainer aria-busy className="gap-8">
     <output className="sr-only">Loading sessions…</output>
 
     <div className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
@@ -66,7 +64,7 @@ const SessionsLoadingPage = () => (
       <h2 className="type-heading-lg">Upcoming</h2>
       <UpcomingSessionsSkeleton />
     </section>
-  </main>
+  </PageContainer>
 );
 
 export default SessionsLoadingPage;

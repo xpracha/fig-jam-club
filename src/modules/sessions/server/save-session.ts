@@ -10,6 +10,7 @@ import type { SuggestSongInput } from "@/modules/songs/schemas";
 import { db } from "@/server/db";
 import type { Tx } from "@/server/db/helpers";
 import {
+  instrumentCategory,
   jamSession,
   listenerRegistration,
   performerSignup,
@@ -21,11 +22,11 @@ import {
 } from "@/server/db/schema";
 import { sendEmails } from "@/server/email";
 
-import { removedSongEmails } from "../lib/notifications";
+import { setlistChangeEmails } from "../lib/notifications";
 import type { LostSignup } from "../lib/notifications";
 import { byQueueOrder } from "../lib/rows";
 import { toVenueShort } from "../lib/venue";
-import type { SessionFormInput } from "../schemas";
+import type { SessionFormInput, SetlistSlotInput } from "../schemas";
 import { fromClubLocal, isEditable } from "../state";
 import { SessionChangeError } from "./shared";
 
@@ -40,6 +41,16 @@ const toSessionValues = (input: SessionFormInput) => ({
   listenerCapacity: input.listenerCapacity,
 });
 
+// LOST_SIGNUP_COLUMNS — who lost a sign-up, with their song and session
+const LOST_SIGNUP_COLUMNS = {
+  userId: userTable.id,
+  email: userTable.email,
+  name: userTable.name,
+  songTitle: song.title,
+  sessionTitle: jamSession.title,
+  startsAt: jamSession.startsAt,
+};
+
 // lostSignups — the performers signed up on setlist items, with their song
 const lostSignups = async (
   tx: Tx,
@@ -49,14 +60,7 @@ const lostSignups = async (
     return [];
   }
   const rows = await tx
-    .select({
-      userId: userTable.id,
-      email: userTable.email,
-      name: userTable.name,
-      songTitle: song.title,
-      sessionTitle: jamSession.title,
-      startsAt: jamSession.startsAt,
-    })
+    .select(LOST_SIGNUP_COLUMNS)
     .from(performerSignup)
     .innerJoin(slot, eq(slot.id, performerSignup.slotId))
     .innerJoin(setlistItem, eq(setlistItem.id, slot.setlistItemId))
@@ -64,6 +68,27 @@ const lostSignups = async (
     .innerJoin(jamSession, eq(jamSession.id, setlistItem.sessionId))
     .innerJoin(userTable, eq(userTable.id, performerSignup.userId))
     .where(inArray(setlistItem.id, itemIds));
+  return rows;
+};
+
+// releasedSignups — the performers of these sign-ups, with their song and instrument
+const releasedSignups = async (
+  tx: Tx,
+  signupIds: string[]
+): Promise<LostSignup[]> => {
+  if (signupIds.length === 0) {
+    return [];
+  }
+  const rows = await tx
+    .select({ ...LOST_SIGNUP_COLUMNS, instrument: instrumentCategory.name })
+    .from(performerSignup)
+    .innerJoin(slot, eq(slot.id, performerSignup.slotId))
+    .innerJoin(instrumentCategory, eq(instrumentCategory.id, slot.categoryId))
+    .innerJoin(setlistItem, eq(setlistItem.id, slot.setlistItemId))
+    .innerJoin(song, eq(song.id, setlistItem.songId))
+    .innerJoin(jamSession, eq(jamSession.id, setlistItem.sessionId))
+    .innerJoin(userTable, eq(userTable.id, performerSignup.userId))
+    .where(inArray(performerSignup.id, signupIds));
   return rows;
 };
 
@@ -146,10 +171,108 @@ const resolveSetlistSongs = async (
   return songIds;
 };
 
-// saveSetlist — makes the session's setlist match the form. Items still on it
-// keep their slots and sign-ups; new ones get a slot per offered instrument
-// (JAM-3, until slots are set per song in #92); removed ones go with their
-// slots and sign-ups, which are returned.
+// saveSlots — makes each setlist item's slots match the form (JAM-3, JAM-8)
+const saveSlots = async (
+  tx: Tx,
+  items: { itemId: string; slots: SetlistSlotInput[] }[]
+): Promise<LostSignup[]> => {
+  const itemIds = items.map(({ itemId }) => itemId);
+  const stored =
+    itemIds.length === 0
+      ? []
+      : await tx
+          .select({
+            id: slot.id,
+            setlistItemId: slot.setlistItemId,
+            categoryId: slot.categoryId,
+            capacity: slot.capacity,
+          })
+          .from(slot)
+          .where(inArray(slot.setlistItemId, itemIds));
+  const categories = await tx
+    .select({
+      id: instrumentCategory.id,
+      name: instrumentCategory.name,
+      active: instrumentCategory.active,
+    })
+    .from(instrumentCategory);
+
+  const removed: string[] = [];
+  const resized: { id: string; from: number; to: number }[] = [];
+  const added: (SetlistSlotInput & { setlistItemId: string })[] = [];
+  for (const { itemId, slots } of items) {
+    const current = stored.filter((row) => row.setlistItemId === itemId);
+    for (const row of current) {
+      const wanted = slots.find((s) => s.categoryId === row.categoryId);
+      if (!wanted) {
+        removed.push(row.id);
+      } else if (wanted.capacity !== row.capacity) {
+        resized.push({ id: row.id, from: row.capacity, to: wanted.capacity });
+      }
+    }
+    for (const wanted of slots) {
+      if (current.some((row) => row.categoryId === wanted.categoryId)) {
+        continue;
+      }
+      const category = categories.find((c) => c.id === wanted.categoryId);
+      if (!category) {
+        throw new SessionChangeError(
+          "An instrument on the setlist no longer exists"
+        );
+      }
+      if (!category.active) {
+        throw new SessionChangeError(
+          `${category.name} was removed from the instruments, so it can't get a new slot`
+        );
+      }
+      added.push({ setlistItemId: itemId, ...wanted });
+    }
+  }
+
+  const lowered = resized.filter(({ from, to }) => to < from);
+  const affected = [...removed, ...lowered.map(({ id }) => id)];
+  const signups =
+    affected.length === 0
+      ? []
+      : await tx
+          .select({
+            id: performerSignup.id,
+            slotId: performerSignup.slotId,
+            position: performerSignup.position,
+            createdAt: performerSignup.createdAt,
+          })
+          .from(performerSignup)
+          .where(inArray(performerSignup.slotId, affected));
+  const released = [
+    ...signups.filter((row) => removed.includes(row.slotId)),
+    ...lowered.flatMap(({ id, from, to }) =>
+      signups
+        .filter((row) => row.slotId === id)
+        .toSorted(byQueueOrder)
+        .slice(to, from)
+    ),
+  ].map((row) => row.id);
+  const lost = await releasedSignups(tx, released);
+
+  if (released.length > 0) {
+    await tx
+      .delete(performerSignup)
+      .where(inArray(performerSignup.id, released));
+  }
+  if (removed.length > 0) {
+    await tx.delete(slot).where(inArray(slot.id, removed));
+  }
+  for (const { id, to } of resized) {
+    // oxlint-disable-next-line no-await-in-loop -- one statement per slot
+    await tx.update(slot).set({ capacity: to }).where(eq(slot.id, id));
+  }
+  if (added.length > 0) {
+    await tx.insert(slot).values(added);
+  }
+  return lost;
+};
+
+// saveSetlist — makes the session's setlist and its slots match the form
 const saveSetlist = async (
   tx: Tx,
   sessionId: string,
@@ -198,23 +321,25 @@ const saveSetlist = async (
   );
 
   const newRows = rows.filter((row) => keptId(row.songId) === undefined);
-  if (newRows.length === 0) {
-    return lost;
-  }
-  const added = await tx
-    .insert(setlistItem)
-    .values(newRows)
-    .returning({ id: setlistItem.id });
-  const slots = added.flatMap(({ id }) =>
-    input.instrumentIds.map((categoryId) => ({
-      setlistItemId: id,
-      categoryId,
-    }))
-  );
-  if (slots.length > 0) {
-    await tx.insert(slot).values(slots);
-  }
-  return lost;
+  // SQLite returns inserted rows in insertion order.
+  const added =
+    newRows.length === 0
+      ? []
+      : await tx
+          .insert(setlistItem)
+          .values(newRows)
+          .returning({ id: setlistItem.id });
+  const itemIdOf = (songId: string) =>
+    keptId(songId) ??
+    added[newRows.findIndex((row) => row.songId === songId)]?.id;
+  const items = rows.map((row, index) => {
+    const itemId = itemIdOf(row.songId);
+    if (!itemId) {
+      throw new Error(`Setlist item for “${row.songId}” wasn't saved`);
+    }
+    return { itemId, slots: input.setlist[index]?.slots ?? [] };
+  });
+  return [...lost, ...(await saveSlots(tx, items))];
 };
 
 // removeSetlistSuggestions — the suggestions of the session's songs, with
@@ -246,7 +371,7 @@ const knownUserId = async (tx: Tx, userId: string | undefined) => {
   return found?.id ?? null;
 };
 
-// createSession — a new draft with its instruments and setlist (JAM-1)
+// createSession — a new draft with its setlist and slots (JAM-1)
 export const createSession = async (
   input: SessionFormInput,
   managerId: string | undefined
@@ -315,7 +440,7 @@ export const updateSession = async (
     }
     return removed;
   });
-  await sendEmails(removedSongEmails(lost));
+  await sendEmails(setlistChangeEmails(lost));
 };
 
 // signOutListenersOver — lowering the listener capacity signs out the

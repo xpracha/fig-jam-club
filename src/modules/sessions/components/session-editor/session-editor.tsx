@@ -20,10 +20,14 @@ import {
   createSessionAction,
   updateSessionAction,
 } from "../../actions";
-import { isOnSetlist as isSongOnSetlist } from "../../lib/setlist";
+import { isOnSetlist as isSongOnSetlist, withSlots } from "../../lib/setlist";
 import { MY_SESSIONS_HREF, sessionEditHref, sessionHref } from "../../routes";
 import { sessionFormSchema, toSetlistSong } from "../../schemas";
-import type { SessionFormInput, SetlistSongPick } from "../../schemas";
+import type {
+  SessionFormInput,
+  SetlistSlotInput,
+  SetlistSongPick,
+} from "../../schemas";
 import {
   availableActions,
   hasStarted,
@@ -40,13 +44,12 @@ import type {
 import { SessionStateBadge } from "../session-state-badge";
 import { AddSongPanel } from "./add-song-panel";
 import { CancelSessionButton } from "./cancel-session-button";
-import { OfferedInstrumentsField } from "./offered-instruments-field";
 import { SessionDetailsFields } from "./session-details-fields";
 import { SetlistEditor } from "./setlist-editor";
 
 interface SessionEditorProps {
   session: EditableSession;
-  /** All club instruments; removed ones show only if the session offers them. */
+  /** All club instruments; removed ones only label the slots that still use them. */
   instruments: InstrumentCategory[];
   agenda: AgendaSong[];
   /** Genres to choose from for a manually added song. */
@@ -86,7 +89,6 @@ const toFormValues = (session: EditableSession): SessionFormInput => ({
   startsAt: session.startsAt,
   venue: session.venue,
   listenerCapacity: session.listenerCapacity,
-  instrumentIds: session.instrumentIds,
   setlist: session.setlist.map(({ id, ...song }) => ({
     source: "song" as const,
     songId: id,
@@ -110,12 +112,6 @@ export const SessionEditor = ({
   const [busy, startChange] = useTransition();
   const editable = isEditable(state);
   const isNew = session.id === null;
-  // Business rule 7: a removed instrument can't be newly offered, but one the
-  // session already offers stays listed so it can still be unticked.
-  const offerable = instruments.filter(
-    (i) => i.active || session.instrumentIds.includes(i.id)
-  );
-
   const form = useForm<SessionFormInput>({
     resolver: zodResolver(sessionFormSchema),
     defaultValues: toFormValues(session),
@@ -134,9 +130,7 @@ export const SessionEditor = ({
     if (isOnSetlist(song)) {
       return;
     }
-    // One slot per offered instrument by default (JAM-3).
-    const slotCount = form.getValues("instrumentIds").length;
-    setlist.append({ ...song, slotCount });
+    setlist.append({ ...song, slots: [] });
     toast.success(`${song.title} added to the setlist`);
   };
 
@@ -144,6 +138,20 @@ export const SessionEditor = ({
     const title = form.getValues(`setlist.${index}.title`);
     setlist.remove(index);
     toast.info(`${title} removed from the setlist`);
+  };
+
+  // addSlotsToAll — gives every setlist song the slots it lacks (JAM-10)
+  const addSlotsToAll = (added: SetlistSlotInput[]) => {
+    const songs = form.getValues("setlist");
+    for (const [index, item] of songs.entries()) {
+      form.setValue(`setlist.${index}.slots`, withSlots(item.slots, added), {
+        shouldDirty: true,
+        shouldValidate: true,
+      });
+    }
+    toast.success(
+      `Slots added to ${songs.length} ${songs.length === 1 ? "song" : "songs"}`
+    );
   };
 
   // persist — saves the form on the server; false when it was refused
@@ -314,10 +322,9 @@ export const SessionEditor = ({
           </p>
         )}
 
-        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+        <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
           <div className="flex flex-col gap-6">
             <SessionDetailsFields />
-            <OfferedInstrumentsField instruments={offerable} />
           </div>
           <div className="flex flex-col gap-6">
             {editable ? (
@@ -330,8 +337,10 @@ export const SessionEditor = ({
             ) : null}
             <SetlistEditor
               items={setlist.fields}
+              instruments={instruments}
               onMove={(from, to) => setlist.move(from, to)}
               onRemove={removeSong}
+              onAddSlotsToAll={addSlotsToAll}
               disabled={!editable}
               error={form.formState.errors.setlist?.root?.message}
             />

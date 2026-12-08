@@ -1,12 +1,22 @@
 // @vitest-environment node
 // Node, not jsdom: the database client needs Node's build of @libsql/client.
+import { asc, eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { getSessionDetail } from "@/modules/sessions/server";
+import { auth } from "@/server/auth";
 import { db } from "@/server/db";
+import {
+  jamSession,
+  listenerRegistration,
+  songSuggestion,
+} from "@/server/db/schema";
 import { SEED_VIEWER_ID } from "@/server/db/seed";
 import { resetTestDb } from "@/server/db/test-db";
 
 import {
+  deleteOwnAccountAction,
+  deleteUserAction,
   reviewUserAction,
   setUserRoleAction,
   updateProfileAction,
@@ -21,8 +31,17 @@ import type * as UsersServer from "./server";
 import type { CurrentUser } from "./types";
 
 vi.mock("server-only", () => ({}));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
-vi.mock("@/server/auth", () => ({ auth: { api: { getSession: vi.fn() } } }));
+vi.mock("next/cache", () => ({
+  revalidatePath: vi.fn(),
+  cacheLife: vi.fn(),
+  cacheTag: vi.fn(),
+}));
+vi.mock("next/headers", () => ({
+  headers: vi.fn().mockResolvedValue(new Headers()),
+}));
+vi.mock("@/server/auth", () => ({
+  auth: { api: { getSession: vi.fn(), signOut: vi.fn() } },
+}));
 vi.mock("@/server/db", async () => {
   const { createTestDb } = await import("@/server/db/test-db");
   return { db: await createTestDb() };
@@ -199,5 +218,146 @@ describe("setUserRoleAction", () => {
     expect(
       await setUserRoleAction({ userId: "nobody", role: "member" })
     ).toEqual({ ok: false, error: "User not found" });
+  });
+});
+
+// Who plays a slot, as the session page shows it.
+const playersOf = async (
+  sessionId: string,
+  song: string,
+  instrument: string
+) => {
+  const session = await getSessionDetail(sessionId, DEMO);
+  const slot = session?.setlist
+    .find((item) => item.song.title === song)
+    ?.slots.find((s) => s.instrument === instrument);
+  return slot?.players.map((player) => player.id);
+};
+
+// Who attends: the first `capacity` listeners by position (LIST-3).
+const attendingOf = async (sessionId: string) => {
+  const session = await db.query.jamSession.findFirst({
+    where: eq(jamSession.id, sessionId),
+  });
+  const rows = await db
+    .select({ userId: listenerRegistration.userId })
+    .from(listenerRegistration)
+    .where(eq(listenerRegistration.sessionId, sessionId))
+    .orderBy(asc(listenerRegistration.position));
+  return rows.slice(0, session?.listenerCapacity).map((row) => row.userId);
+};
+
+describe("deleteUserAction (ADM-2)", () => {
+  it("promotes the first substitute in the deleted player's slot", async () => {
+    expect(await playersOf("funk-soul-jam", "Superstition", "Drums")).toEqual([
+      "user-marek",
+    ]);
+
+    expect(await deleteUserAction({ userId: "user-marek" })).toEqual({
+      ok: true,
+    });
+
+    await expect(getUserProfile("user-marek")).resolves.toBeUndefined();
+    expect(await playersOf("funk-soul-jam", "Superstition", "Drums")).toEqual([
+      "user-sofia",
+    ]);
+  });
+
+  it("promotes the first waitlisted listener of a full session", async () => {
+    expect(await attendingOf("acoustic-warm-up")).not.toContain(DEMO.id);
+
+    expect(await deleteUserAction({ userId: "user-jakub" })).toEqual({
+      ok: true,
+    });
+
+    expect(await attendingOf("acoustic-warm-up")).toEqual([
+      "user-eva",
+      "user-ninka",
+      DEMO.id,
+    ]);
+  });
+
+  it("keeps the deleted user's song suggestions and managed sessions", async () => {
+    expect(await deleteUserAction({ userId: "user-lucie" })).toEqual({
+      ok: true,
+    });
+    expect(await deleteUserAction({ userId: "user-hana" })).toEqual({
+      ok: true,
+    });
+
+    const creep = await db.query.songSuggestion.findFirst({
+      where: eq(songSuggestion.songId, "song-creep"),
+    });
+    expect(creep).toMatchObject({ suggestedBy: null });
+    await expect(
+      db.query.jamSession.findFirst({
+        where: eq(jamSession.id, "acoustic-warm-up"),
+      })
+    ).resolves.toMatchObject({ managerId: null });
+  });
+
+  it("is admin-only", async () => {
+    loggedInAs(MEMBER);
+    expect(await deleteUserAction({ userId: "user-jakub" })).toEqual({
+      ok: false,
+      error: "Unauthorized",
+    });
+    await expect(getUserProfile("user-jakub")).resolves.toBeDefined();
+  });
+
+  it("does not let an admin delete themselves from the list", async () => {
+    expect(await deleteUserAction({ userId: DEMO.id })).toEqual({
+      ok: false,
+      error: "Delete your own account from your profile",
+    });
+    await expect(getUserProfile(DEMO.id)).resolves.toBeDefined();
+  });
+
+  it("refuses an unknown user", async () => {
+    expect(await deleteUserAction({ userId: "nobody" })).toEqual({
+      ok: false,
+      error: "User not found",
+    });
+  });
+});
+
+describe("deleteOwnAccountAction (AUTH-5)", () => {
+  it("deletes the signed-in user's account and logs them out", async () => {
+    loggedInAs(MEMBER);
+
+    expect(await deleteOwnAccountAction()).toEqual({ ok: true });
+
+    await expect(getUserProfile(MEMBER.id)).resolves.toBeUndefined();
+    expect(auth.api.signOut).toHaveBeenCalled();
+  });
+
+  it("lets a pending account delete itself", async () => {
+    vi.mocked(getCurrentUser).mockResolvedValue(undefined);
+    vi.mocked(getSignedInUser).mockResolvedValue({
+      id: "user-petra",
+      name: "Petra",
+      status: "PENDING",
+    });
+
+    expect(await deleteOwnAccountAction()).toEqual({ ok: true });
+    await expect(getUserProfile("user-petra")).resolves.toBeUndefined();
+  });
+
+  it("keeps the last admin", async () => {
+    await setUserRoleAction({ userId: "user-ninka", role: "member" });
+
+    expect(await deleteOwnAccountAction()).toEqual({
+      ok: false,
+      error: "You're the only admin. Make someone else an admin first.",
+    });
+    await expect(getUserProfile(DEMO.id)).resolves.toBeDefined();
+  });
+
+  it("refuses a signed-out visitor", async () => {
+    loggedInAs(undefined);
+    expect(await deleteOwnAccountAction()).toEqual({
+      ok: false,
+      error: "Unauthorized",
+    });
   });
 });

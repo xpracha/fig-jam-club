@@ -119,7 +119,6 @@ const ROW: EditableSessionRow = {
 };
 
 describe("toEditableSession", () => {
-  // instrumentIds: the categories the setlist's slots use (not stored, #92).
   it("maps a session row to the editor's model", () => {
     expect(toEditableSession(ROW)).toEqual({
       id: "funk-soul-jam",
@@ -130,7 +129,6 @@ describe("toEditableSession", () => {
       startsAt: "2026-12-09T19:00",
       venue: "FI MUNI, Room A217",
       listenerCapacity: 40,
-      instrumentIds: ["vocals", "bass"],
       setlist: [
         {
           id: "song-superstition",
@@ -139,14 +137,17 @@ describe("toEditableSession", () => {
           genre: "Funk",
           songKey: "C#m",
           bpm: 100,
-          slotCount: 2,
+          slots: [
+            { categoryId: "vocals", capacity: 1 },
+            { categoryId: "bass", capacity: 1 },
+          ],
         },
         {
           id: "song-september",
           title: "September",
           artist: "Earth, Wind & Fire",
           coverUrl: "https://example.com/september.jpg",
-          slotCount: 0,
+          slots: [],
         },
       ],
     });

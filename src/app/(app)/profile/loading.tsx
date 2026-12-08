@@ -1,3 +1,4 @@
+import { PageContainer } from "@/components/page-container";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton, SkeletonText } from "@/components/ui/skeleton";
 
@@ -5,10 +6,7 @@ const FIELD_LABELS = ["Name", "Email (used to log in)"];
 const CHIP_PLACEHOLDERS = 5;
 
 const ProfileLoadingPage = () => (
-  <main
-    aria-busy
-    className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-10 sm:px-6"
-  >
+  <PageContainer aria-busy>
     <output className="sr-only">Loading profile…</output>
 
     <div className="flex items-center gap-3">
@@ -54,7 +52,7 @@ const ProfileLoadingPage = () => (
         </div>
       </CardContent>
     </Card>
-  </main>
+  </PageContainer>
 );
 
 export default ProfileLoadingPage;
