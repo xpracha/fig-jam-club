@@ -49,8 +49,6 @@ interface SongPickRowProps {
   actionLabel: string;
   /** "Added", "In agenda", … */
   pickedLabel: string;
-  /** The first result gets the prominent button. */
-  primary?: boolean;
   disabled?: boolean;
   onPick: () => void;
 }
@@ -64,7 +62,6 @@ export const SongPickRow = ({
   picked,
   actionLabel,
   pickedLabel,
-  primary = false,
   disabled = false,
   onPick,
 }: SongPickRowProps) => (
@@ -82,7 +79,7 @@ export const SongPickRow = ({
     ) : (
       <Button
         type="button"
-        variant={primary ? "cta" : "outline"}
+        variant="outline"
         size="sm"
         disabled={disabled}
         onClick={onPick}
@@ -174,7 +171,7 @@ export const CatalogSearch = ({
       </p>
       {typed === "" ? null : (
         <ul className="flex flex-col" aria-label="Search results">
-          {results.map((track, index) => {
+          {results.map((track) => {
             const note = noteFor(track);
             return (
               <SongPickRow
@@ -192,7 +189,6 @@ export const CatalogSearch = ({
                     ? pickedLabel(track)
                     : pickedLabel
                 }
-                primary={index === 0}
                 disabled={disabled}
                 onPick={() => onPick(track)}
               />

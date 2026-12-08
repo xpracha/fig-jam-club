@@ -54,6 +54,7 @@ const SongsPage = async ({ searchParams }: PageProps<"/songs">) => {
         {agenda.tab === "suggestions" ? (
           <SuggestionsTable
             rows={agenda.rows}
+            params={agenda.params}
             now={now}
             canVote={viewerCanVote}
             canManage={canManageSongs(user?.role)}
@@ -61,11 +62,16 @@ const SongsPage = async ({ searchParams }: PageProps<"/songs">) => {
           />
         ) : null}
         {agenda.tab === "on-setlist" ? (
-          <OnSetlistTable rows={agenda.rows} filtered={isFiltered(params)} />
+          <OnSetlistTable
+            rows={agenda.rows}
+            params={agenda.params}
+            filtered={isFiltered(params)}
+          />
         ) : null}
         {agenda.tab === "played" ? (
           <PlayedTable
             rows={agenda.rows}
+            params={agenda.params}
             canSuggest={viewerCanVote}
             filtered={isFiltered(params)}
           />

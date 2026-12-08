@@ -257,12 +257,12 @@ describe("addSuggestion", () => {
     const filters = { q: "", genre: null, artist: null };
     const [suggestions, played] = await Promise.all([
       getAgendaTab(
-        { ...filters, tab: "suggestions", sort: "votes" },
+        { ...filters, tab: "suggestions", sort: "votes", dir: "desc" },
         EVA,
         TEST_NOW
       ),
       getAgendaTab(
-        { ...filters, tab: "played", sort: "recent" },
+        { ...filters, tab: "played", sort: "date", dir: "desc" },
         EVA,
         TEST_NOW
       ),
@@ -487,12 +487,12 @@ describe("getSuggestion and getAgendaTab on the seed data", () => {
     const [suggestion, onSetlist, played] = await Promise.all([
       getSuggestion("song-thriller", MEMBER, TEST_NOW),
       getAgendaTab(
-        { ...filters, tab: "on-setlist", sort: "date" },
+        { ...filters, tab: "on-setlist", sort: "date", dir: "asc" },
         MEMBER,
         TEST_NOW
       ),
       getAgendaTab(
-        { ...filters, tab: "played", sort: "recent" },
+        { ...filters, tab: "played", sort: "date", dir: "desc" },
         MEMBER,
         TEST_NOW
       ),
@@ -504,7 +504,14 @@ describe("getSuggestion and getAgendaTab on the seed data", () => {
 
   it("lists songs on published upcoming setlists, without drafts (SONG-6)", async () => {
     const onSetlist = await getAgendaTab(
-      { tab: "on-setlist", sort: "date", q: "", genre: null, artist: null },
+      {
+        tab: "on-setlist",
+        sort: "date",
+        dir: "asc",
+        q: "",
+        genre: null,
+        artist: null,
+      },
       MEMBER,
       TEST_NOW
     );
@@ -531,7 +538,14 @@ describe("getSuggestion and getAgendaTab on the seed data", () => {
     // anyone marking it finished.
     const later = new Date(TEST_NOW.getTime() + 30 * 24 * 60 * 60 * 1000);
     const played = await getAgendaTab(
-      { tab: "played", sort: "recent", q: "", genre: null, artist: null },
+      {
+        tab: "played",
+        sort: "date",
+        dir: "desc",
+        q: "",
+        genre: null,
+        artist: null,
+      },
       MEMBER,
       later
     );
@@ -546,7 +560,14 @@ describe("getSuggestion and getAgendaTab on the seed data", () => {
 
   it("lists played songs with how often they were played (SONG-7)", async () => {
     const played = await getAgendaTab(
-      { tab: "played", sort: "recent", q: "", genre: null, artist: null },
+      {
+        tab: "played",
+        sort: "date",
+        dir: "desc",
+        q: "",
+        genre: null,
+        artist: null,
+      },
       MEMBER,
       TEST_NOW
     );

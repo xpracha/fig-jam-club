@@ -1,8 +1,7 @@
 import { cn } from "cn";
 
 import { formatPersonName, formatSuggestedAt } from "../format";
-import type { SongSuggestion } from "../types";
-import { SongStatus } from "./song-status";
+import type { SongSuggestion, SuggestionParams } from "../types";
 import {
   cellClass,
   songCellClass,
@@ -10,18 +9,33 @@ import {
   SongInfo,
   SongTable,
   SongTableEmpty,
+  sortLink,
 } from "./song-table";
 import type { SongTableColumn } from "./song-table";
 import { SongVoteButton } from "./song-vote-button";
 import { DeleteSuggestionButton, SuggestionMenu } from "./suggestion-actions";
 
-const COLUMNS: SongTableColumn[] = [
+const columns = (params: SuggestionParams): SongTableColumn[] => [
   { label: "#" },
-  { label: "Song" },
-  { label: "Genre", className: "hidden lg:table-cell" },
-  { label: "Suggested by", className: "hidden lg:table-cell" },
-  { label: "Status", className: "hidden md:table-cell" },
-  { label: "Votes" },
+  {
+    label: "Song",
+    sorts: [
+      sortLink(params, "title", "Title"),
+      sortLink(params, "artist", "Artist"),
+    ],
+  },
+  {
+    label: "Genre",
+    className: "hidden lg:table-cell",
+    sorts: [sortLink(params, "genre", "Genre")],
+  },
+  {
+    // Sorts by when, not by whom: the cell reads "Lucie P. · Oct 20".
+    label: "Suggested",
+    className: "hidden lg:table-cell",
+    sorts: [sortLink(params, "suggested", "Suggested")],
+  },
+  { label: "Votes", sorts: [sortLink(params, "votes", "Votes")] },
   { label: "Actions", srOnly: true },
 ];
 
@@ -68,6 +82,8 @@ const SuggestedBy = ({ song, now }: { song: SongSuggestion; now: Date }) => {
 
 interface SuggestionsTableProps {
   rows: SongSuggestion[];
+  /** The tab's sort and filters, for the sortable column headers. */
+  params: SuggestionParams;
   now: Date;
   /** The viewer may vote (members and up). */
   canVote: boolean;
@@ -80,68 +96,65 @@ interface SuggestionsTableProps {
 // SuggestionsTable — the song agenda's suggestions with votes (SONG-4, SONG-5)
 export const SuggestionsTable = ({
   rows,
+  params,
   now,
   canVote,
   canManage,
   filtered,
-}: SuggestionsTableProps) => (
-  <SongTable caption="Song suggestions" columns={COLUMNS}>
-    {rows.length === 0 ? (
-      <SongTableEmpty colSpan={COLUMNS.length}>
-        {filtered
-          ? "No suggestions match your search."
-          : "No suggestions yet. Suggest the first song!"}
-      </SongTableEmpty>
-    ) : null}
-    {rows.map((song, index) => (
-      <tr key={song.id}>
-        <RowNumber value={index + 1} />
-        <td className={songCellClass}>
-          <SongInfo song={song} details={<SuggestionDetails song={song} />}>
-            {song.fromCatalog ? null : (
-              <span className="mt-1 md:hidden">
-                <SongStatus song={song} />
-              </span>
-            )}
-          </SongInfo>
-        </td>
-        <td className={cn(cellClass, "hidden lg:table-cell")}>
-          {song.genre ?? "—"}
-        </td>
-        <td className={cn(cellClass, "hidden whitespace-nowrap lg:table-cell")}>
-          <SuggestedBy song={song} now={now} />
-        </td>
-        <td className={cn(cellClass, "hidden md:table-cell")}>
-          <SongStatus song={song} />
-        </td>
-        <td className={cellClass}>
-          <SongVoteButton
-            songId={song.id}
-            title={song.title}
-            votes={song.votes}
-            voted={song.voted}
-            disabled={!canVote}
-          />
-        </td>
-        <td className={cn(cellClass, "w-px")}>
-          <div className="flex flex-col items-end gap-1 md:flex-row md:items-center md:justify-end">
-            {song.own && canVote ? (
-              <DeleteSuggestionButton
-                songId={song.id}
-                title={song.title}
-                block={song.removable ? null : song.removeBlock}
-              />
-            ) : null}
-            {canManage ? (
-              <SuggestionMenu
-                songId={song.id}
-                title={song.title}
-                removable={song.removable}
-              />
-            ) : null}
-          </div>
-        </td>
-      </tr>
-    ))}
-  </SongTable>
-);
+}: SuggestionsTableProps) => {
+  const tableColumns = columns(params);
+  return (
+    <SongTable caption="Song suggestions" columns={tableColumns}>
+      {rows.length === 0 ? (
+        <SongTableEmpty colSpan={tableColumns.length}>
+          {filtered
+            ? "No suggestions match your search."
+            : "No suggestions yet. Suggest the first song!"}
+        </SongTableEmpty>
+      ) : null}
+      {rows.map((song) => (
+        <tr key={song.id}>
+          <RowNumber value={song.rank} />
+          <td className={songCellClass}>
+            <SongInfo song={song} details={<SuggestionDetails song={song} />} />
+          </td>
+          <td className={cn(cellClass, "hidden lg:table-cell")}>
+            {song.genre ?? "—"}
+          </td>
+          <td
+            className={cn(cellClass, "hidden whitespace-nowrap lg:table-cell")}
+          >
+            <SuggestedBy song={song} now={now} />
+          </td>
+          <td className={cellClass}>
+            <SongVoteButton
+              songId={song.id}
+              title={song.title}
+              votes={song.votes}
+              voted={song.voted}
+              disabled={!canVote}
+            />
+          </td>
+          <td className={cn(cellClass, "w-px")}>
+            <div className="flex flex-col items-end gap-1 md:flex-row md:items-center md:justify-end">
+              {song.own && canVote ? (
+                <DeleteSuggestionButton
+                  songId={song.id}
+                  title={song.title}
+                  block={song.removable ? null : song.removeBlock}
+                />
+              ) : null}
+              {canManage ? (
+                <SuggestionMenu
+                  songId={song.id}
+                  title={song.title}
+                  removable={song.removable}
+                />
+              ) : null}
+            </div>
+          </td>
+        </tr>
+      ))}
+    </SongTable>
+  );
+};

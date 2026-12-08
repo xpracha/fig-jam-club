@@ -16,6 +16,7 @@ import type {
   SessionRef,
   SongBase,
   SongSuggestion,
+  SortDir,
   SuggestionSort,
 } from "../types";
 
@@ -95,10 +96,18 @@ const isRemovable = (song: AgendaSong, viewer: CurrentUser | undefined) => {
 const isVotedByOthers = (song: AgendaSong) =>
   !song.voterIds.every((id) => id === song.suggestedBy?.id);
 
+// denseRank — the place of a vote count among the given ones, most first;
+// equal counts share a place and no number is skipped (5, 5, 3 → 1, 1, 2)
+export const denseRank = (counts: number[]) => {
+  const distinct = [...new Set(counts)].toSorted((a, b) => b - a);
+  return (count: number) => distinct.indexOf(count) + 1;
+};
+
 // toSuggestion — a suggestion as a "Suggestions" row for the viewer
 const toSuggestion = (
   song: AgendaSong,
-  viewer: CurrentUser | undefined
+  viewer: CurrentUser | undefined,
+  rank: number
 ): SongSuggestion => ({
   ...toBase(song),
   fromCatalog: song.externalId !== null,
@@ -106,6 +115,7 @@ const toSuggestion = (
   suggestedBy: song.suggestedBy,
   suggestedAt: song.suggestedAt,
   votes: song.voterIds.length,
+  rank,
   voted: viewer !== undefined && song.voterIds.includes(viewer.id),
   own: viewer !== undefined && song.suggestedBy?.id === viewer.id,
   removable: isRemovable(song, viewer),
@@ -140,8 +150,12 @@ export const toAgenda = (
   now: Date
 ): Agenda => {
   const suggested = new Set(suggestions.map((song) => song.id));
+  // Ranked among all suggestions, so search and filters keep the numbers.
+  const rankOf = denseRank(suggestions.map((song) => song.voterIds.length));
   return {
-    suggestions: suggestions.map((song) => toSuggestion(song, viewer)),
+    suggestions: suggestions.map((song) =>
+      toSuggestion(song, viewer, rankOf(song.voterIds.length))
+    ),
     onSetlist: songs.flatMap((song) => {
       const { upcoming } = findSongSessions(song.id, setlistSongs, now);
       return upcoming.length > 0
@@ -227,55 +241,74 @@ const byTitle = (a: SongBase, b: SongBase) => a.title.localeCompare(b.title);
 // A row always has a session; the fallback only satisfies the type.
 const nextStart = (song: OnSetlistSong) =>
   song.sessions[0] ? startTime(song.sessions[0]) : Infinity;
-const byArtist = (a: SongBase, b: SongBase) =>
-  a.artist.localeCompare(b.artist) || byTitle(a, b);
+const byArtist = (a: SongBase, b: SongBase) => a.artist.localeCompare(b.artist);
+// Songs without a genre come first, like an empty text.
+const byGenre = (a: SongBase, b: SongBase) =>
+  (a.genre ?? "").localeCompare(b.genre ?? "");
 
 const SUGGESTION_ORDER: Record<
   SuggestionSort,
   (a: SongSuggestion, b: SongSuggestion) => number
 > = {
-  votes: (a, b) => b.votes - a.votes || byTitle(a, b),
-  newest: (a, b) =>
-    new Date(b.suggestedAt).getTime() - new Date(a.suggestedAt).getTime(),
+  votes: (a, b) => a.votes - b.votes,
+  suggested: (a, b) =>
+    new Date(a.suggestedAt).getTime() - new Date(b.suggestedAt).getTime(),
   title: byTitle,
   artist: byArtist,
+  genre: byGenre,
 };
 
 const ON_SETLIST_ORDER: Record<
   OnSetlistSort,
   (a: OnSetlistSong, b: OnSetlistSong) => number
 > = {
-  date: (a, b) => nextStart(a) - nextStart(b) || byTitle(a, b),
+  date: (a, b) => nextStart(a) - nextStart(b),
   title: byTitle,
   artist: byArtist,
+  genre: byGenre,
 };
 
 const PLAYED_ORDER: Record<
   PlayedSort,
   (a: PlayedSong, b: PlayedSong) => number
 > = {
-  recent: (a, b) =>
-    startTime(b.lastPlayed) - startTime(a.lastPlayed) || byTitle(a, b),
+  date: (a, b) => startTime(a.lastPlayed) - startTime(b.lastPlayed),
   title: byTitle,
+  artist: byArtist,
+  genre: byGenre,
+};
+
+// sortRows — rows in the order of `compare` (ascending) or reversed; ties
+// always by title A → Z
+const sortRows = <T extends SongBase>(
+  rows: T[],
+  compare: (a: T, b: T) => number,
+  dir: SortDir
+): T[] => {
+  const sign = dir === "asc" ? 1 : -1;
+  return rows.toSorted((a, b) => sign * compare(a, b) || byTitle(a, b));
 };
 
 // sortSuggestions — suggestions in the chosen order (most votes by default, SONG-5)
 export const sortSuggestions = (
   rows: SongSuggestion[],
-  sort: SuggestionSort
-): SongSuggestion[] => rows.toSorted(SUGGESTION_ORDER[sort]);
+  sort: SuggestionSort,
+  dir: SortDir
+): SongSuggestion[] => sortRows(rows, SUGGESTION_ORDER[sort], dir);
 
 // sortOnSetlist — songs on upcoming setlists in the chosen order (soonest first by default)
 export const sortOnSetlist = (
   rows: OnSetlistSong[],
-  sort: OnSetlistSort
-): OnSetlistSong[] => rows.toSorted(ON_SETLIST_ORDER[sort]);
+  sort: OnSetlistSort,
+  dir: SortDir
+): OnSetlistSong[] => sortRows(rows, ON_SETLIST_ORDER[sort], dir);
 
-// sortPlayed — played songs in the chosen order
+// sortPlayed — played songs in the chosen order (latest first by default)
 export const sortPlayed = (
   rows: PlayedSong[],
-  sort: PlayedSort
-): PlayedSong[] => rows.toSorted(PLAYED_ORDER[sort]);
+  sort: PlayedSort,
+  dir: SortDir
+): PlayedSong[] => sortRows(rows, PLAYED_ORDER[sort], dir);
 
 // listValues — distinct, sorted values of a field, for a filter menu
 export const listValues = <T extends SongBase>(
