@@ -17,7 +17,7 @@ The platform runs a student music club: managers publish themed jam sessions wit
 
 **Priorities** used below: **PV247** = required for the course project (PV247), **Must** = planned for the MVP, **Should** = planned for the first release if time allows, **Could** = later.
 
-**Current scope:** the PV247 course project. Requirements marked **PV247** are in scope, including the features already in progress that were moved up from Must, Should or Could (instrument inventory, setlist ordering, cancelling sessions, My jams, My sessions, listeners, open-slot overview, quick slot setup for all songs). Requirements marked Must, Should or Could are planned for later and are not implemented now, e.g. MUNI login, member directory, song materials, gallery, session polls, .ics export, reminders and club settings. Rows of the permission table that belong to later features are marked *(later)*.
+**Current scope:** the PV247 course project. Requirements marked **PV247** are in scope, including the features already in progress that were moved up from Must, Should or Could (instrument inventory, setlist ordering, cancelling sessions, My jams, My sessions, listeners, open-slot overview, quick slot setup for all songs). Requirements marked Must, Should or Could are planned for later and are not implemented now, e.g. MUNI login, member directory, song materials, gallery, session polls, .ics export, reminders and club settings. Rows of the permission table that belong to later features are marked _(later)_.
 
 ## 2. Roles and permissions
 
@@ -47,12 +47,12 @@ Three roles, for approved accounts only:
 | Manage song agenda (edit, remove, move to played) | No | No | Yes | Yes |
 | Approve or reject accounts, assign roles, delete users | No | No | No | Yes |
 | Manage instrument categories and the club's inventory | No | No | No | Yes |
-| View gallery *(later)* | Yes | Yes | Yes | Yes |
-| Vote in session polls *(later)* | No | Yes | Yes | Yes |
-| Read and upload song materials *(later)* | No | Signed-up musicians of that session | Yes | Yes |
-| Create session polls *(later)* | No | No | Yes | Yes |
-| Upload photos and video links to the gallery *(later)* | No | No | Yes | Yes |
-| Change club settings (room capacity, notification texts) *(later)* | No | No | No | Yes |
+| View gallery _(later)_ | Yes | Yes | Yes | Yes |
+| Vote in session polls _(later)_ | No | Yes | Yes | Yes |
+| Read and upload song materials _(later)_ | No | Signed-up musicians of that session | Yes | Yes |
+| Create session polls _(later)_ | No | No | Yes | Yes |
+| Upload photos and video links to the gallery _(later)_ | No | No | Yes | Yes |
+| Change club settings (room capacity, notification texts) _(later)_ | No | No | No | Yes |
 
 ## 3. Functional requirements
 
