@@ -1,5 +1,6 @@
 import { relations, sql } from "drizzle-orm";
 import { sqliteTable, text, integer, index } from "drizzle-orm/sqlite-core";
+import type { AnySQLiteColumn } from "drizzle-orm/sqlite-core";
 
 export const user = sqliteTable("user", {
   id: text("id").primaryKey(),
@@ -17,10 +18,18 @@ export const user = sqliteTable("user", {
     .$onUpdate(() => /* @__PURE__ */ new Date())
     .notNull(),
   surname: text("surname").default("").notNull(),
-  role: text("role").default("member").notNull(),
-  accountStatus: text("account_status").default("PENDING").notNull(),
+  role: text("role", { enum: ["member", "manager", "admin"] })
+    .default("member")
+    .notNull(),
+  accountStatus: text("account_status", { enum: ["PENDING", "APPROVED"] })
+    .default("PENDING")
+    .notNull(),
   approvedAt: integer("approved_at", { mode: "timestamp_ms" }),
-  approvedBy: text("approved_by"),
+  // Fixed by hand after `npm run auth:generate`: a self-reference needs the
+  // AnySQLiteColumn return type, or TypeScript infers `any` for the table.
+  approvedBy: text("approved_by").references((): AnySQLiteColumn => user.id, {
+    onDelete: "set null",
+  }),
   termsAcceptedAt: integer("terms_accepted_at", { mode: "timestamp_ms" }),
   photoConsent: integer("photo_consent", { mode: "boolean" })
     .default(false)
@@ -96,7 +105,11 @@ export const verification = sqliteTable(
   (table) => [index("verification_identifier_idx").on(table.identifier)]
 );
 
-export const userRelations = relations(user, ({ many }) => ({
+export const userRelations = relations(user, ({ one, many }) => ({
+  user: one(user, {
+    fields: [user.approvedBy],
+    references: [user.id],
+  }),
   sessions: many(session),
   accounts: many(account),
 }));

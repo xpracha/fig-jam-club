@@ -6,12 +6,14 @@ import {
   uniqueIndex,
 } from "drizzle-orm/sqlite-core";
 
-import { user } from "./auth";
 // oxlint-disable-next-line import/no-cycle -- relations point both ways by design
-import { songVote } from "./song-vote";
+import { songSuggestion } from "./song-suggestion";
 
-// SONG in docs/erd: the club's song catalogue (SONG-1 … SONG-9). Whether a song
-// is on an upcoming setlist or already played is derived from the setlists, not stored.
+// SONG in docs/erd: the club's own copy of a song (NFR-2). Created when a song
+// is first suggested or put on a setlist, and kept even when no suggestion or
+// setlist uses it. Whether it is on the song agenda is SONG_SUGGESTION.
+// The 30 s preview (SONG-8, later) is not stored: catalog preview URLs expire,
+// so it will be fetched by external id when played.
 export const song = sqliteTable(
   "song",
   {
@@ -23,8 +25,6 @@ export const song = sqliteTable(
     album: text("album"),
     genre: text("genre"),
     coverUrl: text("cover_url"),
-    // 30 s preview from the music catalog (SONG-8); not filled in yet.
-    previewUrl: text("preview_url"),
     // Where the song was found: the music catalog ("deezer") and its id there,
     // both null for songs added by hand (SONG-2). An id means something only
     // together with its catalog, so the pair is unique (SONG-3).
@@ -32,10 +32,6 @@ export const song = sqliteTable(
     externalId: text("external_id"),
     // Optional link for a song added by hand (SONG-2).
     link: text("link"),
-    // Null when a manager put the song straight on a setlist, or the author deleted their account.
-    suggestedBy: text("suggested_by").references(() => user.id, {
-      onDelete: "set null",
-    }),
     createdAt: integer("created_at", { mode: "timestamp_ms" })
       .notNull()
       .$defaultFn(() => new Date()),
@@ -48,8 +44,7 @@ export const song = sqliteTable(
   ]
 );
 
-// For db.query.song.findMany({ with: { author: true, votes: true } }).
-export const songRelations = relations(song, ({ one, many }) => ({
-  author: one(user, { fields: [song.suggestedBy], references: [user.id] }),
-  votes: many(songVote),
+// For db.query.song.findMany({ with: { suggestion: true } }).
+export const songRelations = relations(song, ({ one }) => ({
+  suggestion: one(songSuggestion),
 }));

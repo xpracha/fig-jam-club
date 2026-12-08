@@ -44,7 +44,8 @@ CREATE TABLE `user` (
 	`approved_at` integer,
 	`approved_by` text,
 	`terms_accepted_at` integer,
-	`photo_consent` integer DEFAULT false NOT NULL
+	`photo_consent` integer DEFAULT false NOT NULL,
+	FOREIGN KEY (`approved_by`) REFERENCES `user`(`id`) ON UPDATE no action ON DELETE set null
 );
 --> statement-breakpoint
 CREATE UNIQUE INDEX `user_email_unique` ON `user` (`email`);--> statement-breakpoint
@@ -58,20 +59,28 @@ CREATE TABLE `verification` (
 );
 --> statement-breakpoint
 CREATE INDEX `verification_identifier_idx` ON `verification` (`identifier`);--> statement-breakpoint
-CREATE TABLE `instrument` (
+CREATE TABLE `club_instrument` (
+	`id` text PRIMARY KEY NOT NULL,
+	`category_id` text NOT NULL,
+	`quantity` integer NOT NULL,
+	FOREIGN KEY (`category_id`) REFERENCES `instrument_category`(`id`) ON UPDATE no action ON DELETE no action,
+	CONSTRAINT "club_instrument_quantity_min" CHECK("club_instrument"."quantity" >= 1)
+);
+--> statement-breakpoint
+CREATE UNIQUE INDEX `club_instrument_category_unique` ON `club_instrument` (`category_id`);--> statement-breakpoint
+CREATE TABLE `instrument_category` (
 	`id` text PRIMARY KEY NOT NULL,
 	`name` text NOT NULL,
-	`quantity_available` integer NOT NULL,
 	`active` integer DEFAULT true NOT NULL
 );
 --> statement-breakpoint
-CREATE UNIQUE INDEX `instrument_name_unique` ON `instrument` (lower("name"));--> statement-breakpoint
+CREATE UNIQUE INDEX `instrument_category_name_unique` ON `instrument_category` (lower("name"));--> statement-breakpoint
 CREATE TABLE `member_instrument` (
 	`user_id` text NOT NULL,
-	`instrument_id` text NOT NULL,
-	PRIMARY KEY(`user_id`, `instrument_id`),
+	`category_id` text NOT NULL,
+	PRIMARY KEY(`user_id`, `category_id`),
 	FOREIGN KEY (`user_id`) REFERENCES `user`(`id`) ON UPDATE no action ON DELETE cascade,
-	FOREIGN KEY (`instrument_id`) REFERENCES `instrument`(`id`) ON UPDATE no action ON DELETE no action
+	FOREIGN KEY (`category_id`) REFERENCES `instrument_category`(`id`) ON UPDATE no action ON DELETE no action
 );
 --> statement-breakpoint
 CREATE TABLE `song` (
@@ -81,22 +90,30 @@ CREATE TABLE `song` (
 	`album` text,
 	`genre` text,
 	`cover_url` text,
-	`preview_url` text,
-	`deezer_id` integer,
+	`external_source` text,
+	`external_id` text,
 	`link` text,
+	`created_at` integer NOT NULL
+);
+--> statement-breakpoint
+CREATE UNIQUE INDEX `song_external_unique` ON `song` (`external_source`,`external_id`);--> statement-breakpoint
+CREATE TABLE `song_suggestion` (
+	`id` text PRIMARY KEY NOT NULL,
+	`song_id` text NOT NULL,
 	`suggested_by` text,
-	`created_at` integer NOT NULL,
+	`suggested_at` integer NOT NULL,
+	FOREIGN KEY (`song_id`) REFERENCES `song`(`id`) ON UPDATE no action ON DELETE cascade,
 	FOREIGN KEY (`suggested_by`) REFERENCES `user`(`id`) ON UPDATE no action ON DELETE set null
 );
 --> statement-breakpoint
-CREATE UNIQUE INDEX `song_deezer_id_unique` ON `song` (`deezer_id`);--> statement-breakpoint
+CREATE UNIQUE INDEX `song_suggestion_song_unique` ON `song_suggestion` (`song_id`);--> statement-breakpoint
 CREATE TABLE `song_vote` (
 	`user_id` text NOT NULL,
-	`song_id` text NOT NULL,
+	`suggestion_id` text NOT NULL,
 	`created_at` integer NOT NULL,
-	PRIMARY KEY(`user_id`, `song_id`),
+	PRIMARY KEY(`user_id`, `suggestion_id`),
 	FOREIGN KEY (`user_id`) REFERENCES `user`(`id`) ON UPDATE no action ON DELETE cascade,
-	FOREIGN KEY (`song_id`) REFERENCES `song`(`id`) ON UPDATE no action ON DELETE cascade
+	FOREIGN KEY (`suggestion_id`) REFERENCES `song_suggestion`(`id`) ON UPDATE no action ON DELETE cascade
 );
 --> statement-breakpoint
 CREATE TABLE `jam_session` (
@@ -115,14 +132,6 @@ CREATE TABLE `jam_session` (
 	FOREIGN KEY (`manager_id`) REFERENCES `user`(`id`) ON UPDATE no action ON DELETE set null
 );
 --> statement-breakpoint
-CREATE TABLE `session_instrument` (
-	`session_id` text NOT NULL,
-	`instrument_id` text NOT NULL,
-	PRIMARY KEY(`session_id`, `instrument_id`),
-	FOREIGN KEY (`session_id`) REFERENCES `jam_session`(`id`) ON UPDATE no action ON DELETE cascade,
-	FOREIGN KEY (`instrument_id`) REFERENCES `instrument`(`id`) ON UPDATE no action ON DELETE no action
-);
---> statement-breakpoint
 CREATE TABLE `setlist_item` (
 	`id` text PRIMARY KEY NOT NULL,
 	`session_id` text NOT NULL,
@@ -135,20 +144,23 @@ CREATE TABLE `setlist_item` (
 	FOREIGN KEY (`song_id`) REFERENCES `song`(`id`) ON UPDATE no action ON DELETE no action
 );
 --> statement-breakpoint
+CREATE UNIQUE INDEX `setlist_item_session_song_unique` ON `setlist_item` (`session_id`,`song_id`);--> statement-breakpoint
+CREATE UNIQUE INDEX `setlist_item_session_position_unique` ON `setlist_item` (`session_id`,`position`);--> statement-breakpoint
 CREATE TABLE `slot` (
 	`id` text PRIMARY KEY NOT NULL,
 	`setlist_item_id` text NOT NULL,
-	`instrument_id` text NOT NULL,
+	`category_id` text NOT NULL,
 	`capacity` integer DEFAULT 1 NOT NULL,
 	FOREIGN KEY (`setlist_item_id`) REFERENCES `setlist_item`(`id`) ON UPDATE no action ON DELETE cascade,
-	FOREIGN KEY (`instrument_id`) REFERENCES `instrument`(`id`) ON UPDATE no action ON DELETE no action
+	FOREIGN KEY (`category_id`) REFERENCES `instrument_category`(`id`) ON UPDATE no action ON DELETE no action,
+	CONSTRAINT "slot_capacity_min" CHECK("slot"."capacity" >= 1)
 );
 --> statement-breakpoint
+CREATE UNIQUE INDEX `slot_setlist_item_category_unique` ON `slot` (`setlist_item_id`,`category_id`);--> statement-breakpoint
 CREATE TABLE `performer_signup` (
 	`id` text PRIMARY KEY NOT NULL,
 	`slot_id` text NOT NULL,
 	`user_id` text NOT NULL,
-	`status` text NOT NULL,
 	`position` integer NOT NULL,
 	`created_at` integer NOT NULL,
 	FOREIGN KEY (`slot_id`) REFERENCES `slot`(`id`) ON UPDATE no action ON DELETE cascade,
@@ -159,7 +171,6 @@ CREATE UNIQUE INDEX `performer_signup_slot_user_unique` ON `performer_signup` (`
 CREATE TABLE `listener_registration` (
 	`session_id` text NOT NULL,
 	`user_id` text NOT NULL,
-	`status` text NOT NULL,
 	`position` integer NOT NULL,
 	`created_at` integer NOT NULL,
 	PRIMARY KEY(`session_id`, `user_id`),

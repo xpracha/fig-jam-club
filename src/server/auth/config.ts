@@ -18,29 +18,37 @@ export const auth = betterAuth({
     maxPasswordLength: PASSWORD_MAX_LENGTH,
   },
   // USER columns from docs/erd beyond Better Auth's own. After changing these,
-  // run `npm run auth:generate`, then `npm run db:generate`.
+  // run `npm run auth:generate`, then `npm run db:generate`. The generator drops
+  // the type annotation on approvedBy's self-reference: add it back by hand
+  // (`(): AnySQLiteColumn => user.id`, see schema/auth.ts).
   // `input: false`: set by the app (admins), never by the sign-up request.
   user: {
     additionalFields: {
       // The default only lets the migration add the column; the forms require a surname.
       surname: { type: "string", required: true, defaultValue: "" },
+      // Literal arrays become enum columns (checked by TypeScript, not by SQLite).
       role: {
-        type: "string",
+        type: ["member", "manager", "admin"],
         required: true,
         defaultValue: "member",
         input: false,
       },
       // Anyone not APPROVED is treated as a guest (see effectiveRole).
+      // There is no rejected status: rejecting deletes the account (AUTH-4).
       accountStatus: {
-        type: "string",
+        type: ["PENDING", "APPROVED"],
         required: true,
         defaultValue: "PENDING",
         input: false,
       },
       approvedAt: { type: "date", required: false, input: false },
-      // The approving admin's id. No foreign key: a self-reference on Better Auth's
-      // generated table doesn't type-check, and SQLite can't add one to an existing table.
-      approvedBy: { type: "string", required: false, input: false },
+      // The approving admin's id; cleared when that admin's account is deleted.
+      approvedBy: {
+        type: "string",
+        required: false,
+        input: false,
+        references: { model: "user", field: "id", onDelete: "set null" },
+      },
       // GDPR consent (NFR-5); filled in once the sign-up form asks for it.
       termsAcceptedAt: { type: "date", required: false, input: false },
       photoConsent: {
