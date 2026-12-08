@@ -1,8 +1,8 @@
-import type { Route } from "next";
 import Link from "next/link";
 
 import { SortableHead } from "@/components/data-table/sortable-head";
 import { TableEmpty } from "@/components/data-table/table-states";
+import { UrlPagination } from "@/components/pagination/url-pagination";
 import { ButtonLink } from "@/components/ui/button-link";
 import {
   Table,
@@ -14,11 +14,7 @@ import {
 } from "@/components/ui/table";
 
 import { formatSessionDateTime } from "../../format";
-import {
-  MANAGE_SESSIONS_HREF,
-  sessionEditHref,
-  sessionHref,
-} from "../../routes";
+import { sessionEditHref, sessionHref } from "../../routes";
 import type { ManagedSessionsFilters } from "../../schemas";
 import type { ManagedSessionsPage } from "../../types";
 import { SessionStateBadge } from "../session-state-badge";
@@ -28,26 +24,6 @@ interface ManagedSessionsTableProps {
   filters: ManagedSessionsFilters;
   labelledBy: string;
 }
-
-// listHref — the page with these filters; defaults stay out of the URL
-const listHref = (filters: ManagedSessionsFilters): Route => {
-  const params = new URLSearchParams();
-  for (const [key, value] of Object.entries(filters)) {
-    const isDefault =
-      value === "all" ||
-      value === "" ||
-      value === null ||
-      (key === "page" && value === 1) ||
-      (key === "dir" && value === "asc");
-    if (!isDefault) {
-      params.set(key, String(value));
-    }
-  }
-  const query = params.toString();
-  return (
-    query ? `${MANAGE_SESSIONS_HREF}?${query}` : MANAGE_SESSIONS_HREF
-  ) as Route;
-};
 
 /** Every session for managers and admins, with links to the editor (#55). */
 export const ManagedSessionsTable = ({
@@ -144,30 +120,6 @@ export const ManagedSessionsTable = ({
       </TableBody>
     </Table>
 
-    {result.pageCount > 1 ? (
-      <nav aria-label="Pages" className="flex items-center gap-3 text-sm">
-        {result.page > 1 ? (
-          <ButtonLink
-            href={listHref({ ...filters, page: result.page - 1 })}
-            variant="outline"
-            size="sm"
-          >
-            Previous
-          </ButtonLink>
-        ) : null}
-        <span>
-          Page {result.page} of {result.pageCount}
-        </span>
-        {result.page < result.pageCount ? (
-          <ButtonLink
-            href={listHref({ ...filters, page: result.page + 1 })}
-            variant="outline"
-            size="sm"
-          >
-            Next
-          </ButtonLink>
-        ) : null}
-      </nav>
-    ) : null}
+    <UrlPagination page={result.page} pageCount={result.pageCount} />
   </div>
 );

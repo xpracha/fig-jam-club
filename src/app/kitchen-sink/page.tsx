@@ -90,7 +90,7 @@ import { UserMenu } from "@/modules/users/components/user-menu";
 import { UserStatusBadge } from "@/modules/users/components/user-status-badge";
 import { ACCOUNT_STATUSES } from "@/modules/users/types";
 
-import { SortableTableDemo } from "./data-table-demo";
+import { PaginationDemo, SortableTableDemo } from "./data-table-demo";
 import { Group, Labeled, Row, Section, TypeSample } from "./layout-helpers";
 import { OverlayDemos, SelectDemo } from "./overlay-demos";
 import { ToastDemo } from "./toast-demo";
@@ -625,6 +625,15 @@ export default function KitchenSinkPage() {
             <Suspense fallback={<TableSkeleton columns={["", "", "", ""]} />}>
               <SortableTableDemo />
             </Suspense>
+          </Section>
+          <Section title="Pagination">
+            <p className="text-muted-foreground text-sm">
+              Local state for lists in a dialog; list pages use{" "}
+              <code>UrlPagination</code>, which keeps the page in{" "}
+              <code>?page=</code>. <code>paginate()</code> cuts a list in memory
+              into pages.
+            </p>
+            <PaginationDemo />
           </Section>
           <Section title="Song table">
             <SongTable
