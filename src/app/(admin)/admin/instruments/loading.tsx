@@ -80,7 +80,7 @@ const AdminInstrumentsLoadingPage = () => (
       </p>
     </div>
 
-    <div className="grid items-start gap-6 lg:grid-cols-2">
+    <div className="grid items-start gap-6 *:min-w-0 lg:grid-cols-2">
       <TableCardSkeleton title="Categories" columns={["Name", "Used in"]} />
       <TableCardSkeleton
         title="Club inventory"

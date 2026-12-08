@@ -35,7 +35,7 @@ export default async function AdminInstrumentsPage() {
           only records how many pieces the club owns.
         </p>
       </div>
-      <div className="grid items-start gap-6 lg:grid-cols-2">
+      <div className="grid items-start gap-6 *:min-w-0 lg:grid-cols-2">
         <InstrumentCategories categories={categories} />
         <ClubInventory items={inventory} categories={categories} />
       </div>
