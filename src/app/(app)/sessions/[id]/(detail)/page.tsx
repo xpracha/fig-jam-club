@@ -15,13 +15,13 @@ import {
   canManageSession,
   canManageSessions,
 } from "@/modules/users/permissions";
-import { getCurrentUser } from "@/modules/users/server";
+import { requireCurrentUser } from "@/modules/users/server";
 
 export const generateMetadata = async ({
   params,
 }: PageProps<"/sessions/[id]">): Promise<Metadata> => {
   const { id } = await params;
-  const user = await getCurrentUser();
+  const user = await requireCurrentUser();
   const session = await getSessionDetail(id, user);
   return {
     title: session
@@ -32,7 +32,7 @@ export const generateMetadata = async ({
 
 const SessionPage = async ({ params }: PageProps<"/sessions/[id]">) => {
   const { id } = await params;
-  const user = await getCurrentUser();
+  const user = await requireCurrentUser();
   const session = await getSessionDetail(id, user);
 
   if (!session) {
@@ -43,13 +43,13 @@ const SessionPage = async ({ params }: PageProps<"/sessions/[id]">) => {
   // Only its manager and admins edit it (JAM-11); members skip the lookup.
   const canEdit =
     isEditable(session.status) &&
-    canManageSessions(user?.role) &&
+    canManageSessions(user.role) &&
     canManageSession(user, (await getSessionManagerId(id)) ?? null);
 
   return (
     <SlotSignUpProvider
       sessionId={session.id}
-      access={getSignUpAccess(user?.role, session.status)}
+      access={getSignUpAccess(user.role, session.status)}
     >
       <main className="mx-auto flex w-full max-w-6xl flex-col gap-8 px-4 py-8">
         <div className="flex flex-col gap-6 sm:flex-row sm:items-start sm:justify-between">

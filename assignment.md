@@ -34,25 +34,28 @@ Three roles, for approved accounts only:
 - **Session manager** – creates jam sessions and manages **only the sessions they manage**, from the My sessions page; also manages the song agenda. Has no access to the admin section and cannot manage people, instrument categories or the club's inventory.
 - **Admin** – everything, including every session (from My sessions and Admin → Sessions), users, instrument categories and the club's inventory.
 
-| Permission | Pending | Member | Session manager | Admin |
-| --- | --- | --- | --- | --- |
-| View sessions, setlists, calendar, song agenda | No | Yes | Yes | Yes |
-| Edit own profile and instruments | Yes | Yes | Yes | Yes |
-| Sign up for a song slot / join substitute queue | No | Yes | Yes | Yes |
-| RSVP as listener / join listener waitlist | No | Yes | Yes | Yes |
-| Suggest songs and upvote suggestions | No | Yes | Yes | Yes |
-| Create jam sessions | No | No | Yes | Yes |
-| Edit, publish and cancel own sessions (setlist, slots, key, tempo, notes) | No | No | Yes | Yes |
-| Edit, publish and cancel any session; open the admin section | No | No | No | Yes |
-| Manage song agenda (edit, remove, move to played) | No | No | Yes | Yes |
-| Approve or reject accounts, assign roles, delete users | No | No | No | Yes |
-| Manage instrument categories and the club's inventory | No | No | No | Yes |
-| View gallery _(later)_ | Yes | Yes | Yes | Yes |
-| Vote in session polls _(later)_ | No | Yes | Yes | Yes |
-| Read and upload song materials _(later)_ | No | Signed-up musicians of that session | Yes | Yes |
-| Create session polls _(later)_ | No | No | Yes | Yes |
-| Upload photos and video links to the gallery _(later)_ | No | No | Yes | Yes |
-| Change club settings (room capacity, notification texts) _(later)_ | No | No | No | Yes |
+Only approved accounts use the app. A signed-out visitor sees the landing page, logging in and signing up; every other page sends them to the login page. A pending account sees the landing page, the waiting page and its profile; every other page sends it to the waiting page. Session and song data are checked on the server too, not only hidden in the UI. The public gallery (GAL-2) is the only planned exception.
+
+| Permission | Signed out | Pending | Member | Session manager | Admin |
+| --- | --- | --- | --- | --- | --- |
+| Open the landing page (next session, past sessions) | Yes | Yes | Yes | Yes | Yes |
+| View sessions, setlists, calendar, song agenda | No | No | Yes | Yes | Yes |
+| Edit own profile and instruments | No | Yes | Yes | Yes | Yes |
+| Sign up for a song slot / join substitute queue | No | No | Yes | Yes | Yes |
+| RSVP as listener / join listener waitlist | No | No | Yes | Yes | Yes |
+| Suggest songs and upvote suggestions | No | No | Yes | Yes | Yes |
+| Create jam sessions | No | No | No | Yes | Yes |
+| Edit, publish and cancel own sessions (setlist, slots, key, tempo, notes) | No | No | No | Yes | Yes |
+| Edit, publish and cancel any session; open the admin section | No | No | No | No | Yes |
+| Manage song agenda (edit, remove, move to played) | No | No | No | Yes | Yes |
+| Approve or reject accounts, assign roles, delete users | No | No | No | No | Yes |
+| Manage instrument categories and the club's inventory | No | No | No | No | Yes |
+| View gallery _(later)_ | Yes (GAL-2) | Yes | Yes | Yes | Yes |
+| Vote in session polls _(later)_ | No | No | Yes | Yes | Yes |
+| Read and upload song materials _(later)_ | No | No | Signed-up musicians of that session | Yes | Yes |
+| Create session polls _(later)_ | No | No | No | Yes | Yes |
+| Upload photos and video links to the gallery _(later)_ | No | No | No | Yes | Yes |
+| Change club settings (room capacity, notification texts) _(later)_ | No | No | No | No | Yes |
 
 ## 3. Functional requirements
 

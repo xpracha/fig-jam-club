@@ -81,7 +81,8 @@ const toCounts = (agenda: Agenda): SongAgendaCounts => ({
 // getAgendaTab — one tab of the agenda, filtered and sorted
 export const getAgendaTab = async (
   params: AgendaParams,
-  viewer: CurrentUser | undefined,
+  // Only for an approved viewer: the agenda is not public (#108, NFR-4).
+  viewer: CurrentUser,
   now: Date
 ): Promise<SongAgenda> => {
   const agenda = toAgenda(await getAgendaData(), viewer, now);

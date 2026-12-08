@@ -204,7 +204,7 @@ describe("changeSessionStateAction", () => {
   it("hides a cancelled session's setlist but keeps the page", async () => {
     await changeSessionState("funk-soul-jam", "cancel", TEST_NOW);
 
-    const detail = await getSessionDetail("funk-soul-jam");
+    const detail = await getSessionDetail("funk-soul-jam", ADMIN);
     expect(detail).toMatchObject({ status: "CANCELLED", setlist: [] });
   });
 });

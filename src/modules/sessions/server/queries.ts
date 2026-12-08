@@ -94,9 +94,10 @@ export const getSetlistSongSessions = async (): Promise<
   }));
 };
 
-// getSessionDetail — session with its setlist and slots, the viewer marked
+// getSessionDetail — session with its setlist and slots, the viewer marked.
+// Only for an approved viewer: sessions are not public (#108, NFR-4).
 export const getSessionDetail = cache(
-  async (id: string, viewer?: CurrentUser): Promise<SessionDetail | null> => {
+  async (id: string, viewer: CurrentUser): Promise<SessionDetail | null> => {
     const row = await db.query.jamSession.findFirst({
       where: and(eq(jamSession.id, id), hiddenDrafts(viewer)),
       with: withSetlist,
@@ -109,7 +110,7 @@ export const getSessionDetail = cache(
     const detail = toSessionDetail(row);
     return markViewer(
       row.status === "CANCELLED" ? { ...detail, setlist: [] } : detail,
-      viewer?.id
+      viewer.id
     );
   }
 );
@@ -150,7 +151,7 @@ export const getPastSessions = async (
 // getSessionsInMonth — sessions the viewer may see that start in the month
 export const getSessionsInMonth = async (
   month: YearMonth,
-  viewer?: CurrentUser
+  viewer: CurrentUser
 ): Promise<SessionSummary[]> => {
   const from = new Date(Date.UTC(month.year, month.month - 1, 1) - DAY_MS);
   const to = new Date(Date.UTC(month.year, month.month, 1) + DAY_MS);
@@ -175,7 +176,7 @@ export const getUpcomingSessions = async ({
 }: {
   now: Date;
   limit: number;
-  viewer?: CurrentUser;
+  viewer: CurrentUser;
 }): Promise<SessionSummary[]> => {
   const rows = await db
     .select()

@@ -2,6 +2,7 @@
 import "server-only";
 import { and, count, eq, ne, sql } from "drizzle-orm";
 import { headers } from "next/headers";
+import { redirect } from "next/navigation";
 import { cache } from "react";
 
 import { auth } from "@/server/auth";
@@ -38,11 +39,11 @@ export const getSignedInUser = cache(
 
 /** What the visitor may open, for pages open to everyone, e.g. the landing (#108). */
 export const getAccess = async (): Promise<Access> => {
-  const user = await getSignedInUser();
-  if (!user) {
+  const signedIn = await getSignedInUser();
+  if (!signedIn) {
     return "signedOut";
   }
-  return user.status === "APPROVED" ? "approved" : "pending";
+  return signedIn.status === "APPROVED" ? "approved" : "pending";
 };
 
 /**
@@ -57,6 +58,22 @@ export const getCurrentUser = cache(
       : undefined;
   }
 );
+
+/**
+ * The approved user, for pages only approved accounts may open (#108): a
+ * signed-out visitor goes to /login, a pending account to /waiting. The proxy
+ * redirects first; this keeps the page safe when it is rendered without it.
+ */
+export const requireCurrentUser = async (): Promise<CurrentUser> => {
+  const signedIn = await getSignedInUser();
+  if (!signedIn) {
+    redirect("/login");
+  }
+  if (signedIn.status === "PENDING") {
+    redirect("/waiting");
+  }
+  return { id: signedIn.id, name: signedIn.name, role: signedIn.role };
+};
 
 type UserRow = typeof user.$inferSelect;
 

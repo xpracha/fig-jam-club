@@ -9,20 +9,35 @@ import { auth } from "@/server/auth/config";
 const OPEN_TO_PENDING = ["/waiting", "/profile"];
 
 export const isOpenToPending = (pathname: string) =>
+  // The landing page exactly: every path starts with "/" (#108).
+  pathname === "/" ||
   OPEN_TO_PENDING.some(
     (path) => pathname === path || pathname.startsWith(`${path}/`)
   );
 
-// proxy — sends a pending account to the waiting page from every other page
-// (AUTH-3). It only redirects: pages, server actions and API routes check
-// permissions themselves, and getCurrentUser gives a pending account none (NFR-4).
+// proxy — lets only approved accounts into the app (AUTH-3, #108): a signed-out
+// visitor goes to /login and a pending account to /waiting from every page but
+// the landing (and, for a pending account, its waiting page and profile).
+// /login and /signup are outside the matcher. It only redirects: pages, server
+// actions and API routes check permissions themselves (NFR-4).
 export const proxy = async (request: NextRequest) => {
-  // Signed-out visitors cost no database read.
-  if (isOpenToPending(request.nextUrl.pathname) || !getSessionCookie(request)) {
+  const { pathname } = request.nextUrl;
+  if (pathname === "/") {
+    return NextResponse.next();
+  }
+  // No session cookie: signed out, without a database read.
+  if (!getSessionCookie(request)) {
+    return NextResponse.redirect(new URL("/login", request.url));
+  }
+  if (isOpenToPending(pathname)) {
     return NextResponse.next();
   }
   const session = await auth.api.getSession({ headers: request.headers });
-  if (session?.user.accountStatus === "PENDING") {
+  if (!session) {
+    // A stale or forged cookie.
+    return NextResponse.redirect(new URL("/login", request.url));
+  }
+  if (session.user.accountStatus === "PENDING") {
     return NextResponse.redirect(new URL("/waiting", request.url));
   }
   return NextResponse.next();
@@ -30,8 +45,9 @@ export const proxy = async (request: NextRequest) => {
 
 export const config = {
   // Pages only: not the API (it answers 401 / 403 itself), the auth pages,
-  // Next's own files or static files such as images.
+  // Next's own files or static files such as images. The kitchen sink is a
+  // dev-only page (404 in production) and stays open to everyone.
   matcher: [
-    "/((?!api/|_next/static|_next/image|login|signup|favicon\\.ico|.*\\.[a-zA-Z0-9]+$).*)",
+    "/((?!api/|_next/static|_next/image|login|signup|kitchen-sink|favicon\\.ico|.*\\.[a-zA-Z0-9]+$).*)",
   ],
 };

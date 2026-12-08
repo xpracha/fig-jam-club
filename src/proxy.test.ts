@@ -30,9 +30,37 @@ beforeEach(() => {
   vi.mocked(auth.api.getSession).mockReset();
 });
 
-describe("proxy (AUTH-3)", () => {
+describe("proxy (AUTH-3, #108)", () => {
   it.each([
-    "/",
+    "/sessions",
+    "/sessions/funk-soul-jam",
+    "/songs",
+    "/my-jams",
+    "/waiting",
+    "/profile",
+  ])("sends a signed-out visitor from %s to the login page", async (path) => {
+    const response = await proxy(request(path));
+
+    expect(response.status).toBe(307);
+    expect(redirectedTo(response)).toBe("http://localhost:3000/login");
+    expect(auth.api.getSession).not.toHaveBeenCalled();
+  });
+
+  it("sends a visitor with a stale session cookie to the login page", async () => {
+    vi.mocked(auth.api.getSession).mockResolvedValue(null);
+
+    const response = await proxy(request("/songs", SESSION_COOKIE));
+
+    expect(redirectedTo(response)).toBe("http://localhost:3000/login");
+  });
+
+  it("lets a signed-out visitor open the landing page", async () => {
+    const response = await proxy(request("/"));
+
+    expect(redirectedTo(response)).toBeNull();
+  });
+
+  it.each([
     "/sessions",
     "/sessions/funk-soul-jam",
     "/songs",
@@ -47,7 +75,7 @@ describe("proxy (AUTH-3)", () => {
     expect(redirectedTo(response)).toBe("http://localhost:3000/waiting");
   });
 
-  it.each(["/profile", "/waiting"])(
+  it.each(["/", "/profile", "/waiting"])(
     "lets a pending account open %s",
     async (path) => {
       signedInWith("PENDING");
@@ -65,17 +93,11 @@ describe("proxy (AUTH-3)", () => {
 
     expect(redirectedTo(response)).toBeNull();
   });
-
-  it("doesn't read the session of a visitor without a session cookie", async () => {
-    const response = await proxy(request("/sessions"));
-
-    expect(redirectedTo(response)).toBeNull();
-    expect(auth.api.getSession).not.toHaveBeenCalled();
-  });
 });
 
 describe("isOpenToPending", () => {
-  it("matches the profile and the waiting page, not look-alikes", () => {
+  it("matches the landing, the profile and the waiting page, not look-alikes", () => {
+    expect(isOpenToPending("/")).toBe(true);
     expect(isOpenToPending("/profile")).toBe(true);
     expect(isOpenToPending("/waiting")).toBe(true);
     expect(isOpenToPending("/profiles")).toBe(false);

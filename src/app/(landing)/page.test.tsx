@@ -8,21 +8,26 @@ vi.mock("@/modules/sessions/server", () => ({
   getNextSession: vi.fn(),
   getPastSessions: vi.fn(),
 }));
+vi.mock("@/modules/users/server", () => ({ getAccess: vi.fn() }));
 
 describe("Home", () => {
-  it("renders the hero with calls to action", () => {
+  it("renders the hero with the signed-out calls to action while loading", () => {
     render(<Home />);
 
     expect(
       screen.getByRole("heading", { level: 1, name: /play together/iu })
     ).toBeInTheDocument();
-    expect(
-      screen.getByRole("link", { name: "See upcoming sessions" })
-    ).toHaveAttribute("href", "/sessions");
     expect(screen.getByRole("link", { name: "Join the club" })).toHaveAttribute(
       "href",
       "/signup"
     );
+    expect(screen.getByRole("link", { name: "Log in" })).toHaveAttribute(
+      "href",
+      "/login"
+    );
+    expect(
+      screen.queryByRole("link", { name: "See upcoming sessions" })
+    ).not.toBeInTheDocument();
   });
 
   it("shows the session sections while their data loads", () => {
@@ -32,6 +37,5 @@ describe("Home", () => {
     expect(
       screen.getByRole("heading", { name: "Past sessions" })
     ).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Open calendar →" })).toBeVisible();
   });
 });

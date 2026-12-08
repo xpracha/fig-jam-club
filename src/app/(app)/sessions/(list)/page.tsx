@@ -19,7 +19,7 @@ import {
   getSessionsInMonth,
   getUpcomingSessions,
 } from "@/modules/sessions/server";
-import { getCurrentUser } from "@/modules/users/server";
+import { requireCurrentUser } from "@/modules/users/server";
 
 export const metadata: Metadata = { title: "Sessions · FI-g Jam Club" };
 
@@ -33,14 +33,14 @@ const MonthSessions = async ({
   month: YearMonth;
   now: Date;
 }) => {
-  const user = await getCurrentUser();
+  const user = await requireCurrentUser();
   const sessions = await getSessionsInMonth(month, user);
   return <SessionsCalendar month={month} sessions={sessions} now={now} />;
 };
 
 // NextSessions — the next planned sessions
 const NextSessions = async ({ now }: { now: Date }) => {
-  const user = await getCurrentUser();
+  const user = await requireCurrentUser();
   const sessions = await getUpcomingSessions({
     now,
     limit: UPCOMING_LIMIT,
