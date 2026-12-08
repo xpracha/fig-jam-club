@@ -25,7 +25,7 @@ const SongsLoadingPage = () => (
         <Skeleton className="h-11 w-full sm:max-w-md" />
         <div className="flex flex-wrap gap-3">
           {Array.from({ length: FILTER_PLACEHOLDERS }, (_filter, filter) => (
-            <Skeleton key={filter} className="h-10 w-32" />
+            <Skeleton key={filter} className="h-11 w-32" />
           ))}
         </div>
       </div>

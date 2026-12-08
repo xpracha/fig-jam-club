@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
+import { TableSkeleton } from "@/components/data-table/table-states";
 import { ButtonLink } from "@/components/ui/button-link";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ManagedSessionsFilterBar } from "@/modules/sessions/components/manage/managed-sessions-filters";
@@ -62,7 +63,9 @@ export default function AdminSessionsPage(props: AdminSessionsPageProps) {
           <>
             <Skeleton className="h-10 w-48" />
             <Skeleton className="h-9 w-full" />
-            <Skeleton className="h-96 w-full" />
+            <TableSkeleton
+              columns={["Title", "Date", "Status", "Slots", "Listeners", ""]}
+            />
           </>
         }
       >

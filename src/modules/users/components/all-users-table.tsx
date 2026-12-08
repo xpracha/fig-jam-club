@@ -1,3 +1,6 @@
+import type { SortDir } from "@/components/data-table/sort";
+import { SortableHead } from "@/components/data-table/sortable-head";
+import { TableEmpty } from "@/components/data-table/table-states";
 import {
   Table,
   TableBody,
@@ -16,23 +19,38 @@ interface AllUsersTableProps {
   users: UserRecord[];
   currentUserId: string;
   labelledBy: string;
+  sort: string | null;
+  dir: SortDir;
 }
 
 export const AllUsersTable = ({
   users,
   currentUserId,
   labelledBy,
+  sort,
+  dir,
 }: AllUsersTableProps) => (
   <Table aria-labelledby={labelledBy}>
     <TableHeader>
       <TableRow>
-        <TableHead scope="col">Name</TableHead>
-        <TableHead scope="col">Email</TableHead>
-        <TableHead scope="col">Role</TableHead>
-        <TableHead scope="col">Status</TableHead>
+        <SortableHead column="name" sort={sort} dir={dir}>
+          Name
+        </SortableHead>
+        <SortableHead column="email" sort={sort} dir={dir}>
+          Email
+        </SortableHead>
+        <SortableHead column="role" sort={sort} dir={dir}>
+          Role
+        </SortableHead>
+        <SortableHead column="status" sort={sort} dir={dir}>
+          Status
+        </SortableHead>
       </TableRow>
     </TableHeader>
     <TableBody>
+      {users.length === 0 ? (
+        <TableEmpty colSpan={4}>No users match these filters.</TableEmpty>
+      ) : null}
       {users.map((user) => (
         <TableRow key={user.id}>
           <TableHead scope="row">{formatFullName(user)}</TableHead>
@@ -45,11 +63,6 @@ export const AllUsersTable = ({
           </TableCell>
         </TableRow>
       ))}
-      {users.length === 0 && (
-        <TableRow>
-          <TableCell colSpan={4}>No users match these filters.</TableCell>
-        </TableRow>
-      )}
     </TableBody>
   </Table>
 );
