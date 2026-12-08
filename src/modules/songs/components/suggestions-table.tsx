@@ -60,8 +60,8 @@ const SuggestedBy = ({ song, now }: { song: SongSuggestion; now: Date }) => {
   }
   return (
     <span className="text-muted-foreground">
-      {song.suggestedBy ? formatPersonName(song.suggestedBy) : "Setlist pick"} ·{" "}
-      {date}
+      {song.suggestedBy ? formatPersonName(song.suggestedBy) : "Former member"}{" "}
+      · {date}
     </span>
   );
 };
@@ -77,7 +77,7 @@ interface SuggestionsTableProps {
   filtered: boolean;
 }
 
-// SuggestionsTable — the song agenda's suggestions with votes (SONG-4 … SONG-6)
+// SuggestionsTable — the song agenda's suggestions with votes (SONG-4, SONG-5)
 export const SuggestionsTable = ({
   rows,
   now,
@@ -98,11 +98,11 @@ export const SuggestionsTable = ({
         <RowNumber value={index + 1} />
         <td className={songCellClass}>
           <SongInfo song={song} details={<SuggestionDetails song={song} />}>
-            {song.onSetlist || !song.fromCatalog ? (
+            {song.fromCatalog ? null : (
               <span className="mt-1 md:hidden">
                 <SongStatus song={song} />
               </span>
-            ) : null}
+            )}
           </SongInfo>
         </td>
         <td className={cn(cellClass, "hidden lg:table-cell")}>
@@ -130,7 +130,6 @@ export const SuggestionsTable = ({
                 songId={song.id}
                 title={song.title}
                 block={song.removable ? null : song.removeBlock}
-                impact={song.removalImpact}
               />
             ) : null}
             {canManage ? (
@@ -138,7 +137,6 @@ export const SuggestionsTable = ({
                 songId={song.id}
                 title={song.title}
                 removable={song.removable}
-                impact={song.removalImpact}
               />
             ) : null}
           </div>

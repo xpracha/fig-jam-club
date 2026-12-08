@@ -13,10 +13,14 @@ const ADMIN: NavItem = { href: "/admin", label: "Admin" };
  * if a new role is added to `Role` and not listed here.
  */
 const APP_NAV: Record<Role, NavItem[]> = {
-  guest: [SESSIONS_NAV_ITEM, SONGS],
   member: [SESSIONS_NAV_ITEM, SONGS, MY_JAMS],
   manager: [SESSIONS_NAV_ITEM, SONGS, MY_JAMS, MY_SESSIONS, ADMIN],
   admin: [SESSIONS_NAV_ITEM, SONGS, MY_JAMS, MY_SESSIONS, ADMIN],
 };
 
-export const getAppNav = (role: Role): NavItem[] => APP_NAV[role];
+/**
+ * The links of a signed-in user. A pending account (no role) gets none: it may
+ * open only its profile and log out, both in the avatar menu (AUTH-3).
+ */
+export const getAppNav = (role: Role | undefined): NavItem[] =>
+  role ? APP_NAV[role] : [];

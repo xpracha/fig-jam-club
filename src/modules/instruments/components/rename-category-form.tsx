@@ -9,30 +9,30 @@ import { Button } from "@/components/ui/button";
 import { Field, FieldError } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 
-import { renameInstrumentAction } from "../actions";
-import { INSTRUMENT_NAME_MAX, renameInstrumentSchema } from "../schemas";
-import type { Instrument } from "../types";
+import { renameCategoryAction } from "../actions";
+import { CATEGORY_NAME_MAX, renameCategorySchema } from "../schemas";
+import type { InstrumentCategory } from "../types";
 
-const formSchema = renameInstrumentSchema.omit({ id: true });
+const formSchema = renameCategorySchema.omit({ id: true });
 type RenameValues = z.infer<typeof formSchema>;
 
 interface RenameInstrumentFormProps {
-  instrument: Pick<Instrument, "id" | "name">;
+  category: Pick<InstrumentCategory, "id" | "name">;
   onClose: () => void;
 }
 
-export const RenameInstrumentForm = ({
-  instrument,
+export const RenameCategoryForm = ({
+  category,
   onClose,
 }: RenameInstrumentFormProps) => {
   const form = useForm<RenameValues>({
     resolver: zodResolver(formSchema),
-    defaultValues: { name: instrument.name },
+    defaultValues: { name: category.name },
   });
-  const inputId = `rename-${instrument.id}`;
+  const inputId = `rename-${category.id}`;
 
   const onSubmit = async ({ name }: RenameValues) => {
-    const result = await renameInstrumentAction({ id: instrument.id, name });
+    const result = await renameCategoryAction({ id: category.id, name });
     if (result.ok) {
       toast.success("Renamed");
       onClose();
@@ -56,10 +56,10 @@ export const RenameInstrumentForm = ({
               <Input
                 {...field}
                 id={inputId}
-                aria-label={`New name for ${instrument.name}`}
+                aria-label={`New name for ${category.name}`}
                 aria-invalid={fieldState.invalid}
                 autoComplete="off"
-                maxLength={INSTRUMENT_NAME_MAX}
+                maxLength={CATEGORY_NAME_MAX}
                 required
                 // oxlint-disable-next-line jsx-a11y/no-autofocus -- user just asked to rename this row
                 autoFocus

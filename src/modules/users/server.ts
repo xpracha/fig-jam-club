@@ -8,31 +8,44 @@ import { auth } from "@/server/auth";
 import { db } from "@/server/db";
 import { memberInstrument, user } from "@/server/db/schema";
 
-import {
-  effectiveRole,
-  isAccountStatus,
-  isAssignableRole,
-} from "./permissions";
 import type {
   ReviewUserInput,
   SetUserRoleInput,
   UpdateProfileInput,
 } from "./schemas";
-import type { CurrentUser, UserRecord } from "./types";
+import type { CurrentUser, SignedInUser, UserRecord } from "./types";
 
 /**
- * The signed-in user, or undefined for an anonymous visitor. Accounts that are
- * not approved get the Guest role (see effectiveRole).
+ * Anyone signed in, approved or pending, or undefined for a signed-out
+ * visitor. Only for what a pending account may use too: the header, its
+ * profile and the waiting page (AUTH-3). Permission checks use getCurrentUser.
  */
 // cache(): the header reads it in several slots, but it runs once per request.
-export const getCurrentUser = cache(
-  async (): Promise<CurrentUser | undefined> => {
+// The session is read from the database on every request (no cookie cache),
+// so an approval takes effect on the next request, without logging in again.
+export const getSignedInUser = cache(
+  async (): Promise<SignedInUser | undefined> => {
     const session = await auth.api.getSession({ headers: await headers() });
     if (!session) {
       return undefined;
     }
     const { id, name, role, accountStatus } = session.user;
-    return { id, name, role: effectiveRole(role, accountStatus) };
+    return accountStatus === "APPROVED"
+      ? { id, name, role, status: "APPROVED" }
+      : { id, name, status: "PENDING" };
+  }
+);
+
+/**
+ * The signed-in, approved user, or undefined for a signed-out visitor or a
+ * pending account, which has no role yet and so no permissions (AUTH-3).
+ */
+export const getCurrentUser = cache(
+  async (): Promise<CurrentUser | undefined> => {
+    const signedIn = await getSignedInUser();
+    return signedIn?.status === "APPROVED"
+      ? { id: signedIn.id, name: signedIn.name, role: signedIn.role }
+      : undefined;
   }
 );
 
@@ -43,18 +56,18 @@ const toRecord = (row: UserRow, instrumentIds: string[]): UserRecord => ({
   name: row.name,
   surname: row.surname,
   email: row.email,
-  role: isAssignableRole(row.role) ? row.role : "member",
-  status: isAccountStatus(row.accountStatus) ? row.accountStatus : "PENDING",
+  role: row.role,
+  status: row.accountStatus,
   createdAt: row.createdAt,
   instrumentIds,
 });
 
 const instrumentIdsOf = async (userId: string) => {
   const rows = await db
-    .select({ instrumentId: memberInstrument.instrumentId })
+    .select({ categoryId: memberInstrument.categoryId })
     .from(memberInstrument)
     .where(eq(memberInstrument.userId, userId));
-  return rows.map((row) => row.instrumentId);
+  return rows.map((row) => row.categoryId);
 };
 
 export const getUserProfile = async (
@@ -77,7 +90,7 @@ export const listUsers = async (): Promise<UserRecord[]> => {
   return rows.map((row) =>
     toRecord(
       row,
-      (byUser.get(row.id) ?? []).map((link) => link.instrumentId)
+      (byUser.get(row.id) ?? []).map((link) => link.categoryId)
     )
   );
 };
@@ -119,49 +132,52 @@ export const updateUserProfile = async (
     if (instrumentIds.length > 0) {
       await tx
         .insert(memberInstrument)
-        .values(
-          instrumentIds.map((instrumentId) => ({ userId, instrumentId }))
-        );
+        .values(instrumentIds.map((categoryId) => ({ userId, categoryId })));
     }
   });
 };
 
-/** Number of accounts, of any status, with each instrument on their profile. */
-export const countPlayersByInstrument = async (): Promise<
+/** Number of accounts, of any status, with each category on their profile. */
+export const countPlayersByCategory = async (): Promise<
   Map<string, number>
 > => {
   const rows = await db
-    .select({ instrumentId: memberInstrument.instrumentId, players: count() })
+    .select({ categoryId: memberInstrument.categoryId, players: count() })
     .from(memberInstrument)
-    .groupBy(memberInstrument.instrumentId);
-  return new Map(rows.map((row) => [row.instrumentId, row.players]));
+    .groupBy(memberInstrument.categoryId);
+  return new Map(rows.map((row) => [row.categoryId, row.players]));
 };
 
-export const removeInstrumentFromProfiles = async (
-  instrumentId: string
+export const removeCategoryFromProfiles = async (
+  categoryId: string
 ): Promise<void> => {
   await db
     .delete(memberInstrument)
-    .where(eq(memberInstrument.instrumentId, instrumentId));
+    .where(eq(memberInstrument.categoryId, categoryId));
 };
 
-/** Approves or rejects a PENDING account; any other account is left as it is. */
+/**
+ * Approves or rejects a PENDING account; any other account is left as it is.
+ * Rejecting deletes the account (AUTH-4); its sessions, profile instruments
+ * and sign-ups go with it (ON DELETE CASCADE).
+ */
 export const reviewUser = async (
   { userId, decision }: ReviewUserInput,
   reviewerId: string
 ): Promise<void> => {
+  const pending = and(eq(user.id, userId), eq(user.accountStatus, "PENDING"));
+  if (decision === "reject") {
+    await db.delete(user).where(pending);
+    return;
+  }
   await db
     .update(user)
-    .set(
-      decision === "approve"
-        ? {
-            accountStatus: "APPROVED",
-            approvedAt: new Date(),
-            approvedBy: reviewerId,
-          }
-        : { accountStatus: "REJECTED" }
-    )
-    .where(and(eq(user.id, userId), eq(user.accountStatus, "PENDING")));
+    .set({
+      accountStatus: "APPROVED",
+      approvedAt: new Date(),
+      approvedBy: reviewerId,
+    })
+    .where(pending);
 };
 
 export const setUserRole = async ({

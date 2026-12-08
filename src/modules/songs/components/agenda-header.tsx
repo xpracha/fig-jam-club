@@ -1,17 +1,18 @@
+import type { SongState } from "../types";
 import { SuggestSongDialog } from "./suggest-song-dialog";
 
 interface AgendaHeaderProps {
   /** The viewer may suggest songs (members and up). */
   canSuggest: boolean;
-  /** Ids of the music catalog tracks already in the catalogue (SONG-3). */
-  catalogTrackIds: string[];
+  /** Where the agenda has each music catalog track, by its id (SONG-3). */
+  trackStates: Record<string, SongState>;
   genres: string[];
 }
 
 // AgendaHeader — page title, intro and the "Suggest a song" action
 export const AgendaHeader = ({
   canSuggest,
-  catalogTrackIds,
+  trackStates,
   genres,
 }: AgendaHeaderProps) => (
   <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
@@ -23,7 +24,7 @@ export const AgendaHeader = ({
       </p>
     </div>
     {canSuggest ? (
-      <SuggestSongDialog catalogTrackIds={catalogTrackIds} genres={genres} />
+      <SuggestSongDialog trackStates={trackStates} genres={genres} />
     ) : null}
   </div>
 );

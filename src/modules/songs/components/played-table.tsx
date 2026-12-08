@@ -2,9 +2,12 @@ import { cn } from "cn";
 import { ArrowRightIcon } from "lucide-react";
 import Link from "next/link";
 
+import { Badge } from "@/components/ui/badge";
 import { sessionHref } from "@/modules/sessions/routes";
 
 import { formatPlayedDate } from "../format";
+import { songsHref } from "../routes";
+import { parseAgendaParams } from "../schemas";
 import type { PlayedSong } from "../types";
 import {
   cellClass,
@@ -15,6 +18,7 @@ import {
   SongTableEmpty,
 } from "./song-table";
 import type { SongTableColumn } from "./song-table";
+import { SuggestAgainButton } from "./suggest-again-button";
 
 const COLUMNS: SongTableColumn[] = [
   { label: "#" },
@@ -22,9 +26,42 @@ const COLUMNS: SongTableColumn[] = [
   { label: "Genre", className: "hidden lg:table-cell" },
   { label: "Played at", className: "hidden md:table-cell" },
   { label: "Date", className: "hidden md:table-cell" },
-  { label: "Final votes" },
   { label: "Times played", srOnly: true, className: "hidden md:table-cell" },
+  { label: "Actions", srOnly: true },
 ];
+
+const ALSO_IN_LABELS = { suggestions: "In agenda", "on-setlist": "On setlist" };
+
+// PlayedAction — "Suggest again", or where the song already is instead (SONG-7)
+const PlayedAction = ({
+  song,
+  canSuggest,
+}: {
+  song: PlayedSong;
+  canSuggest: boolean;
+}) => {
+  if (song.alsoIn) {
+    return (
+      <Badge
+        raised
+        className="whitespace-nowrap"
+        render={
+          <Link
+            href={songsHref(
+              parseAgendaParams({ tab: song.alsoIn, q: song.title })
+            )}
+          />
+        }
+      >
+        {ALSO_IN_LABELS[song.alsoIn]}
+        <ArrowRightIcon aria-hidden />
+      </Badge>
+    );
+  }
+  return canSuggest ? (
+    <SuggestAgainButton songId={song.id} title={song.title} />
+  ) : null;
+};
 
 const SessionLink = ({ song }: { song: PlayedSong }) => (
   <Link
@@ -43,17 +80,23 @@ const TimesPlayed = ({ count }: { count: number }) =>
 
 interface PlayedTableProps {
   rows: PlayedSong[];
+  /** The viewer may suggest songs (members and up). */
+  canSuggest: boolean;
   filtered: boolean;
 }
 
-// PlayedTable — songs of archived sessions with when and where they were played (SONG-7)
-export const PlayedTable = ({ rows, filtered }: PlayedTableProps) => (
+// PlayedTable — songs of sessions that took place, with when and where they were played (SONG-7)
+export const PlayedTable = ({
+  rows,
+  canSuggest,
+  filtered,
+}: PlayedTableProps) => (
   <SongTable caption="Played songs" columns={COLUMNS}>
     {rows.length === 0 ? (
       <SongTableEmpty colSpan={COLUMNS.length}>
         {filtered
           ? "No played songs match your search."
-          : "Nothing played yet. Songs move here once their session is archived."}
+          : "Nothing played yet. Songs move here once their session has taken place."}
       </SongTableEmpty>
     ) : null}
     {rows.map((song, index) => (
@@ -83,9 +126,6 @@ export const PlayedTable = ({ rows, filtered }: PlayedTableProps) => (
             {formatPlayedDate(song.lastPlayed.startsAt)}
           </time>
         </td>
-        <td className={cn(cellClass, "text-muted-foreground font-mono")}>
-          {song.finalVotes}
-        </td>
         <td
           className={cn(
             cellClass,
@@ -93,6 +133,9 @@ export const PlayedTable = ({ rows, filtered }: PlayedTableProps) => (
           )}
         >
           <TimesPlayed count={song.timesPlayed} />
+        </td>
+        <td className={cn(cellClass, "w-px text-right")}>
+          <PlayedAction song={song} canSuggest={canSuggest} />
         </td>
       </tr>
     ))}

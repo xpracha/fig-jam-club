@@ -35,7 +35,7 @@ export interface PastSession extends SessionSummary {
   setlist: SetlistSong[];
 }
 
-export type { Instrument } from "@/modules/instruments/types";
+export type { InstrumentCategory } from "@/modules/instruments/types";
 
 /** A song that can be put on a setlist. */
 export interface Song {
@@ -46,6 +46,8 @@ export interface Song {
   /** Optional link for a song added manually (SONG-2). */
   link?: string;
   genre?: string;
+  /** Its music catalog track, if it came from there. */
+  externalId?: string;
 }
 
 /** A song from the songs agenda with its upvotes. */

@@ -7,16 +7,16 @@ import { canManageInstruments } from "@/modules/users/permissions";
 import { getCurrentUser } from "@/modules/users/server";
 
 import {
-  addInstrumentSchema,
-  renameInstrumentSchema,
-  setInstrumentActiveSchema,
+  addCategorySchema,
+  renameCategorySchema,
+  setCategoryActiveSchema,
 } from "./schemas";
 import {
-  addInstrument,
-  getInstrument,
-  isInstrumentNameTaken,
-  renameInstrument,
-  setInstrumentActive,
+  addCategory,
+  getCategory,
+  isCategoryNameTaken,
+  renameCategory,
+  setCategoryActive,
 } from "./server";
 
 const UNAUTHORIZED = { ok: false, error: "Unauthorized" } as const;
@@ -30,62 +30,62 @@ const isAllowed = async () => {
   return Boolean(user && canManageInstruments(user.role));
 };
 
-export const addInstrumentAction = async (
+export const addCategoryAction = async (
   input: unknown
 ): Promise<ActionResult> => {
-  const parsed = addInstrumentSchema.safeParse(input);
+  const parsed = addCategorySchema.safeParse(input);
   if (!parsed.success) {
     return { ok: false, error: "Invalid input" };
   }
   if (!(await isAllowed())) {
     return UNAUTHORIZED;
   }
-  if (await isInstrumentNameTaken(parsed.data.name)) {
+  if (await isCategoryNameTaken(parsed.data.name)) {
     return NAME_TAKEN;
   }
 
-  await addInstrument(parsed.data);
+  await addCategory(parsed.data);
   revalidatePath("/admin/instruments");
   return { ok: true };
 };
 
-export const renameInstrumentAction = async (
+export const renameCategoryAction = async (
   input: unknown
 ): Promise<ActionResult> => {
-  const parsed = renameInstrumentSchema.safeParse(input);
+  const parsed = renameCategorySchema.safeParse(input);
   if (!parsed.success) {
     return { ok: false, error: "Invalid input" };
   }
   if (!(await isAllowed())) {
     return UNAUTHORIZED;
   }
-  if (!(await getInstrument(parsed.data.id))) {
+  if (!(await getCategory(parsed.data.id))) {
     return { ok: false, error: "Instrument not found" };
   }
-  if (await isInstrumentNameTaken(parsed.data.name, parsed.data.id)) {
+  if (await isCategoryNameTaken(parsed.data.name, parsed.data.id)) {
     return NAME_TAKEN;
   }
 
-  await renameInstrument(parsed.data);
+  await renameCategory(parsed.data);
   revalidatePath("/admin/instruments");
   return { ok: true };
 };
 
-export const setInstrumentActiveAction = async (
+export const setCategoryActiveAction = async (
   input: unknown
 ): Promise<ActionResult> => {
-  const parsed = setInstrumentActiveSchema.safeParse(input);
+  const parsed = setCategoryActiveSchema.safeParse(input);
   if (!parsed.success) {
     return { ok: false, error: "Invalid input" };
   }
   if (!(await isAllowed())) {
     return UNAUTHORIZED;
   }
-  if (!(await getInstrument(parsed.data.id))) {
+  if (!(await getCategory(parsed.data.id))) {
     return { ok: false, error: "Instrument not found" };
   }
 
-  await setInstrumentActive(parsed.data);
+  await setCategoryActive(parsed.data);
   revalidatePath("/admin/instruments");
   revalidatePath("/profile");
   return { ok: true };

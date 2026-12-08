@@ -10,9 +10,10 @@ import { user } from "./auth";
 // oxlint-disable-next-line import/no-cycle -- relations point both ways by design
 import { slot } from "./slot";
 
-// PERFORMER_SIGNUP in docs/erd: a musician playing in a slot or waiting in its
-// substitute queue (SIGN-1, SIGN-2). Only read so far; sign-up actions come later
-// and must run in a transaction (NFR-3).
+// PERFORMER_SIGNUP in docs/erd: a musician in a slot's queue (SIGN-1, SIGN-2).
+// Playing or substitute is derived, not stored: the slot's sign-ups ordered by
+// position, the first slot.capacity of them play and the rest are substitutes.
+// Changes run in a transaction (NFR-3).
 export const performerSignup = sqliteTable(
   "performer_signup",
   {
@@ -26,8 +27,8 @@ export const performerSignup = sqliteTable(
     userId: text("user_id")
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
-    status: text("status", { enum: ["PLAYING", "SUBSTITUTE"] }).notNull(),
-    // Order within the slot; substitutes are promoted in this order (SIGN-3).
+    // Order within the slot's one queue. Only the rank counts, so gaps after a
+    // sign-out don't matter; whoever moves up within the capacity plays (SIGN-3).
     position: integer("position").notNull(),
     createdAt: integer("created_at", { mode: "timestamp_ms" })
       .notNull()

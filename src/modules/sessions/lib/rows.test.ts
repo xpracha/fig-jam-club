@@ -1,7 +1,12 @@
 import { describe, expect, it } from "vitest";
 
 import { toEditableSession, toSessionDetail } from "./rows";
-import type { EditableSessionRow, SetlistRow, SlotRow } from "./rows";
+import type {
+  EditableSessionRow,
+  SetlistRow,
+  SignupRow,
+  SlotRow,
+} from "./rows";
 
 const CREATED = new Date("2026-11-01T10:00:00Z");
 
@@ -22,11 +27,9 @@ const setlistRow = (
     album: null,
     genre: null,
     coverUrl: null,
-    previewUrl: null,
     externalSource: null,
     externalId: null,
     link: null,
-    suggestedBy: null,
     createdAt: CREATED,
     ...song,
   },
@@ -36,20 +39,46 @@ const setlistRow = (
 
 const slotRow = (
   id: string,
-  instrumentId: string,
-  name = instrumentId
+  categoryId: string,
+  name = categoryId,
+  overrides: Partial<SlotRow> = {}
 ): SlotRow => ({
   id,
   setlistItemId: "item-1",
-  instrumentId,
+  categoryId,
   capacity: 1,
-  instrument: {
-    id: instrumentId,
-    name,
-    quantityAvailable: 1,
-    active: true,
-  },
+  category: { id: categoryId, name, active: true },
   signups: [],
+  ...overrides,
+});
+
+// signupRow — a sign-up of `userId` at `position`, made `minute` minutes in
+const signupRow = (
+  userId: string,
+  position: number,
+  minute = 0
+): SignupRow => ({
+  id: `signup-${userId}`,
+  slotId: "s1",
+  userId,
+  position,
+  createdAt: new Date(CREATED.getTime() + minute * 60_000),
+  user: {
+    id: userId,
+    name: userId,
+    surname: "Test",
+    email: `${userId}@example.com`,
+    emailVerified: true,
+    image: null,
+    role: "member",
+    accountStatus: "APPROVED",
+    approvedAt: null,
+    approvedBy: null,
+    termsAcceptedAt: null,
+    photoConsent: false,
+    createdAt: CREATED,
+    updatedAt: CREATED,
+  },
 });
 
 const ROW: EditableSessionRow = {
@@ -65,10 +94,6 @@ const ROW: EditableSessionRow = {
   managerId: "user-tomas",
   createdAt: CREATED,
   updatedAt: CREATED,
-  instruments: [
-    { sessionId: "funk-soul-jam", instrumentId: "vocals" },
-    { sessionId: "funk-soul-jam", instrumentId: "bass" },
-  ],
   setlist: [
     setlistRow(
       1,
@@ -94,6 +119,7 @@ const ROW: EditableSessionRow = {
 };
 
 describe("toEditableSession", () => {
+  // instrumentIds: the categories the setlist's slots use (not stored, #92).
   it("maps a session row to the editor's model", () => {
     expect(toEditableSession(ROW)).toEqual({
       id: "funk-soul-jam",
@@ -156,5 +182,59 @@ describe("toSessionDetail", () => {
     expect(
       toSessionDetail(row).setlist[0]?.slots.map((slot) => slot.instrument)
     ).toEqual(["Vocals", "Bass", "Cajón", "Drums", "Keys"]);
+  });
+});
+
+const ids = (people: { id: string }[] | undefined) =>
+  people?.map((person) => person.id);
+
+const slotsOf = (slot: SlotRow) =>
+  toSessionDetail({
+    ...ROW,
+    setlist: [
+      setlistRow(
+        1,
+        { id: "song-superstition", title: "Superstition" },
+        {
+          slots: [slot],
+        }
+      ),
+    ],
+  }).setlist[0]?.slots[0];
+
+describe("players and substitutes", () => {
+  it("lets the first `capacity` sign-ups by position play, the rest queue", () => {
+    const slot = slotsOf(
+      slotRow("s1", "guitar", "Guitar", {
+        capacity: 2,
+        signups: [
+          signupRow("dana", 3),
+          signupRow("adam", 0),
+          signupRow("cyril", 2),
+          signupRow("bara", 1),
+        ],
+      })
+    );
+    expect(ids(slot?.players)).toEqual(["adam", "bara"]);
+    expect(ids(slot?.queue)).toEqual(["cyril", "dana"]);
+  });
+
+  it("ignores gaps in the positions", () => {
+    const slot = slotsOf(
+      slotRow("s1", "guitar", "Guitar", {
+        signups: [signupRow("bara", 7), signupRow("adam", 2)],
+      })
+    );
+    expect(ids(slot?.players)).toEqual(["adam"]);
+    expect(ids(slot?.queue)).toEqual(["bara"]);
+  });
+
+  it("breaks a tie in position by who came first", () => {
+    const slot = slotsOf(
+      slotRow("s1", "guitar", "Guitar", {
+        signups: [signupRow("late", 0, 5), signupRow("early", 0, 1)],
+      })
+    );
+    expect(ids(slot?.players)).toEqual(["early"]);
   });
 });

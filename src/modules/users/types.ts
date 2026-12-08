@@ -1,23 +1,17 @@
 // Shared types for the users module.
-export const ROLES = ["guest", "member", "manager", "admin"] as const;
+// Roles of approved accounts; a pending account has no role yet (section 2).
+export const ROLES = ["member", "manager", "admin"] as const;
 export type Role = (typeof ROLES)[number];
 
 export const ROLE_LABELS: Record<Role, string> = {
-  guest: "Guest",
   member: "Member",
   manager: "Session manager",
   admin: "Admin",
 };
 
-export const ASSIGNABLE_ROLES = ["member", "manager", "admin"] as const;
-export type AssignableRole = (typeof ASSIGNABLE_ROLES)[number];
-
-export const ACCOUNT_STATUSES = [
-  "PENDING",
-  "APPROVED",
-  "REJECTED",
-  "BLOCKED",
-] as const;
+// The user.account_status enum. There is no rejected status: rejecting
+// deletes the account (AUTH-4).
+export const ACCOUNT_STATUSES = ["PENDING", "APPROVED"] as const;
 export type AccountStatus = (typeof ACCOUNT_STATUSES)[number];
 
 /** A user as stored (ERD USER + their MEMBER_INSTRUMENT ids). */
@@ -26,15 +20,23 @@ export interface UserRecord {
   name: string;
   surname: string;
   email: string;
-  role: AssignableRole;
+  role: Role;
   status: AccountStatus;
   createdAt: Date;
   instrumentIds: string[];
 }
 
-/** The signed-in user as the UI needs it (header, layouts). */
+/** The signed-in, approved user, whose role the permission checks use. */
 export interface CurrentUser {
   id: string;
   name: string;
   role: Role;
 }
+
+/**
+ * Anyone signed in, approved or not: the header, the profile and the waiting
+ * page need them; a pending account has no role and no permissions (AUTH-3).
+ */
+export type SignedInUser =
+  | (CurrentUser & { status: "APPROVED" })
+  | { id: string; name: string; status: "PENDING" };

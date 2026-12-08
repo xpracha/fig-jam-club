@@ -11,11 +11,11 @@ import {
 } from "@/components/ui/field";
 
 import type { SessionFormInput } from "../../schemas";
-import type { Instrument } from "../../types";
+import type { InstrumentCategory } from "../../types";
 
 interface OfferedInstrumentsFieldProps {
   /** Active club instruments plus removed ones the session already offers. */
-  instruments: Instrument[];
+  instruments: InstrumentCategory[];
 }
 
 /** Which club instruments members can sign up with in this session. */

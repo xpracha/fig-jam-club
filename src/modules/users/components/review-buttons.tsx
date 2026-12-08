@@ -21,7 +21,9 @@ export const ReviewButtons = ({ userId, name }: ReviewButtonsProps) => {
       const result = await reviewUserAction({ userId, decision });
       if (result.ok) {
         toast.success(
-          decision === "approve" ? `${name} approved` : `${name} rejected`
+          decision === "approve"
+            ? `${name} approved`
+            : `${name} rejected, account deleted`
         );
       } else {
         toast.error(result.error);

@@ -4,8 +4,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { updateProfileAction } from "@/modules/users/actions";
 import {
-  countPlayersByInstrument,
+  countPlayersByCategory,
   getCurrentUser,
+  getSignedInUser,
   getUserProfile,
 } from "@/modules/users/server";
 import type * as UsersServer from "@/modules/users/server";
@@ -16,11 +17,11 @@ import { SEED_VIEWER_ID } from "@/server/db/seed";
 import { resetTestDb } from "@/server/db/test-db";
 
 import {
-  addInstrumentAction,
-  renameInstrumentAction,
-  setInstrumentActiveAction,
+  addCategoryAction,
+  renameCategoryAction,
+  setCategoryActiveAction,
 } from "./actions";
-import { listInstruments } from "./server";
+import { listCategories } from "./server";
 
 vi.mock("server-only", () => ({}));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
@@ -32,6 +33,7 @@ vi.mock("@/server/db", async () => {
 vi.mock("@/modules/users/server", async (importOriginal) => ({
   ...(await importOriginal<typeof UsersServer>()),
   getCurrentUser: vi.fn(),
+  getSignedInUser: vi.fn(),
 }));
 
 const ADMIN: CurrentUser = { id: SEED_VIEWER_ID, name: "Demo", role: "admin" };
@@ -41,8 +43,12 @@ const MANAGER: CurrentUser = {
   role: "manager",
 };
 
-const loggedInAs = (user: CurrentUser | undefined) =>
+const loggedInAs = (user: CurrentUser | undefined) => {
   vi.mocked(getCurrentUser).mockResolvedValue(user);
+  vi.mocked(getSignedInUser).mockResolvedValue(
+    user && { ...user, status: "APPROVED" }
+  );
+};
 
 beforeEach(async () => {
   await resetTestDb(db);
@@ -53,47 +59,47 @@ afterEach(() => {
 });
 
 const named = async (name: string) => {
-  const instruments = await listInstruments();
+  const instruments = await listCategories();
   return instruments.filter((i) => i.name === name);
 };
 
-describe("addInstrumentAction", () => {
+describe("addCategoryAction", () => {
   it("adds an active instrument", async () => {
-    expect(
-      await addInstrumentAction({ name: "Trumpet", quantityAvailable: 2 })
-    ).toEqual({ ok: true });
+    expect(await addCategoryAction({ name: "Trumpet" })).toEqual({
+      ok: true,
+    });
     expect(await named("Trumpet")).toEqual([
-      expect.objectContaining({ active: true, quantityAvailable: 2 }),
+      expect.objectContaining({ active: true }),
     ]);
   });
 
   it("rejects a name that already exists, ignoring case", async () => {
-    expect(
-      await addInstrumentAction({ name: "gUiTaR", quantityAvailable: 1 })
-    ).toEqual({
+    expect(await addCategoryAction({ name: "gUiTaR" })).toEqual({
       ok: false,
       error: "An instrument with this name already exists",
     });
   });
 
-  it("needs at least one piece", async () => {
-    expect(
-      await addInstrumentAction({ name: "Trumpet", quantityAvailable: 0 })
-    ).toEqual({ ok: false, error: "Invalid input" });
+  it("needs a name", async () => {
+    expect(await addCategoryAction({ name: "  " })).toEqual({
+      ok: false,
+      error: "Invalid input",
+    });
   });
 
   it("is admin-only", async () => {
     loggedInAs(MANAGER);
-    expect(
-      await addInstrumentAction({ name: "Trumpet", quantityAvailable: 1 })
-    ).toEqual({ ok: false, error: "Unauthorized" });
+    expect(await addCategoryAction({ name: "Trumpet" })).toEqual({
+      ok: false,
+      error: "Unauthorized",
+    });
     expect(await named("Trumpet")).toEqual([]);
   });
 });
 
 describe("an added instrument", () => {
   it("can be picked on a profile", async () => {
-    await addInstrumentAction({ name: "Trumpet", quantityAvailable: 1 });
+    await addCategoryAction({ name: "Trumpet" });
     const [trumpet] = await named("Trumpet");
 
     expect(
@@ -110,26 +116,24 @@ describe("an added instrument", () => {
   });
 });
 
-describe("renameInstrumentAction", () => {
+describe("renameCategoryAction", () => {
   it("keeps names unique but allows the instrument's own name", async () => {
-    expect(await renameInstrumentAction({ id: "bass", name: "Drums" })).toEqual(
-      {
-        ok: false,
-        error: "An instrument with this name already exists",
-      }
-    );
-    expect(await renameInstrumentAction({ id: "bass", name: "BASS" })).toEqual({
+    expect(await renameCategoryAction({ id: "bass", name: "Drums" })).toEqual({
+      ok: false,
+      error: "An instrument with this name already exists",
+    });
+    expect(await renameCategoryAction({ id: "bass", name: "BASS" })).toEqual({
       ok: true,
     });
     expect(await named("BASS")).toHaveLength(1);
   });
 });
 
-describe("setInstrumentActiveAction", () => {
+describe("setCategoryActiveAction", () => {
   it("is admin-only", async () => {
     loggedInAs(undefined);
     expect(
-      await setInstrumentActiveAction({ id: "keys", active: false })
+      await setCategoryActiveAction({ id: "keys", active: false })
     ).toEqual({ ok: false, error: "Unauthorized" });
     const [keys] = await named("Keys");
     expect(keys?.active).toBe(true);
@@ -138,15 +142,15 @@ describe("setInstrumentActiveAction", () => {
   it("takes a removed instrument off every profile, pending ones too", async () => {
     await db
       .insert(memberInstrument)
-      .values({ userId: "user-petra", instrumentId: "bass" });
+      .values({ userId: "user-petra", categoryId: "bass" });
 
     expect(
-      await setInstrumentActiveAction({ id: "bass", active: false })
+      await setCategoryActiveAction({ id: "bass", active: false })
     ).toEqual({ ok: true });
 
     const [bass] = await named("Bass");
     expect(bass?.active).toBe(false);
-    const players = await countPlayersByInstrument();
+    const players = await countPlayersByCategory();
     expect(players.has("bass")).toBe(false);
     await expect(getUserProfile(SEED_VIEWER_ID)).resolves.toMatchObject({
       instrumentIds: ["guitar"],
@@ -154,14 +158,14 @@ describe("setInstrumentActiveAction", () => {
   });
 
   it("does not put a restored instrument back on profiles", async () => {
-    await setInstrumentActiveAction({ id: "bass", active: false });
-    expect(
-      await setInstrumentActiveAction({ id: "bass", active: true })
-    ).toEqual({ ok: true });
+    await setCategoryActiveAction({ id: "bass", active: false });
+    expect(await setCategoryActiveAction({ id: "bass", active: true })).toEqual(
+      { ok: true }
+    );
 
     const [bass] = await named("Bass");
     expect(bass?.active).toBe(true);
-    const players = await countPlayersByInstrument();
+    const players = await countPlayersByCategory();
     expect(players.has("bass")).toBe(false);
   });
 });

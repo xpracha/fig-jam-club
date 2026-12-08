@@ -2,12 +2,13 @@
 // The db client imports this to get the typed `db.query` API; add every new table file here.
 // oxlint-disable-next-line no-barrel-file -- drizzle needs one module exporting every table
 export * from "./auth";
-export * from "./instrument";
+export * from "./instrument-category";
+export * from "./club-instrument";
 export * from "./member-instrument";
 export * from "./song";
+export * from "./song-suggestion";
 export * from "./song-vote";
 export * from "./jam-session";
-export * from "./session-instrument";
 export * from "./setlist-item";
 export * from "./slot";
 export * from "./performer-signup";

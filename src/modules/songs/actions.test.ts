@@ -4,18 +4,15 @@ import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { changeSessionState } from "@/modules/sessions/server";
 import { getCurrentUser } from "@/modules/users/server";
 import type { CurrentUser } from "@/modules/users/types";
 import { db } from "@/server/db";
-import { setlistItem, song } from "@/server/db/schema";
-import { resetTestDb, TEST_NOW } from "@/server/db/test-db";
-import { sendEmails } from "@/server/email";
+import { setlistItem, song, songSuggestion } from "@/server/db/schema";
+import { resetTestDb } from "@/server/db/test-db";
 
 import { removeSuggestionAction, suggestSongAction } from "./actions";
 import { fakeCatalog } from "./catalog/fake";
 import { CatalogUnavailableError } from "./catalog/types";
-import { getSuggestion } from "./server";
 
 vi.mock("server-only", () => ({}));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
@@ -27,7 +24,6 @@ vi.mock("@/server/db", async () => {
 });
 
 const MEMBER: CurrentUser = { id: "user-lucie", name: "Lucie", role: "member" };
-const GUEST: CurrentUser = { id: "user-guest", name: "Guest", role: "guest" };
 const MANAGER: CurrentUser = { id: "user-hana", name: "Hana", role: "manager" };
 const ADMIN: CurrentUser = { id: "user-admin", name: "Admin", role: "admin" };
 
@@ -84,14 +80,12 @@ describe("suggestSongAction", () => {
 
   it("lets only members suggest, checked on the server (NFR-4)", async () => {
     const before = await db.$count(song);
-    loggedInAs(GUEST);
+    // Signed out, or pending: getCurrentUser gives neither a role (AUTH-3).
+    loggedInAs(undefined);
     expect(await suggestSongAction(manual)).toEqual({
       ok: false,
       error: "Only approved members can suggest songs",
     });
-
-    loggedInAs(undefined);
-    expect(await suggestSongAction(manual)).toMatchObject({ ok: false });
 
     expect(await db.$count(song)).toBe(before);
     expect(revalidatePath).not.toHaveBeenCalled();
@@ -118,19 +112,44 @@ describe("suggestSongAction", () => {
     expect(revalidatePath).not.toHaveBeenCalled();
   });
 
-  it("links to the existing song on the right tab (SONG-3)", async () => {
+  it("links to the existing suggestion (SONG-3)", async () => {
+    expect(
+      await suggestSongAction({
+        ...manual,
+        title: "Dreams",
+        artist: "Fleetwood Mac",
+      })
+    ).toEqual({
+      ok: false,
+      error: "“Dreams” is already in the song agenda",
+      existingHref: "/songs?q=Dreams",
+    });
+    expect(revalidatePath).not.toHaveBeenCalled();
+  });
+
+  it("refuses a song on an upcoming setlist, linking to the On setlist tab", async () => {
+    expect(
+      await suggestSongAction({
+        ...manual,
+        title: "Superstition",
+        artist: "Stevie Wonder",
+      })
+    ).toEqual({
+      ok: false,
+      error: "“Superstition” is already on an upcoming setlist",
+      existingHref: "/songs?tab=on-setlist&q=Superstition",
+    });
+  });
+
+  it("suggests a played song again", async () => {
     expect(
       await suggestSongAction({
         ...manual,
         title: "Hey Jude",
         artist: "The Beatles",
       })
-    ).toEqual({
-      ok: false,
-      error: "“Hey Jude” is already in the song agenda",
-      existingHref: "/songs?tab=played&q=Hey+Jude",
-    });
-    expect(revalidatePath).not.toHaveBeenCalled();
+    ).toEqual({ ok: true });
+    expect(await isSuggested("song-hey-jude")).toBe(true);
   });
 });
 
@@ -138,90 +157,64 @@ describe("suggestSongAction", () => {
 const putOnSetlist = (songId: string, sessionId: string) =>
   db.insert(setlistItem).values({ songId, sessionId, position: 99 });
 
-const songExists = async (id: string) =>
-  (await db.$count(song, eq(song.id, id))) === 1;
+// isSuggested — the song still has its suggestion (the song row always stays)
+const isSuggested = async (songId: string) =>
+  (await db.$count(songSuggestion, eq(songSuggestion.songId, songId))) === 1;
 
 describe("removeSuggestionAction", () => {
-  it("refuses a member's own song on an upcoming setlist, checked on the server (NFR-4)", async () => {
-    // "Take On Me" is Lucie's, and only she could vote for it.
-    await putOnSetlist("song-take-on-me", "britpop-night");
-
-    expect(await getSuggestion("song-take-on-me", MEMBER)).toMatchObject({
-      removable: false,
-      removeBlock: "onSetlist",
-    });
-    expect(await removeSuggestionAction({ songId: "song-take-on-me" })).toEqual(
-      { ok: false, error: "You can't remove this suggestion" }
-    );
-    expect(await songExists("song-take-on-me")).toBe(true);
-  });
-
-  it("lets a member delete their song once its session is cancelled", async () => {
-    await putOnSetlist("song-take-on-me", "britpop-night");
-    await changeSessionState("britpop-night", "cancel", TEST_NOW);
-
+  it("lets a member delete their own suggestion with only their vote (SONG-1)", async () => {
+    // "Take On Me" is Lucie's, and only she voted for it.
     expect(await removeSuggestionAction({ songId: "song-take-on-me" })).toEqual(
       { ok: true }
     );
-    expect(await songExists("song-take-on-me")).toBe(false);
+    expect(await isSuggested("song-take-on-me")).toBe(false);
+    // The song stays as the club's copy (NFR-2).
+    expect(await db.$count(song, eq(song.id, "song-take-on-me"))).toBe(1);
   });
 
-  it("deletes a song still on an old cancelled session's setlist, without a foreign key error", async () => {
-    // Sessions cancelled before cancelling cleared the setlist may keep one.
-    await putOnSetlist("song-take-on-me", "halloween-covers");
-
-    expect(await removeSuggestionAction({ songId: "song-take-on-me" })).toEqual(
-      { ok: true }
-    );
-    expect(
-      await db.$count(setlistItem, eq(setlistItem.songId, "song-take-on-me"))
-    ).toBe(0);
-  });
-
-  it("lets a manager delete only songs off a setlist (SONG-9)", async () => {
-    loggedInAs(MANAGER);
-    expect(
-      await removeSuggestionAction({ songId: "song-superstition" })
-    ).toMatchObject({ ok: false });
-    expect(await songExists("song-superstition")).toBe(true);
-  });
-
-  it("lets an admin delete a song on an upcoming setlist, telling the impact first (JAM-8)", async () => {
-    loggedInAs(ADMIN);
-    const suggestion = await getSuggestion("song-superstition", ADMIN);
-    expect(suggestion).toMatchObject({
-      removable: true,
-      removalImpact: { sessions: 1, people: expect.any(Number) },
-    });
-    const people = suggestion?.removalImpact?.people ?? 0;
-    expect(people).toBeGreaterThan(0);
-
-    expect(
-      await removeSuggestionAction({ songId: "song-superstition" })
-    ).toEqual({ ok: true });
-    expect(await songExists("song-superstition")).toBe(false);
-    // One email per performer of the session, sent after the commit.
-    const emails = vi.mocked(sendEmails).mock.calls.flatMap(([batch]) => batch);
-    expect(emails).toHaveLength(people);
-  });
-
-  it("refuses even an admin a song played at a finished session", async () => {
-    loggedInAs(ADMIN);
-    // "Valerie" was played twice and is on an upcoming setlist again.
-    expect(await getSuggestion("song-valerie", ADMIN)).toMatchObject({
-      removable: false,
-      removeBlock: "played",
-    });
-    expect(await removeSuggestionAction({ songId: "song-valerie" })).toEqual({
+  it("refuses a member's suggestion once others voted, checked on the server (NFR-4)", async () => {
+    // "Creep" is Lucie's; others upvoted it.
+    expect(await removeSuggestionAction({ songId: "song-creep" })).toEqual({
       ok: false,
       error: "You can't remove this suggestion",
     });
-    expect(await songExists("song-valerie")).toBe(true);
+    expect(await isSuggested("song-creep")).toBe(true);
+  });
+
+  it("lets a manager remove any suggestion, even with votes (SONG-9)", async () => {
+    loggedInAs(MANAGER);
+    expect(await removeSuggestionAction({ songId: "song-dreams" })).toEqual({
+      ok: true,
+    });
+    expect(await isSuggested("song-dreams")).toBe(false);
+  });
+
+  it("keeps the song on a draft's setlist when its suggestion is deleted", async () => {
+    await putOnSetlist("song-take-on-me", "movie-soundtracks");
+
+    expect(await removeSuggestionAction({ songId: "song-take-on-me" })).toEqual(
+      { ok: true }
+    );
+    expect(await isSuggested("song-take-on-me")).toBe(false);
+    expect(
+      await db.$count(setlistItem, eq(setlistItem.songId, "song-take-on-me"))
+    ).toBe(1);
+  });
+
+  it("refuses a song without a suggestion", async () => {
+    loggedInAs(ADMIN);
+    // A manager put "Get Lucky" straight on a setlist.
+    expect(await removeSuggestionAction({ songId: "song-get-lucky" })).toEqual({
+      ok: false,
+      error: "You can't remove this suggestion",
+    });
   });
 
   it("returns an error instead of crashing when the database fails", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
-    vi.spyOn(db, "transaction").mockRejectedValueOnce(new Error("disk full"));
+    vi.spyOn(db, "delete").mockImplementationOnce(() => {
+      throw new Error("disk full");
+    });
 
     expect(await removeSuggestionAction({ songId: "song-take-on-me" })).toEqual(
       {

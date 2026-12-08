@@ -10,12 +10,13 @@ import { SEED_USERS, SEED_VIEWER_ID } from "@/server/db/seed";
 import { resetTestDb } from "@/server/db/test-db";
 
 import {
-  countPlayersByInstrument,
+  countPlayersByCategory,
   getCurrentUser,
+  getSignedInUser,
   getUserProfile,
   isEmailTaken,
   listUsers,
-  removeInstrumentFromProfiles,
+  removeCategoryFromProfiles,
   reviewUser,
   setUserRole,
   updateUserProfile,
@@ -76,15 +77,47 @@ describe("getCurrentUser", () => {
     });
   });
 
-  it.each(["PENDING", "REJECTED", "BLOCKED"])(
-    "treats a %s account as a guest",
-    async (accountStatus) => {
-      signedInAs({ id: "user-petra", role: "admin", accountStatus });
-      await expect(getCurrentUser()).resolves.toMatchObject({
-        role: "guest",
-      });
-    }
-  );
+  it("gives a pending account no role: it is not a current user (AUTH-3)", async () => {
+    signedInAs({ id: "user-petra", role: "admin", accountStatus: "PENDING" });
+    expect(await getCurrentUser()).toBeUndefined();
+  });
+});
+
+describe("getSignedInUser", () => {
+  it("is undefined without a session", async () => {
+    vi.mocked(auth.api.getSession).mockResolvedValue(null);
+    expect(await getSignedInUser()).toBeUndefined();
+  });
+
+  it("returns a pending account without its stored role", async () => {
+    signedInAs({ id: "user-petra", role: "admin", accountStatus: "PENDING" });
+    expect(await getSignedInUser()).toEqual({
+      id: "user-petra",
+      name: "Someone",
+      status: "PENDING",
+    });
+  });
+
+  it("returns an approved account with its role", async () => {
+    signedInAs({
+      id: "user-tomas",
+      role: "manager",
+      accountStatus: "APPROVED",
+    });
+    expect(await getSignedInUser()).toEqual({
+      id: "user-tomas",
+      name: "Someone",
+      role: "manager",
+      status: "APPROVED",
+    });
+  });
+
+  it("gives full access on the first request after approval", async () => {
+    signedInAs({ id: "user-petra", role: "member", accountStatus: "PENDING" });
+    expect(await getCurrentUser()).toBeUndefined();
+    signedInAs({ id: "user-petra", role: "member", accountStatus: "APPROVED" });
+    expect(await getCurrentUser()).toMatchObject({ role: "member" });
+  });
 });
 
 describe("getUserProfile", () => {
@@ -182,20 +215,20 @@ describe("isEmailTaken", () => {
   });
 });
 
-describe("countPlayersByInstrument", () => {
+describe("countPlayersByCategory", () => {
   it("counts the profiles listing each instrument", async () => {
     const expected = new Map<string, number>();
     for (const id of SEED_USERS.flatMap((u) => u.instruments ?? [])) {
       expected.set(id, (expected.get(id) ?? 0) + 1);
     }
-    expect(await countPlayersByInstrument()).toEqual(expected);
+    expect(await countPlayersByCategory()).toEqual(expected);
   });
 });
 
-describe("removeInstrumentFromProfiles", () => {
+describe("removeCategoryFromProfiles", () => {
   it("takes the instrument off every profile and keeps the others", async () => {
-    await removeInstrumentFromProfiles("bass");
-    const counts = await countPlayersByInstrument();
+    await removeCategoryFromProfiles("bass");
+    const counts = await countPlayersByCategory();
     expect(counts.has("bass")).toBe(false);
     await expect(getUserProfile(SEED_VIEWER_ID)).resolves.toMatchObject({
       instrumentIds: ["guitar"],
@@ -219,23 +252,21 @@ describe("reviewUser", () => {
     expect(petra?.approvedAt).toBeInstanceOf(Date);
   });
 
-  it("rejects a pending account", async () => {
+  it("rejecting a pending account deletes it (AUTH-4)", async () => {
     await reviewUser(
       { userId: "user-filip", decision: "reject" },
       SEED_VIEWER_ID
     );
-    await expect(getUserProfile("user-filip")).resolves.toMatchObject({
-      status: "REJECTED",
-    });
+    await expect(getUserProfile("user-filip")).resolves.toBeUndefined();
   });
 
   it("leaves an account that is not pending as it is", async () => {
     await reviewUser(
-      { userId: "user-viktor", decision: "approve" },
+      { userId: "user-lucie", decision: "reject" },
       SEED_VIEWER_ID
     );
-    await expect(getUserProfile("user-viktor")).resolves.toMatchObject({
-      status: "REJECTED",
+    await expect(getUserProfile("user-lucie")).resolves.toMatchObject({
+      status: "APPROVED",
     });
   });
 });

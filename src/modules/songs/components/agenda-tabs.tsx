@@ -6,6 +6,7 @@ import type { AgendaTab, SongAgendaCounts } from "../types";
 
 const TABS: { tab: AgendaTab; label: string }[] = [
   { tab: "suggestions", label: "Suggestions" },
+  { tab: "on-setlist", label: "On setlist" },
   { tab: "played", label: "Played" },
 ];
 
@@ -15,16 +16,16 @@ interface AgendaTabsProps {
   counts?: SongAgendaCounts;
 }
 
-// AgendaTabs — switches between suggestions and played songs (SONG-7)
+// AgendaTabs — switches between suggestions, songs on setlists and played songs (SONG-6, SONG-7)
 export const AgendaTabs = ({ active, counts }: AgendaTabsProps) => (
-  <nav aria-label="Song lists" className="flex gap-7">
+  <nav aria-label="Song lists" className="flex gap-5 sm:gap-7">
     {TABS.map(({ tab, label }) => (
       <Link
         key={tab}
         href={songsTabHref(tab)}
         aria-current={tab === active ? "page" : undefined}
         className={cn(
-          "font-heading focus-ring -mb-0.5 border-b-(length:--border-w-heavy) border-transparent pb-1.5 text-base",
+          "font-heading focus-ring -mb-0.5 border-b-(length:--border-w-heavy) border-transparent pb-1.5 text-base whitespace-nowrap",
           tab === active
             ? "border-cta font-bold"
             : "text-muted-foreground hover:text-foreground"

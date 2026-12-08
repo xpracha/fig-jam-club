@@ -26,8 +26,8 @@ import {
   sessionEditHref,
   sessionHref,
 } from "../../routes";
-import { sessionFormSchema } from "../../schemas";
-import type { SessionFormInput } from "../../schemas";
+import { sessionFormSchema, toSetlistSong } from "../../schemas";
+import type { SessionFormInput, SetlistSongPick } from "../../schemas";
 import {
   availableActions,
   hasStarted,
@@ -38,9 +38,8 @@ import type { SessionAction } from "../../state";
 import type {
   AgendaSong,
   EditableSession,
-  Instrument,
+  InstrumentCategory,
   SessionState,
-  Song,
 } from "../../types";
 import { SessionStateBadge } from "../session-state-badge";
 import { AddSongPanel } from "./add-song-panel";
@@ -52,7 +51,7 @@ import { SetlistEditor } from "./setlist-editor";
 interface SessionEditorProps {
   session: EditableSession;
   /** All club instruments; removed ones show only if the session offers them. */
-  instruments: Instrument[];
+  instruments: InstrumentCategory[];
   agenda: AgendaSong[];
   /** Genres to choose from for a manually added song. */
   genres?: string[];
@@ -92,7 +91,11 @@ const toFormValues = (session: EditableSession): SessionFormInput => ({
   venue: session.venue,
   listenerCapacity: session.listenerCapacity,
   instrumentIds: session.instrumentIds,
-  setlist: session.setlist.map(({ id, ...song }) => ({ songId: id, ...song })),
+  setlist: session.setlist.map(({ id, ...song }) => ({
+    source: "song" as const,
+    songId: id,
+    ...song,
+  })),
 });
 
 /**
@@ -127,25 +130,17 @@ export const SessionEditor = ({
     name: "setlist",
   });
 
-  // `fields[].id` is react-hook-form's row key, so compare by `songId`.
-  const isOnSetlist = (song: Song) =>
-    isSongOnSetlist(
-      setlist.fields.map(({ songId, title, artist }) => ({
-        id: songId,
-        title,
-        artist,
-      })),
-      song
-    );
+  // `fields[].id` is react-hook-form's row key, not the song's.
+  const isOnSetlist = (song: SetlistSongPick) =>
+    isSongOnSetlist(setlist.fields.map(toSetlistSong), toSetlistSong(song));
 
-  const addSong = (song: Song) => {
+  const addSong = (song: SetlistSongPick) => {
     if (isOnSetlist(song)) {
       return;
     }
-    const { id, ...rest } = song;
     // One slot per offered instrument by default (JAM-3).
     const slotCount = form.getValues("instrumentIds").length;
-    setlist.append({ songId: id, ...rest, slotCount });
+    setlist.append({ ...song, slotCount });
     toast.success(`${song.title} added to the setlist`);
   };
 

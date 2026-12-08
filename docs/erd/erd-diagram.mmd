@@ -17,30 +17,46 @@ erDiagram
         text email UK
         boolean email_verified
         text image "profile photo, nullable"
-        text role "MEMBER | MANAGER | ADMIN"
-        text account_status "PENDING | APPROVED | REJECTED | BLOCKED"
+        text role "enum: member | manager | admin"
+        text account_status "enum: PENDING | APPROVED; rejecting deletes the account"
         timestamp terms_accepted_at "GDPR consent at sign-up"
         boolean photo_consent "may be photographed at jams"
         timestamp approved_at "nullable"
-        text approved_by FK "nullable"
+        text approved_by FK "nullable; set null when that admin is deleted"
         timestamp created_at
         timestamp updated_at
     }
 
-    INSTRUMENT {
+    %% The instruments known in the app (INST-1): what members pick in their
+    %% profile and what slots are for. Managed by admins. false = removed:
+    %% hidden for new sessions and profiles and dropped from members' profiles,
+    %% kept on past sessions' slots (INST-2).
+    INSTRUMENT_CATEGORY {
         text id PK
-        text name UK
-        int quantity_available
-        boolean active "false = removed, hidden for new sessions"
+        text name UK "unique ignoring case"
+        boolean active "false = removed, hidden for new sessions and profiles"
+    }
+
+    %% The club's own inventory (INST-3): how many pieces of a category the club
+    %% owns. Informational for now; nothing else references it, so removing a
+    %% row affects no profile or session.
+    CLUB_INSTRUMENT {
+        text id PK
+        text category_id FK, UK
+        int quantity "pieces the club owns, at least 1"
     }
 
     MEMBER_INSTRUMENT {
         text user_id PK, FK
-        text instrument_id PK, FK
+        text category_id PK, FK
     }
 
-    %% Whether a song is on an upcoming setlist or already played is derived
-    %% from SETLIST_ITEM and the session's status, not stored here.
+    %% The club's own copy of a song (NFR-2): created when a song is first
+    %% suggested or put on a setlist, and kept even when no suggestion or
+    %% setlist uses it. Duplicates are matched by catalog id, or by title and
+    %% artist ignoring case and accents (SONG-3).
+    %% The 30 s preview (SONG-8, later) is not stored: catalog preview URLs
+    %% expire, so it is fetched by external_id when played.
     SONG {
         text id PK
         text title
@@ -48,17 +64,30 @@ erDiagram
         text album "nullable"
         text genre "nullable"
         text cover_url "nullable"
-        text preview_url "30 s catalog preview, nullable"
         text external_source UK "music catalog, e.g. deezer; null = added manually"
         text external_id UK "id in that catalog; unique with external_source"
         text link "nullable, for manual songs"
-        text suggested_by FK "nullable: added by a manager, or author deleted"
         timestamp created_at
+    }
+
+    %% A song on the song agenda; at most one per song. Suggested or played
+    %% is derived, not stored: the suggestion is played once the song is on
+    %% no upcoming setlist and on at least one session that took place after
+    %% suggested_at. Upcoming = not CANCELLED and starts_at in the future;
+    %% took place = not DRAFT or CANCELLED and starts_at in the past.
+    %% Suggesting a played song again overwrites this row (suggested_by,
+    %% suggested_at) and deletes its votes; no history is kept.
+    %% A song put straight on a setlist has no suggestion.
+    SONG_SUGGESTION {
+        text id PK
+        text song_id FK, UK
+        text suggested_by FK "nullable: author deleted"
+        timestamp suggested_at
     }
 
     SONG_VOTE {
         text user_id PK, FK
-        text song_id PK, FK
+        text suggestion_id PK, FK
         timestamp created_at
     }
 
@@ -77,13 +106,7 @@ erDiagram
         timestamp updated_at
     }
 
-    %% Default instruments: each song added to the setlist gets one SLOT per row here.
-    SESSION_INSTRUMENT {
-        text session_id PK, FK
-        text instrument_id PK, FK
-    }
-
-    %% unique (session_id, song_id)
+    %% unique (session_id, song_id) and unique (session_id, position)
     SETLIST_ITEM {
         text id PK
         text session_id FK
@@ -94,50 +117,54 @@ erDiagram
         text note "nullable"
     }
 
-    %% unique (setlist_item_id, instrument_id)
+    %% unique (setlist_item_id, category_id): one slot per category on a song;
+    %% two guitars = one Guitar slot with capacity 2. The manager adds slots to
+    %% each setlist song separately (JAM-3); a new song starts with none.
     SLOT {
         text id PK
         text setlist_item_id FK
-        text instrument_id FK
-        int capacity
+        text category_id FK "active categories only, when added"
+        int capacity "CHECK capacity >= 1"
     }
 
     %% unique (slot_id, user_id). A member takes at most one slot per song (playing or
     %% queued); checked in the sign-up transaction, since a vocals exception may come later.
+    %% Playing or substitute is derived, not stored: one queue per slot ordered by
+    %% position; the first SLOT.capacity sign-ups play, the rest are substitutes.
     PERFORMER_SIGNUP {
         text id PK
         text slot_id FK
         text user_id FK
-        text status "PLAYING | SUBSTITUTE"
-        int position "order within the slot; substitutes are promoted in this order"
+        int position "order within the slot; the first capacity play"
         timestamp created_at
     }
 
+    %% Attending or waitlisted is derived the same way: the first
+    %% JAM_SESSION.listener_capacity registrations by position attend.
     LISTENER_REGISTRATION {
         text session_id PK, FK
         text user_id PK, FK
-        text status "ATTENDING | WAITLISTED"
-        int position "order on the waitlist"
+        int position "order within the session; the first listener_capacity attend"
         timestamp created_at
     }
 
     USER ||--o{ USER : "approves"
     USER ||--o{ MEMBER_INSTRUMENT : "plays"
-    INSTRUMENT ||--o{ MEMBER_INSTRUMENT : "is played by"
+    INSTRUMENT_CATEGORY ||--o{ MEMBER_INSTRUMENT : "is played by"
+    INSTRUMENT_CATEGORY ||--o| CLUB_INSTRUMENT : "is owned by the club as"
 
-    USER |o--o{ SONG : "suggests"
+    SONG ||--o| SONG_SUGGESTION : "is suggested as"
+    USER |o--o{ SONG_SUGGESTION : "suggests"
     USER ||--o{ SONG_VOTE : "casts"
-    SONG ||--o{ SONG_VOTE : "receives"
+    SONG_SUGGESTION ||--o{ SONG_VOTE : "receives"
 
     USER |o--o{ JAM_SESSION : "manages"
-    JAM_SESSION ||--o{ SESSION_INSTRUMENT : "offers by default"
-    INSTRUMENT ||--o{ SESSION_INSTRUMENT : "is offered in"
 
     JAM_SESSION ||--o{ SETLIST_ITEM : "has setlist"
     SONG ||--o{ SETLIST_ITEM : "appears in"
 
     SETLIST_ITEM ||--o{ SLOT : "has slots"
-    INSTRUMENT ||--o{ SLOT : "is played in"
+    INSTRUMENT_CATEGORY ||--o{ SLOT : "is played in"
 
     SLOT ||--o{ PERFORMER_SIGNUP : "has performers and substitutes"
     USER ||--o{ PERFORMER_SIGNUP : "signs up"

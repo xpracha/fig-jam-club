@@ -244,6 +244,13 @@ describe("getSongAgenda", () => {
     expect(votes).toEqual(votes.toSorted((a, b) => b - a));
     expect(votes[0]).toBeGreaterThan(0);
   });
+
+  it("leaves out songs kept without a suggestion", async () => {
+    const agenda = await getSongAgenda();
+    expect(agenda.map((song) => song.id)).not.toContain(
+      "song-somebodys-watching-me"
+    );
+  });
 });
 
 describe("getEditableSession", () => {

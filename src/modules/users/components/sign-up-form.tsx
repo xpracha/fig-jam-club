@@ -123,8 +123,8 @@ export const SignUpForm = () => {
         />
 
         <p className="bg-cta-soft text-cta-soft-foreground rounded-control px-3 py-2.5 text-sm">
-          New accounts start as guests. You can browse right away; signing up
-          for slots unlocks after admin approval.
+          New accounts wait for an admin to approve them. Until then you can
+          only edit your profile.
         </p>
 
         <Button type="submit" disabled={form.formState.isSubmitting}>

@@ -1,100 +1,106 @@
 // Queries and business logic for the instruments module. Server-only: never import this from a client component.
+// The module manages instrument categories (INSTRUMENT_CATEGORY in docs/erd);
+// the club's inventory (CLUB_INSTRUMENT) gets its own functions with #91.
 import "server-only";
 import { asc, count, eq } from "drizzle-orm";
 
 import {
-  countPlayersByInstrument,
-  removeInstrumentFromProfiles,
+  countPlayersByCategory,
+  removeCategoryFromProfiles,
 } from "@/modules/users/server";
 import { db } from "@/server/db";
-import { instrument, slot } from "@/server/db/schema";
+import { instrumentCategory, slot } from "@/server/db/schema";
 
 import type {
-  AddInstrumentInput,
-  RenameInstrumentInput,
-  SetInstrumentActiveInput,
+  AddCategoryInput,
+  RenameCategoryInput,
+  SetCategoryActiveInput,
 } from "./schemas";
-import type { Instrument, InventoryInstrument } from "./types";
+import type { InstrumentCategory, InstrumentCategoryWithUsage } from "./types";
 
-// Instruments with how many setlist slots use them, past sessions included.
-const selectInstruments = () =>
+// Categories with how many setlist slots use them, past sessions included.
+const selectCategories = () =>
   db
     .select({
-      id: instrument.id,
-      name: instrument.name,
-      quantityAvailable: instrument.quantityAvailable,
-      active: instrument.active,
+      id: instrumentCategory.id,
+      name: instrumentCategory.name,
+      active: instrumentCategory.active,
       slotCount: count(slot.id),
     })
-    .from(instrument)
-    .leftJoin(slot, eq(slot.instrumentId, instrument.id))
-    .groupBy(instrument.id)
+    .from(instrumentCategory)
+    .leftJoin(slot, eq(slot.categoryId, instrumentCategory.id))
+    .groupBy(instrumentCategory.id)
     .$dynamic();
 
-export const listInstruments = async (): Promise<Instrument[]> =>
-  await selectInstruments().orderBy(asc(instrument.name));
+export const listCategories = async (): Promise<InstrumentCategory[]> =>
+  await selectCategories().orderBy(asc(instrumentCategory.name));
 
-/** The admin inventory: every instrument with how many profiles list it. */
-export const listInventory = async (): Promise<InventoryInstrument[]> => {
-  const [instruments, players] = await Promise.all([
-    listInstruments(),
-    countPlayersByInstrument(),
+/** The admin page: every category with how many profiles list it. */
+export const listCategoriesWithUsage = async (): Promise<
+  InstrumentCategoryWithUsage[]
+> => {
+  const [categories, players] = await Promise.all([
+    listCategories(),
+    countPlayersByCategory(),
   ]);
-  return instruments.map((i) => ({
-    ...i,
-    playerCount: players.get(i.id) ?? 0,
+  return categories.map((category) => ({
+    ...category,
+    playerCount: players.get(category.id) ?? 0,
   }));
 };
 
-/** Instruments that can be offered in a session or picked on a profile (INST-2). */
-export const listActiveInstruments = async (): Promise<Instrument[]> =>
-  await selectInstruments()
-    .where(eq(instrument.active, true))
-    .orderBy(asc(instrument.name));
+/** Categories that can be offered in a session or picked on a profile (INST-2). */
+export const listActiveCategories = async (): Promise<InstrumentCategory[]> =>
+  await selectCategories()
+    .where(eq(instrumentCategory.active, true))
+    .orderBy(asc(instrumentCategory.name));
 
-export const getInstrument = async (
+export const getCategory = async (
   id: string
-): Promise<Instrument | undefined> => {
-  const [row] = await selectInstruments().where(eq(instrument.id, id));
+): Promise<InstrumentCategory | undefined> => {
+  const [row] = await selectCategories().where(eq(instrumentCategory.id, id));
   return row;
 };
 
 /**
  * Names are unique, ignoring case. Compared here rather than in SQL because
- * SQLite's lower() only folds ASCII ("CAJÓN" vs "cajón"); the inventory is small.
+ * SQLite's lower() only folds ASCII ("CAJÓN" vs "cajón"); there are few categories.
  */
-export const isInstrumentNameTaken = async (
-  name: string,
-  exceptId?: string
-) => {
+export const isCategoryNameTaken = async (name: string, exceptId?: string) => {
   const rows = await db
-    .select({ id: instrument.id, name: instrument.name })
-    .from(instrument);
+    .select({ id: instrumentCategory.id, name: instrumentCategory.name })
+    .from(instrumentCategory);
   return rows.some(
-    (i) => i.id !== exceptId && i.name.toLowerCase() === name.toLowerCase()
+    (category) =>
+      category.id !== exceptId &&
+      category.name.toLowerCase() === name.toLowerCase()
   );
 };
 
-export const addInstrument = async (
-  input: AddInstrumentInput
-): Promise<void> => {
-  await db.insert(instrument).values(input);
+export const addCategory = async (input: AddCategoryInput): Promise<void> => {
+  await db.insert(instrumentCategory).values(input);
 };
 
-export const renameInstrument = async ({
+export const renameCategory = async ({
   id,
   name,
-}: RenameInstrumentInput): Promise<void> => {
-  await db.update(instrument).set({ name }).where(eq(instrument.id, id));
+}: RenameCategoryInput): Promise<void> => {
+  await db
+    .update(instrumentCategory)
+    .set({ name })
+    .where(eq(instrumentCategory.id, id));
 };
 
-/** Hiding an instrument also takes it off every profile; restoring does not put it back. */
-export const setInstrumentActive = async ({
+/** Hiding a category also takes it off every profile; restoring does not put it back. */
+export const setCategoryActive = async ({
   id,
   active,
-}: SetInstrumentActiveInput): Promise<void> => {
-  await db.update(instrument).set({ active }).where(eq(instrument.id, id));
+}: SetCategoryActiveInput): Promise<void> => {
+  await db
+    .update(instrumentCategory)
+    .set({ active })
+    .where(eq(instrumentCategory.id, id));
   if (!active) {
-    await removeInstrumentFromProfiles(id);
+    await removeCategoryFromProfiles(id);
   }
 };

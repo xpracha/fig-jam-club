@@ -4,12 +4,13 @@ import { connection } from "next/server";
 import { AgendaHeader } from "@/modules/songs/components/agenda-header";
 import { AgendaTabs } from "@/modules/songs/components/agenda-tabs";
 import { AgendaToolbar } from "@/modules/songs/components/agenda-toolbar";
+import { OnSetlistTable } from "@/modules/songs/components/on-setlist-table";
 import { PlayedTable } from "@/modules/songs/components/played-table";
 import { SuggestionsTable } from "@/modules/songs/components/suggestions-table";
 import { parseAgendaParams } from "@/modules/songs/schemas";
 import {
   getAgendaTab,
-  getCatalogueTrackIds,
+  getCatalogueTrackStates,
   getSongGenres,
 } from "@/modules/songs/server";
 import type { AgendaParams } from "@/modules/songs/types";
@@ -19,28 +20,26 @@ import { getCurrentUser } from "@/modules/users/server";
 export const metadata: Metadata = { title: "Songs · FI-g Jam Club" };
 
 const isFiltered = (params: AgendaParams) =>
-  params.q !== "" ||
-  params.genre !== null ||
-  params.artist !== null ||
-  (params.tab === "suggestions" && params.hideOnSetlist);
+  params.q !== "" || params.genre !== null || params.artist !== null;
 
-// SongsPage — the club's song agenda: suggestions with votes and played songs
+// SongsPage — the club's song agenda: suggestions with votes, songs on
+// upcoming setlists and played songs
 const SongsPage = async ({ searchParams }: PageProps<"/songs">) => {
   const params = parseAgendaParams(await searchParams);
   await connection();
   const now = new Date();
   const user = await getCurrentUser();
-  const agenda = await getAgendaTab(params, user);
+  const agenda = await getAgendaTab(params, user, now);
   const viewerCanVote = canVote(user?.role);
-  const [catalogTrackIds, genres] = viewerCanVote
-    ? await Promise.all([getCatalogueTrackIds(), getSongGenres()])
-    : [[], []];
+  const [trackStates, genres] = viewerCanVote
+    ? await Promise.all([getCatalogueTrackStates(now), getSongGenres()])
+    : [{}, []];
 
   return (
     <main className="mx-auto flex w-full max-w-6xl flex-col gap-8 px-4 py-10 sm:px-6">
       <AgendaHeader
         canSuggest={viewerCanVote}
-        catalogTrackIds={catalogTrackIds}
+        trackStates={trackStates}
         genres={genres}
       />
       <AgendaTabs active={params.tab} counts={agenda.counts} />
@@ -60,9 +59,17 @@ const SongsPage = async ({ searchParams }: PageProps<"/songs">) => {
             canManage={canManageSongs(user?.role)}
             filtered={isFiltered(params)}
           />
-        ) : (
-          <PlayedTable rows={agenda.rows} filtered={isFiltered(params)} />
-        )}
+        ) : null}
+        {agenda.tab === "on-setlist" ? (
+          <OnSetlistTable rows={agenda.rows} filtered={isFiltered(params)} />
+        ) : null}
+        {agenda.tab === "played" ? (
+          <PlayedTable
+            rows={agenda.rows}
+            canSuggest={viewerCanVote}
+            filtered={isFiltered(params)}
+          />
+        ) : null}
       </div>
     </main>
   );

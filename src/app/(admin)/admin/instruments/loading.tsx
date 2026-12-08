@@ -32,7 +32,6 @@ const AdminInstrumentsLoadingPage = () => (
         <p className="font-heading text-sm font-bold">New instrument</p>
         <div className="flex gap-3">
           <Skeleton className="h-11 flex-1" />
-          <Skeleton className="h-11 w-24" />
           <Skeleton className="h-11 w-40" />
         </div>
       </div>
@@ -40,7 +39,6 @@ const AdminInstrumentsLoadingPage = () => (
         <TableHeader>
           <TableRow>
             <TableHead scope="col">Name</TableHead>
-            <TableHead scope="col">Quantity</TableHead>
             <TableHead scope="col">Used in</TableHead>
             <TableHead scope="col">
               <span className="sr-only">Actions</span>
@@ -53,9 +51,6 @@ const AdminInstrumentsLoadingPage = () => (
               <TableHead scope="row">
                 <SkeletonText className="w-28" />
               </TableHead>
-              <TableCell>
-                <SkeletonText className="w-6" />
-              </TableCell>
               <TableCell>
                 <SkeletonText className="w-16" />
               </TableCell>

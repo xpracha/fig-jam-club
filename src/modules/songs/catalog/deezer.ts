@@ -112,8 +112,13 @@ const searchDeezer = async (query: string): Promise<CatalogTrack[]> => {
   }
   const params = new URLSearchParams({ q, limit: String(SEARCH_LIMIT) });
   const result = await fetchDeezer(`/search?${params}`, deezerSearchSchema);
+  // Deezer sometimes sends the same track twice, and the pickers key rows by
+  // id: a Map keeps each id once, in the place it first came.
+  const tracks = new Map(
+    (result?.data ?? []).map((track) => [track.id, track] as const)
+  );
   // Search results carry no genre: looking it up would cost a request per track.
-  return (result?.data ?? []).map((track) => toCatalogTrack(track, null));
+  return [...tracks.values()].map((track) => toCatalogTrack(track, null));
 };
 
 // getDeezerTrack — one track with its album's first genre, or null when

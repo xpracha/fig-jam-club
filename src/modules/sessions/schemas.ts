@@ -1,13 +1,16 @@
 // Zod schemas for the sessions module. Browser-safe: used by forms and by server actions.
 import { z } from "zod";
 
-import { manualSongSchema } from "@/modules/songs/schemas";
+import {
+  catalogTrackIdSchema,
+  manualSongSchema,
+} from "@/modules/songs/schemas";
 
 import { hasDuplicateSongs } from "./lib/setlist";
+import type { SetlistSong } from "./lib/setlist";
 
-const setlistItemSchema = z.object({
-  /** Song id; songs added manually get a temporary `new-…` id until saved. */
-  songId: z.string().min(1),
+// What every setlist item shows, whatever its source.
+const setlistSongFields = {
   title: z.string().trim().min(1).max(200),
   artist: z.string().trim().min(1).max(200),
   coverUrl: z.string().optional(),
@@ -17,6 +20,50 @@ const setlistItemSchema = z.object({
   songKey: z.string().optional(),
   bpm: z.number().int().positive().optional(),
   slotCount: z.number().int().min(0),
+};
+
+/**
+ * A setlist item by where its song comes from (JAM-2): a song the club
+ * already has (`song`), a music catalog track (`catalog`) or a song entered by
+ * hand (`manual`). The server looks catalog tracks up itself (NFR-2) and finds
+ * catalog and manual songs in the club's songs, or adds them, when the session
+ * is saved. Only `song` items carry a song id.
+ */
+const setlistItemSchema = z.discriminatedUnion("source", [
+  z.object({
+    source: z.literal("song"),
+    songId: z.string().min(1),
+    /** The song's music catalog track, to spot the same track picked again. */
+    externalId: z.string().optional(),
+    ...setlistSongFields,
+  }),
+  z.object({
+    source: z.literal("catalog"),
+    externalId: catalogTrackIdSchema,
+    ...setlistSongFields,
+  }),
+  z.object({ source: z.literal("manual"), ...setlistSongFields }),
+]);
+
+export type SetlistItemInput = z.infer<typeof setlistItemSchema>;
+
+// Omit for each member of a union, keeping it a discriminated union.
+type DistributiveOmit<T, K extends PropertyKey> = T extends unknown
+  ? Omit<T, K>
+  : never;
+
+/** A song picked for the setlist, before the editor adds key, tempo and slots. */
+export type SetlistSongPick = DistributiveOmit<
+  SetlistItemInput,
+  "songKey" | "bpm" | "slotCount"
+>;
+
+// toSetlistSong — what tells a setlist item apart from the others
+export const toSetlistSong = (item: SetlistSongPick): SetlistSong => ({
+  songId: item.source === "song" ? item.songId : undefined,
+  externalId: item.source === "manual" ? undefined : item.externalId,
+  title: item.title,
+  artist: item.artist,
 });
 
 export const sessionFormSchema = z.object({
@@ -34,22 +81,15 @@ export const sessionFormSchema = z.object({
     .min(0, "Can't be negative")
     .max(500),
   instrumentIds: z.array(z.string()).min(1, "Offer at least one instrument"),
-  setlist: z.array(setlistItemSchema).refine(
-    (items) =>
-      !hasDuplicateSongs(
-        items.map(({ songId, title, artist }) => ({
-          id: songId,
-          title,
-          artist,
-        }))
-      ),
-    "A song can be on the setlist only once"
-  ),
+  setlist: z
+    .array(setlistItemSchema)
+    .refine(
+      (items) => !hasDuplicateSongs(items.map(toSetlistSong)),
+      "A song can be on the setlist only once"
+    ),
 });
 
 export type SessionFormInput = z.infer<typeof sessionFormSchema>;
-export type SetlistItemInput = z.infer<typeof setlistItemSchema>;
-
 export const sessionStateActionSchema = z.object({
   id: z.string().min(1),
   action: z.enum([

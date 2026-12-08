@@ -1,9 +1,9 @@
 // Role checks shared by pages and server actions. Browser-safe.
-// `undefined` is an anonymous visitor: they get no permission a Guest lacks.
-import { ACCOUNT_STATUSES, ASSIGNABLE_ROLES } from "./types";
-import type { AccountStatus, AssignableRole, Role } from "./types";
+// `undefined` is a signed-out visitor or a pending account: neither has a role,
+// so neither gets any of these permissions (AUTH-3).
+import type { Role } from "./types";
 
-/** Members and up suggest and upvote songs; Guests only browse (SONG-1, SONG-4). */
+/** Members and up suggest and upvote songs (SONG-1, SONG-4). */
 export const canVote = (role: Role | undefined) =>
   role === "member" || role === "manager" || role === "admin";
 
@@ -26,24 +26,8 @@ export const canSeeDrafts = (role: Role | undefined) =>
 export const canManageSongs = (role: Role | undefined) =>
   role === "manager" || role === "admin";
 
-/**
- * Only admins delete a suggestion that is on a setlist: it comes off every
- * setlist, and the performers signed up for it are signed out and emailed.
- */
-export const canRemoveAnySong = (role: Role | undefined) => role === "admin";
-
 /** Only admins approve registrations and change roles. */
 export const canManageUsers = (role: Role) => role === "admin";
 
 /** Only admins manage the instrument inventory. */
 export const canManageInstruments = (role: Role) => role === "admin";
-
-export const isAssignableRole = (value: string): value is AssignableRole =>
-  (ASSIGNABLE_ROLES as readonly string[]).includes(value);
-
-export const isAccountStatus = (value: string): value is AccountStatus =>
-  (ACCOUNT_STATUSES as readonly string[]).includes(value);
-
-/** Pending, rejected and blocked accounts keep only Guest permissions (README "Roles"). */
-export const effectiveRole = (role: string, accountStatus: string): Role =>
-  accountStatus === "APPROVED" && isAssignableRole(role) ? role : "guest";

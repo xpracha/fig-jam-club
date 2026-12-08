@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 
-import { listInstruments } from "@/modules/instruments/server";
+import { listCategories } from "@/modules/instruments/server";
 import { SessionEditor } from "@/modules/sessions/components/session-editor/session-editor";
 import { SessionEditorSkeleton } from "@/modules/sessions/components/session-editor/session-editor-skeleton";
 import { getEditableSession, getSongAgenda } from "@/modules/sessions/server";
@@ -31,7 +31,7 @@ const EditSessionContent = async ({ params }: EditSessionPageProps) => {
 
   const [session, instruments, agenda, genres] = await Promise.all([
     getEditableSession(id),
-    listInstruments(),
+    listCategories(),
     getSongAgenda(),
     getSongGenres(),
   ]);
@@ -39,9 +39,19 @@ const EditSessionContent = async ({ params }: EditSessionPageProps) => {
     notFound();
   }
 
+  // Not stored until #92: a session without slots yet offers every active
+  // instrument, as a new one does (JAM-3).
+  const offered =
+    session.instrumentIds.length > 0
+      ? session
+      : {
+          ...session,
+          instrumentIds: instruments.filter((i) => i.active).map((i) => i.id),
+        };
+
   return (
     <SessionEditor
-      session={session}
+      session={offered}
       instruments={instruments}
       agenda={agenda}
       genres={genres}

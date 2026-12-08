@@ -10,7 +10,7 @@ import type { LibSQLDatabase } from "drizzle-orm/libsql";
 import { toZonedIsoDate } from "@/lib/calendar";
 import { CLUB_TIME_ZONE } from "@/modules/sessions/format";
 import type { SessionState } from "@/modules/sessions/types";
-import type { AccountStatus, AssignableRole } from "@/modules/users/types";
+import type { AccountStatus, Role } from "@/modules/users/types";
 
 import * as schema from "./schema";
 
@@ -18,23 +18,39 @@ type Db = LibSQLDatabase<typeof schema>;
 
 // ─── Instruments ────────────────────────────────────────────────────────────
 
+/** Instrument categories the app knows (INST-1). */
 export const SEED_INSTRUMENTS = [
-  { id: "vocals", name: "Vocals", quantityAvailable: 3, active: true },
-  { id: "guitar", name: "Guitar", quantityAvailable: 2, active: true },
-  { id: "bass", name: "Bass", quantityAvailable: 1, active: true },
-  { id: "drums", name: "Drums", quantityAvailable: 1, active: true },
-  { id: "keys", name: "Keys", quantityAvailable: 1, active: true },
+  { id: "vocals", name: "Vocals", active: true },
+  { id: "guitar", name: "Guitar", active: true },
+  { id: "bass", name: "Bass", active: true },
+  { id: "drums", name: "Drums", active: true },
+  { id: "keys", name: "Keys", active: true },
   // Offered only now and then, as an extra slot on one song.
-  { id: "sax", name: "Saxophone", quantityAvailable: 1, active: true },
+  { id: "sax", name: "Saxophone", active: true },
   // Hidden (INST-2), but still on a past setlist.
-  { id: "violin", name: "Violin", quantityAvailable: 1, active: false },
+  { id: "violin", name: "Violin", active: false },
   // Active, never used: 0 slots. The accent tests case-insensitive names.
-  { id: "cajon", name: "Cajón", quantityAvailable: 1, active: true },
+  { id: "cajon", name: "Cajón", active: true },
   // Hidden and never used.
-  { id: "ukulele", name: "Ukulele", quantityAvailable: 2, active: false },
+  { id: "ukulele", name: "Ukulele", active: false },
 ];
 
-/** What a session offers by default unless it says otherwise. */
+/**
+ * The club's inventory (INST-3): what it owns and how many. Members bring the
+ * saxophone and the violin themselves; the club still owns an old violin
+ * whose category is hidden, which the inventory doesn't care about.
+ */
+export const SEED_CLUB_INSTRUMENTS = [
+  { categoryId: "vocals", quantity: 3 },
+  { categoryId: "guitar", quantity: 2 },
+  { categoryId: "bass", quantity: 1 },
+  { categoryId: "drums", quantity: 1 },
+  { categoryId: "keys", quantity: 1 },
+  { categoryId: "cajon", quantity: 1 },
+  { categoryId: "violin", quantity: 1 },
+];
+
+/** Slots each setlist song gets unless it says otherwise (as with JAM-10). */
 const DEFAULT_INSTRUMENTS = ["vocals", "guitar", "bass", "drums", "keys"];
 
 // ─── People ─────────────────────────────────────────────────────────────────
@@ -45,7 +61,7 @@ interface SeedUser {
   surname: string;
   email: string;
   /** Default "member". */
-  role?: AssignableRole;
+  role?: Role;
   /** Default "APPROVED". */
   status?: AccountStatus;
   instruments?: string[];
@@ -155,13 +171,12 @@ export const SEED_USERS: SeedUser[] = [
     instruments: ["bass", "vocals"],
     joined: 85,
   },
-  // Blocked after suggesting a song that others voted for: the song stays.
+  // Suggested a song long ago that others voted for, and plays nothing since.
   {
     id: "user-robert",
     name: "Robert",
     surname: "Kříž",
     email: "robert.k@mail.muni.cz",
-    status: "BLOCKED",
     instruments: ["guitar"],
     joined: 84,
   },
@@ -200,14 +215,6 @@ export const SEED_USERS: SeedUser[] = [
     email: "482913@mail.muni.cz",
     instruments: ["guitar"],
     joined: 25,
-  },
-  {
-    id: "user-viktor",
-    name: "Viktor",
-    surname: "Bláha",
-    email: "viktor.b@seznam.cz",
-    status: "REJECTED",
-    joined: 12,
   },
   // Waiting for approval (AUTH-4): one with no instruments, one who already
   // picked some while waiting.
@@ -250,10 +257,16 @@ interface SeedSong {
   externalId?: string;
   /** Only for songs added by hand. */
   link?: string;
-  /** Null: a manager put it straight on a setlist, or the author deleted their account. */
-  by: string | null;
-  /** Suggested this many days ago. */
+  /**
+   * The suggestion's author; null: the author deleted their account. Left
+   * out: the song has no suggestion (it was never suggested, or publishing a
+   * session removed its suggestion, SONG-6).
+   */
+  by?: string | null;
+  /** Added to the club's songs, and suggested, this many days ago. */
   daysAgo: number;
+  /** Suggested again later, this many days ago (SONG-7). */
+  suggestedDaysAgo?: number;
   /** Upvotes besides the author's own one (SONG-1 starts with it). */
   votes?: string[];
   /** The author took their own upvote back (SONG-4). */
@@ -378,7 +391,7 @@ export const SEED_SONGS: SeedSong[] = [
       "user-sofia",
     ],
   },
-  // Suggested by Robert before he was blocked.
+  // Robert's only suggestion.
   {
     id: "song-use-somebody",
     title: "Use Somebody",
@@ -483,6 +496,8 @@ export const SEED_SONGS: SeedSong[] = [
     daysAgo: 60,
     votes: ["user-eva", "user-lucie"],
   },
+  // Kept only as the club's copy (NFR-2): its suggestion was deleted and it is
+  // on no setlist, so the agenda doesn't show it. Suggesting it again reuses it.
   {
     id: "song-somebodys-watching-me",
     title: "Somebody's Watching Me",
@@ -490,11 +505,11 @@ export const SEED_SONGS: SeedSong[] = [
     album: "Somebody's Watching Me",
     genre: "Pop",
     externalId: "1484703292",
-    by: null,
     daysAgo: 50,
   },
 
-  // ── On an upcoming setlist ("on setlist", can't be deleted) ──
+  // ── On an upcoming published setlist ("On setlist" tab) ──
+  // Publishing removed their suggestions and votes (SONG-6).
 
   {
     id: "song-superstition",
@@ -503,17 +518,7 @@ export const SEED_SONGS: SeedSong[] = [
     album: "Talking Book",
     genre: "Funk",
     externalId: "2505668",
-    by: "user-lucie",
     daysAgo: 65,
-    votes: [
-      SEED_VIEWER_ID,
-      "user-eva",
-      "user-adam",
-      "user-jakub",
-      "user-marek",
-      "user-hana",
-      "user-ondrej",
-    ],
   },
   {
     id: "song-september",
@@ -522,11 +527,9 @@ export const SEED_SONGS: SeedSong[] = [
     album: "The Best of Earth, Wind & Fire, Vol. 1",
     genre: "Funk",
     externalId: "650364542",
-    by: "user-eva",
     daysAgo: 58,
-    votes: ["user-klara", "user-tomas"],
   },
-  // A manager put it straight on the setlist: no author, no votes.
+  // A manager found it on Deezer for the setlist: it was never suggested.
   {
     id: "song-get-lucky",
     title: "Get Lucky",
@@ -534,7 +537,6 @@ export const SEED_SONGS: SeedSong[] = [
     album: "Random Access Memories",
     genre: "Funk",
     externalId: "67238735",
-    by: null,
     daysAgo: 14,
   },
   {
@@ -544,11 +546,9 @@ export const SEED_SONGS: SeedSong[] = [
     album: "Just As I Am",
     genre: "Soul",
     externalId: "2312047",
-    by: "user-hana",
     daysAgo: 33,
-    votes: ["user-ninka"],
   },
-  // Played twice already and on the next setlist again: stays a suggestion.
+  // Played twice already and on the next setlist again.
   {
     id: "song-valerie",
     title: "Valerie",
@@ -556,9 +556,7 @@ export const SEED_SONGS: SeedSong[] = [
     album: "Back to Black",
     genre: "Soul",
     externalId: "71238373",
-    by: "user-eva",
     daysAgo: 90,
-    votes: ["user-lucie", "user-klara", "user-ninka", "user-sofia"],
   },
   {
     id: "song-banana-pancakes",
@@ -567,9 +565,7 @@ export const SEED_SONGS: SeedSong[] = [
     album: "In Between Dreams",
     genre: "Folk",
     externalId: "2320088",
-    by: "user-sofia",
     daysAgo: 28,
-    votes: ["user-klara"],
   },
   {
     id: "song-riptide",
@@ -578,9 +574,7 @@ export const SEED_SONGS: SeedSong[] = [
     album: "Dream Your Life Away",
     genre: "Folk",
     externalId: "83841464",
-    by: "user-klara",
     daysAgo: 27,
-    votes: ["user-sofia", "user-lucie", "user-matej"],
   },
   {
     id: "song-thrill-is-gone",
@@ -589,16 +583,13 @@ export const SEED_SONGS: SeedSong[] = [
     album: "Completely Well",
     genre: "Blues",
     externalId: "538698692",
-    by: "user-tomas",
     daysAgo: 22,
-    votes: ["user-hana", SEED_VIEWER_ID],
   },
   // Added by hand, without a link or genre.
   {
     id: "song-jam-blues",
     title: "Jam Blues in F (club original)",
     artist: "FI-g House Band",
-    by: "user-tomas",
     daysAgo: 21,
   },
   {
@@ -608,9 +599,7 @@ export const SEED_SONGS: SeedSong[] = [
     album: "(What's the Story) Morning Glory?",
     genre: "Rock",
     externalId: "84572613",
-    by: "user-adam",
     daysAgo: 18,
-    votes: [SEED_VIEWER_ID, "user-jakub"],
   },
   {
     id: "song-song-2",
@@ -619,7 +608,6 @@ export const SEED_SONGS: SeedSong[] = [
     album: "Blur",
     genre: "Rock",
     externalId: "3102130",
-    by: "user-marek",
     daysAgo: 17,
   },
   {
@@ -629,9 +617,7 @@ export const SEED_SONGS: SeedSong[] = [
     album: "Different Class",
     genre: "Indie",
     externalId: "910074",
-    by: "user-lucie",
     daysAgo: 16,
-    votes: ["user-eva", "user-hana", "user-sofia"],
   },
   {
     id: "song-bitter-sweet-symphony",
@@ -640,11 +626,10 @@ export const SEED_SONGS: SeedSong[] = [
     album: "Urban Hymns",
     genre: "Indie",
     externalId: "398570642",
-    by: null,
     daysAgo: 16,
   },
 
-  // ── Only on a draft setlist: blocked for everyone, linked only for managers ──
+  // ── Only on a draft setlist: still suggestions until it is published ──
 
   {
     id: "song-eye-of-the-tiger",
@@ -675,7 +660,8 @@ export const SEED_SONGS: SeedSong[] = [
     ],
   },
 
-  // ── Played at finished sessions ("Played" tab) ──
+  // ── Played at past sessions ("Played" tab) ──
+  // Publishing removed their suggestions and votes (SONG-6).
 
   {
     id: "song-hey-jude",
@@ -684,18 +670,7 @@ export const SEED_SONGS: SeedSong[] = [
     album: "Hey Jude",
     genre: "Rock",
     externalId: "116348108",
-    by: "user-ninka",
     daysAgo: 95,
-    votes: [
-      SEED_VIEWER_ID,
-      "user-tomas",
-      "user-hana",
-      "user-lucie",
-      "user-eva",
-      "user-adam",
-      "user-jakub",
-      "user-marek",
-    ],
   },
   {
     id: "song-hallelujah-buckley",
@@ -704,9 +679,7 @@ export const SEED_SONGS: SeedSong[] = [
     album: "Grace",
     genre: "Alternative",
     externalId: "108733464",
-    by: "user-eva",
     daysAgo: 90,
-    votes: ["user-lucie"],
   },
   {
     id: "song-mr-brightside",
@@ -715,9 +688,7 @@ export const SEED_SONGS: SeedSong[] = [
     album: "Hot Fuss",
     genre: "Indie",
     externalId: "2947340",
-    by: "user-adam",
     daysAgo: 88,
-    votes: ["user-eva", "user-jakub"],
   },
   {
     id: "song-do-i-wanna-know",
@@ -726,9 +697,7 @@ export const SEED_SONGS: SeedSong[] = [
     album: "AM",
     genre: "Indie",
     externalId: "70322130",
-    by: "user-marek",
     daysAgo: 87,
-    votes: ["user-klara"],
   },
   {
     id: "song-last-nite",
@@ -737,9 +706,9 @@ export const SEED_SONGS: SeedSong[] = [
     album: "Is This It",
     genre: "Indie",
     externalId: "958109",
-    by: "user-jakub",
     daysAgo: 86,
   },
+  // Suggested again after it was played (SONG-7): in Played and Suggestions.
   {
     id: "song-my-girl",
     title: "My Girl",
@@ -747,9 +716,10 @@ export const SEED_SONGS: SeedSong[] = [
     album: "The Temptations Sing Smokey",
     genre: "Soul",
     externalId: "538643262",
-    by: "user-eva",
     daysAgo: 80,
-    votes: ["user-lucie", "user-hana"],
+    by: "user-lucie",
+    suggestedDaysAgo: 6,
+    votes: ["user-hana"],
   },
   {
     id: "song-i-want-you-back",
@@ -758,11 +728,9 @@ export const SEED_SONGS: SeedSong[] = [
     album: "Diana Ross Presents the Jackson 5",
     genre: "Soul",
     externalId: "3578281",
-    by: "user-lucie",
     daysAgo: 78,
-    votes: ["user-eva"],
   },
-  // Played without ever being suggested: no author, 0 votes.
+  // Played at Beginners Jam, which was never marked finished.
   {
     id: "song-knockin",
     title: "Knockin' on Heaven's Door",
@@ -770,7 +738,6 @@ export const SEED_SONGS: SeedSong[] = [
     album: "Pat Garrett & Billy the Kid",
     genre: "Folk",
     externalId: "71154320",
-    by: null,
     daysAgo: 25,
   },
   {
@@ -780,9 +747,7 @@ export const SEED_SONGS: SeedSong[] = [
     album: "Nevermind",
     genre: "Grunge",
     externalId: "13791930",
-    by: "user-klara",
     daysAgo: 40,
-    votes: ["user-adam", "user-jakub", "user-marek"],
   },
   {
     id: "song-black-hole-sun",
@@ -791,7 +756,6 @@ export const SEED_SONGS: SeedSong[] = [
     album: "Superunknown",
     genre: "Grunge",
     externalId: "78631539",
-    by: "user-tomas",
     daysAgo: 39,
   },
 ];
@@ -808,9 +772,9 @@ interface SeedItem {
   key?: string;
   tempo?: number;
   note?: string;
-  /** By instrument id. Session instruments left out get an empty slot for one. */
+  /** By category id. The session's default slots left out are empty, for one. */
   lineup?: Record<string, SeedSlot>;
-  /** Session instruments this song has no slot for (JAM-3). */
+  /** Default slots this song doesn't have (JAM-3). */
   without?: string[];
 }
 
@@ -826,13 +790,14 @@ interface SeedSession {
   status: SessionState;
   /** [full, short], default the club room. */
   venue?: [string, string];
-  /** Default DEFAULT_INSTRUMENTS. */
+  /** Category ids of the slots every song gets; default DEFAULT_INSTRUMENTS. */
   instruments?: string[];
   /** Default 40. */
   listenerCapacity?: number;
   /** Default Tomáš. */
   manager?: string;
   setlist?: SeedItem[];
+  /** In registration order; who attends follows from the capacity. */
   listeners?: { attending: string[]; waitlisted?: string[] };
 }
 
@@ -969,14 +934,15 @@ export const SEED_SESSIONS: SeedSession[] = [
     ],
     listeners: { attending: ["user-matej", "user-ninka"] },
   },
-  // Two sessions on the same day.
+  // Two sessions on the same day. The manager never marked this one finished:
+  // it took place anyway, so its songs are played (section 4).
   {
     id: "beginners-jam",
     title: "Beginners' Jam",
     theme: "First steps on stage",
     week: -3,
     time: "16:00",
-    status: "FINISHED",
+    status: "SIGNUPS_CLOSED",
     // Most slots stayed empty.
     setlist: [
       {
@@ -1242,7 +1208,7 @@ const wednesday = (now: Date, week: number, time: string): Date => {
 
 // ─── Loading ────────────────────────────────────────────────────────────────
 
-/** Every slot of a setlist song: the session's instruments plus any extra in the lineup. */
+/** Every slot of a setlist song: the session's default ones plus any extra in the lineup. */
 const slotsOf = (session: SeedSession, item: SeedItem) => {
   const offered = (session.instruments ?? DEFAULT_INSTRUMENTS).filter(
     (id) => !item.without?.includes(id)
@@ -1250,12 +1216,12 @@ const slotsOf = (session: SeedSession, item: SeedItem) => {
   const extra = Object.keys(item.lineup ?? {}).filter(
     (id) => !offered.includes(id)
   );
-  return [...offered, ...extra].map((instrumentId) => {
-    const seeded = item.lineup?.[instrumentId] ?? [];
+  return [...offered, ...extra].map((categoryId) => {
+    const seeded = item.lineup?.[categoryId] ?? [];
     const slot = Array.isArray(seeded) ? { players: seeded } : seeded;
     const players = slot.players ?? [];
     return {
-      instrumentId,
+      categoryId,
       capacity: slot.capacity ?? Math.max(1, players.length),
       players,
       queue: slot.queue ?? [],
@@ -1269,16 +1235,17 @@ const clear = async (db: Db) => {
   await db.delete(schema.performerSignup);
   await db.delete(schema.slot);
   await db.delete(schema.setlistItem);
-  await db.delete(schema.sessionInstrument);
   await db.delete(schema.jamSession);
   await db.delete(schema.songVote);
+  await db.delete(schema.songSuggestion);
   await db.delete(schema.song);
   await db.delete(schema.memberInstrument);
   await db.delete(schema.session);
   await db.delete(schema.account);
   await db.delete(schema.verification);
   await db.delete(schema.user);
-  await db.delete(schema.instrument);
+  await db.delete(schema.clubInstrument);
+  await db.delete(schema.instrumentCategory);
 };
 
 /**
@@ -1288,7 +1255,8 @@ const clear = async (db: Db) => {
 export const seed = async (db: Db, now = new Date()): Promise<void> => {
   await clear(db);
 
-  await db.insert(schema.instrument).values(SEED_INSTRUMENTS);
+  await db.insert(schema.instrumentCategory).values(SEED_INSTRUMENTS);
+  await db.insert(schema.clubInstrument).values(SEED_CLUB_INSTRUMENTS);
 
   const joinedAt = new Map(
     SEED_USERS.map((u) => [u.id, daysBefore(now, u.joined)])
@@ -1300,10 +1268,8 @@ export const seed = async (db: Db, now = new Date()): Promise<void> => {
     SEED_USERS.map((u) => {
       const status = u.status ?? "APPROVED";
       const createdAt = joined(u.id);
-      // Approved and blocked accounts were approved by the viewer a day later.
-      const approved =
-        (status === "APPROVED" || status === "BLOCKED") &&
-        u.id !== SEED_VIEWER_ID;
+      // Approved accounts were approved by the viewer a day later.
+      const approved = status === "APPROVED" && u.id !== SEED_VIEWER_ID;
       return {
         id: u.id,
         name: u.name,
@@ -1324,9 +1290,9 @@ export const seed = async (db: Db, now = new Date()): Promise<void> => {
 
   await db.insert(schema.memberInstrument).values(
     SEED_USERS.flatMap((u) =>
-      (u.instruments ?? []).map((instrumentId) => ({
+      (u.instruments ?? []).map((categoryId) => ({
         userId: u.id,
-        instrumentId,
+        categoryId,
       }))
     )
   );
@@ -1341,22 +1307,43 @@ export const seed = async (db: Db, now = new Date()): Promise<void> => {
       externalSource: s.externalId ? "deezer" : null,
       externalId: s.externalId ?? null,
       link: s.link ?? null,
-      suggestedBy: s.by,
       createdAt: daysBefore(now, s.daysAgo),
     }))
   );
 
-  // A vote is cast once both the song and the voter exist, an hour apart.
+  // A song with `by` (even null) is on the agenda; the suggestion has the
+  // song's id.
+  const suggested = SEED_SONGS.flatMap(({ by, ...s }) =>
+    by === undefined
+      ? []
+      : [
+          {
+            ...s,
+            by,
+            suggestedAt: daysBefore(now, s.suggestedDaysAgo ?? s.daysAgo),
+          },
+        ]
+  );
+  await db.insert(schema.songSuggestion).values(
+    suggested.map((s) => ({
+      id: s.id,
+      songId: s.id,
+      suggestedBy: s.by,
+      suggestedAt: s.suggestedAt,
+    }))
+  );
+
+  // A vote is cast once both the suggestion and the voter exist, an hour apart.
   await db.insert(schema.songVote).values(
-    SEED_SONGS.flatMap((s) => {
+    suggested.flatMap((s) => {
       const voters = [
         ...(s.by && !s.authorUnvoted ? [s.by] : []),
         ...(s.votes ?? []),
       ];
-      const suggestedAt = daysBefore(now, s.daysAgo).getTime();
+      const suggestedAt = s.suggestedAt.getTime();
       return voters.map((userId, index) => ({
         userId,
-        songId: s.id,
+        suggestionId: s.id,
         createdAt: new Date(
           Math.max(suggestedAt, joined(userId).getTime()) + index * HOUR
         ),
@@ -1387,15 +1374,7 @@ export const seed = async (db: Db, now = new Date()): Promise<void> => {
     })
   );
 
-  const sessionInstruments = SEED_SESSIONS.flatMap((s) =>
-    (s.instruments ?? DEFAULT_INSTRUMENTS).map((instrumentId) => ({
-      sessionId: s.id,
-      instrumentId,
-    }))
-  );
-  await db.insert(schema.sessionInstrument).values(sessionInstruments);
-
-  // Item ids are "<session>-<position>", slot ids "<item>-<instrument>".
+  // Item ids are "<session>-<position>", slot ids "<item>-<category>".
   const items = SEED_SESSIONS.flatMap((session) =>
     (session.setlist ?? []).map((item, index) => ({
       session,
@@ -1419,35 +1398,32 @@ export const seed = async (db: Db, now = new Date()): Promise<void> => {
   const slots = items.flatMap(({ session, item, id }) =>
     slotsOf(session, item).map((slot) => ({
       ...slot,
-      id: `${id}-${slot.instrumentId}`,
+      id: `${id}-${slot.categoryId}`,
       setlistItemId: id,
       // Sign-ups opened two weeks before the session.
       signupsFrom: wednesday(now, session.week, "19:00").getTime() - 14 * DAY,
     }))
   );
   await db.insert(schema.slot).values(
-    slots.map(({ id, setlistItemId, instrumentId, capacity }) => ({
+    slots.map(({ id, setlistItemId, categoryId, capacity }) => ({
       id,
       setlistItemId,
-      instrumentId,
+      categoryId,
       capacity,
     }))
   );
 
-  // Players signed up first, substitutes after them, in queue order.
+  // Players signed up first, substitutes after them, in queue order: one
+  // sequence per slot, the first `capacity` of which play.
   await db.insert(schema.performerSignup).values(
     slots.flatMap((slot) =>
-      [...slot.players, ...slot.queue].map((userId, index) => {
-        const playing = index < slot.players.length;
-        return {
-          id: `${slot.id}-${userId}`,
-          slotId: slot.id,
-          userId,
-          status: playing ? ("PLAYING" as const) : ("SUBSTITUTE" as const),
-          position: playing ? index : index - slot.players.length,
-          createdAt: new Date(slot.signupsFrom + index * HOUR),
-        };
-      })
+      [...slot.players, ...slot.queue].map((userId, position) => ({
+        id: `${slot.id}-${userId}`,
+        slotId: slot.id,
+        userId,
+        position,
+        createdAt: new Date(slot.signupsFrom + position * HOUR),
+      }))
     )
   );
 
@@ -1455,24 +1431,13 @@ export const seed = async (db: Db, now = new Date()): Promise<void> => {
     SEED_SESSIONS.flatMap((s) => {
       const signupsFrom = wednesday(now, s.week, "19:00").getTime() - 14 * DAY;
       const { attending = [], waitlisted = [] } = s.listeners ?? {};
-      return [
-        ...attending.map((userId, position) => ({
-          sessionId: s.id,
-          userId,
-          status: "ATTENDING" as const,
-          position,
-          createdAt: new Date(signupsFrom + position * HOUR),
-        })),
-        ...waitlisted.map((userId, position) => ({
-          sessionId: s.id,
-          userId,
-          status: "WAITLISTED" as const,
-          position,
-          createdAt: new Date(
-            signupsFrom + (attending.length + position) * HOUR
-          ),
-        })),
-      ];
+      // One sequence; the first `listenerCapacity` attend, the rest wait.
+      return [...attending, ...waitlisted].map((userId, position) => ({
+        sessionId: s.id,
+        userId,
+        position,
+        createdAt: new Date(signupsFrom + position * HOUR),
+      }));
     })
   );
 };
