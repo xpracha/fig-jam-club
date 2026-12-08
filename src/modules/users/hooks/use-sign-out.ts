@@ -4,10 +4,10 @@ import { useRouter } from "next/navigation";
 import { useTransition } from "react";
 import { toast } from "sonner";
 
-import { Button } from "@/components/ui/button";
 import { authClient } from "@/lib/auth-client";
 
-export const SignOutButton = () => {
+// useSignOut — signs the user out and takes them to the home page
+export const useSignOut = () => {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
 
@@ -23,9 +23,5 @@ export const SignOutButton = () => {
       router.refresh();
     });
 
-  return (
-    <Button variant="ghost" size="sm" disabled={isPending} onClick={signOut}>
-      Log out
-    </Button>
-  );
+  return { signOut, isPending };
 };

@@ -95,6 +95,25 @@ const DropdownMenuItem = ({
   />
 );
 
+// A menu row that navigates: render it as a Next <Link> with
+// `render={<Link href="/profile" />}`. Closes the menu on click, like items do.
+const DropdownMenuLinkItem = ({
+  className,
+  closeOnClick = true,
+  ...props
+}: MenuPrimitive.LinkItem.Props) => (
+  <MenuPrimitive.LinkItem
+    data-slot="dropdown-menu-link-item"
+    closeOnClick={closeOnClick}
+    className={cn(
+      itemBase,
+      "aria-[current=page]:decoration-cta cursor-pointer aria-[current=page]:font-bold aria-[current=page]:underline aria-[current=page]:decoration-2 aria-[current=page]:underline-offset-4",
+      className
+    )}
+    {...props}
+  />
+);
+
 const DropdownMenuSub = ({ ...props }: MenuPrimitive.SubmenuRoot.Props) => (
   <MenuPrimitive.SubmenuRoot data-slot="dropdown-menu-sub" {...props} />
 );
@@ -228,6 +247,7 @@ export {
   DropdownMenuGroup,
   DropdownMenuLabel,
   DropdownMenuItem,
+  DropdownMenuLinkItem,
   DropdownMenuCheckboxItem,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
