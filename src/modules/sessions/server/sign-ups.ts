@@ -14,7 +14,8 @@ import { joinQueue, leaveQueue, signOut, signUp } from "../lib/sign-ups";
 import type { SignUpResult } from "../lib/sign-ups";
 import type { SlotChange, SlotChangeInput } from "../schemas";
 import type { SetlistSlot } from "../types";
-import { hiddenDrafts, withSetlist } from "./shared";
+import { withSetlist } from "./constants";
+import { hiddenDrafts } from "./shared";
 
 // toSlotPerson — the user as shown in a slot
 const toSlotPerson = (user: CurrentUser): SlotPerson => {

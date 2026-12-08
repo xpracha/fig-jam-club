@@ -26,7 +26,8 @@ import type {
   SetlistSongSession,
   UpcomingSession,
 } from "../types";
-import { hiddenDrafts, withSetlist } from "./shared";
+import { DAY_MS, PAST_SESSIONS_TAG, withSetlist } from "./constants";
+import { hiddenDrafts } from "./shared";
 
 export const getEditableSession = async (
   id: string
@@ -108,9 +109,6 @@ export const getNextSession = async (
   return row ? toUpcomingSession(toSessionDetail(row)) : null;
 };
 
-// PAST_SESSIONS_TAG — cache tag of the finished sessions
-export const PAST_SESSIONS_TAG = "past-sessions";
-
 // getPastSessions — the latest finished sessions with their setlists
 export const getPastSessions = async (
   limit: number
@@ -128,8 +126,6 @@ export const getPastSessions = async (
 
   return rows.map((row) => toPastSession(toSessionDetail(row)));
 };
-
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 // getSessionsInMonth — sessions the viewer may see that start in the month
 export const getSessionsInMonth = async (
