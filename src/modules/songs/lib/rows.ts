@@ -14,10 +14,14 @@ interface VoteRow {
   userId: string;
 }
 
-// CatalogueSongRow — a song with its author and voters
+// CatalogueSongRow — a song with its suggestion's author and voters; no
+// suggestion for a song a manager put straight on a setlist
 export type CatalogueSongRow = SongRow & {
-  author: SongPerson | null;
-  votes: VoteRow[];
+  suggestion: {
+    suggestedAt: Date;
+    author: SongPerson | null;
+    votes: VoteRow[];
+  } | null;
 };
 
 // toCatalogueSong — song row to the song agenda's catalogue entry
@@ -31,9 +35,9 @@ export const toCatalogueSong = (row: CatalogueSongRow): AgendaSong => ({
   externalSource: row.externalSource,
   externalId: row.externalId,
   link: row.link,
-  suggestedBy: row.author,
-  suggestedAt: row.createdAt.toISOString(),
-  voterIds: row.votes.map((vote) => vote.userId),
+  suggestedBy: row.suggestion?.author ?? null,
+  suggestedAt: (row.suggestion?.suggestedAt ?? row.createdAt).toISOString(),
+  voterIds: row.suggestion?.votes.map((vote) => vote.userId) ?? [],
 });
 
 // toSong — song row to a song on a setlist
@@ -46,10 +50,10 @@ export const toSong = (row: SongRow): Song => ({
   genre: row.genre ?? undefined,
 });
 
-// toVotedSong — song row to a setlist candidate with its vote count
+// toVotedSong — song row to a setlist candidate with its suggestion's vote count
 export const toVotedSong = (
-  row: SongRow & { votes: VoteRow[] }
+  row: SongRow & { suggestion: { votes: VoteRow[] } | null }
 ): SessionAgendaSong => ({
   ...toSong(row),
-  votes: row.votes.length,
+  votes: row.suggestion?.votes.length ?? 0,
 });

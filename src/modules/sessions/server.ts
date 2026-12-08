@@ -121,7 +121,9 @@ export const getEditableSession = async (
 
 /** Songs agenda, most-voted first. */
 export const getSongAgenda = async (): Promise<AgendaSong[]> => {
-  const rows = await db.query.song.findMany({ with: { votes: true } });
+  const rows = await db.query.song.findMany({
+    with: { suggestion: { with: { votes: { columns: { userId: true } } } } },
+  });
   return rows.map(toVotedSong).toSorted((a, b) => b.votes - a.votes);
 };
 
@@ -359,9 +361,8 @@ const catalogueSongIds = async (
               title: item.title,
               artist: item.artist,
               genre: item.genre || null,
+              // Put straight on a setlist: a song without a suggestion.
               link: item.link || null,
-              // Put straight on a setlist, not suggested by anyone.
-              suggestedBy: null,
             }))
           )
           .returning({ id: song.id });

@@ -1,11 +1,16 @@
 // @vitest-environment node
 // Node, not jsdom: the database client needs Node's build of @libsql/client.
-import { and, eq, isNotNull } from "drizzle-orm";
+import { eq, isNotNull } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { CurrentUser } from "@/modules/users/types";
 import { db } from "@/server/db";
-import { setlistItem, song, songVote } from "@/server/db/schema";
+import {
+  setlistItem,
+  song,
+  songSuggestion,
+  songVote,
+} from "@/server/db/schema";
 import { resetTestDb } from "@/server/db/test-db";
 import { sendEmails } from "@/server/email";
 
@@ -208,11 +213,18 @@ describe("getSongGenres", () => {
   });
 });
 
-const hasVoted = async (songId: string, userId: string) =>
-  (await db.$count(
-    songVote,
-    and(eq(songVote.songId, songId), eq(songVote.userId, userId))
-  )) === 1;
+// votesOf — the song's upvotes, through its suggestion
+const votesOf = (songId: string) =>
+  db
+    .select({ userId: songVote.userId })
+    .from(songVote)
+    .innerJoin(songSuggestion, eq(songSuggestion.id, songVote.suggestionId))
+    .where(eq(songSuggestion.songId, songId));
+
+const hasVoted = async (songId: string, userId: string) => {
+  const votes = await votesOf(songId);
+  return votes.some((vote) => vote.userId === userId);
+};
 
 describe("toggleSongVote", () => {
   it("adds a vote, and takes it back on the second call (SONG-4)", async () => {
@@ -257,13 +269,14 @@ describe("removeSong", () => {
     });
   });
 
-  it("deletes the song together with its votes", async () => {
+  it("deletes the suggestion with its votes and keeps the song", async () => {
     // "Dreams" has four votes.
     await removeSong("song-dreams");
-    expect(await db.$count(song, eq(song.id, "song-dreams"))).toBe(0);
-    expect(await db.$count(songVote, eq(songVote.songId, "song-dreams"))).toBe(
-      0
-    );
+    expect(await db.$count(song, eq(song.id, "song-dreams"))).toBe(1);
+    expect(
+      await db.$count(songSuggestion, eq(songSuggestion.songId, "song-dreams"))
+    ).toBe(0);
+    expect(await votesOf("song-dreams")).toEqual([]);
   });
 });
 
