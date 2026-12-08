@@ -1,3 +1,4 @@
+import { PageContainer } from "@/components/page-container";
 import { Badge } from "@/components/ui/badge";
 import {
   Card,
@@ -46,10 +47,7 @@ const SongCardSkeleton = () => (
 
 // SessionLoadingPage — skeleton of the session detail page
 const SessionLoadingPage = () => (
-  <main
-    aria-busy
-    className="mx-auto flex w-full max-w-6xl flex-col gap-8 px-4 py-8"
-  >
+  <PageContainer aria-busy className="gap-8">
     <output className="sr-only">Loading session…</output>
 
     <div className="flex flex-col gap-6 sm:flex-row sm:items-start sm:justify-between">
@@ -107,7 +105,7 @@ const SessionLoadingPage = () => (
         <SongCardSkeleton key={index} />
       ))}
     </section>
-  </main>
+  </PageContainer>
 );
 
 export default SessionLoadingPage;

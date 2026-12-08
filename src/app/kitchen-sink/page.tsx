@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 
 import { MonthCalendar } from "@/components/calendar/month-calendar";
+import { PageContainer } from "@/components/page-container";
 import { SetlistRow } from "@/components/setlist-row";
 import { AuthButtons } from "@/components/site-header/auth-buttons";
 import { MainNavigation } from "@/components/site-header/main-navigation";
@@ -101,7 +102,7 @@ export default function KitchenSinkPage() {
 
   return (
     <>
-      <main className="mx-auto flex max-w-6xl flex-col gap-14 px-4 py-10 sm:px-6">
+      <PageContainer className="gap-14">
         <header className="flex flex-col gap-4">
           <p className="type-mono text-muted-foreground">
             Design system · v0.1
@@ -420,7 +421,7 @@ export default function KitchenSinkPage() {
             </CardFooter>
           </Card>
         </Section>
-      </main>
+      </PageContainer>
 
       <section className="flex flex-col gap-6 pb-16">
         <h2 className="type-heading-lg mx-auto w-full max-w-6xl px-4 sm:px-6">

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Suspense } from "react";
 
+import { PageContainer } from "@/components/page-container";
 import {
   formatYearMonth,
   parseYearMonth,
@@ -59,7 +60,7 @@ const SessionsPage = async ({ searchParams }: PageProps<"/sessions">) => {
     toZonedYearMonth(now, CLUB_TIME_ZONE);
 
   return (
-    <main className="mx-auto flex w-full max-w-6xl flex-col gap-8 px-4 py-10 sm:px-6">
+    <PageContainer className="gap-8">
       <div className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
         <div className="flex flex-col gap-1">
           <h1 className="type-heading-xl">Sessions</h1>
@@ -88,7 +89,7 @@ const SessionsPage = async ({ searchParams }: PageProps<"/sessions">) => {
           <NextSessions now={now} />
         </Suspense>
       </section>
-    </main>
+    </PageContainer>
   );
 };
 

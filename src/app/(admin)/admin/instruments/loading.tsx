@@ -1,3 +1,4 @@
+import { PageContainer } from "@/components/page-container";
 import { Card } from "@/components/ui/card";
 import { Skeleton, SkeletonText } from "@/components/ui/skeleton";
 import {
@@ -12,10 +13,7 @@ import {
 const INSTRUMENT_PLACEHOLDERS = 6;
 
 const AdminInstrumentsLoadingPage = () => (
-  <main
-    aria-busy
-    className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-10 sm:px-6"
-  >
+  <PageContainer aria-busy>
     <output className="sr-only">Loading instruments…</output>
 
     <div className="flex max-w-2xl flex-col gap-3">
@@ -65,7 +63,7 @@ const AdminInstrumentsLoadingPage = () => (
         </TableBody>
       </Table>
     </Card>
-  </main>
+  </PageContainer>
 );
 
 export default AdminInstrumentsLoadingPage;

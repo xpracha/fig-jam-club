@@ -40,6 +40,7 @@ export const RoleSelect = ({ user, disabled = false }: RoleSelectProps) => {
   return (
     <NativeSelect
       aria-label={`Role of ${fullName}`}
+      className="min-w-44"
       value={role}
       disabled={disabled || isPending}
       onChange={(e) => change(e.currentTarget.value)}

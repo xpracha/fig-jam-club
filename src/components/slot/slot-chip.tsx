@@ -117,7 +117,7 @@ export const SlotChip = ({
             aria-expanded={expanded}
             aria-controls={placesId}
             onClick={() => setExpanded((open) => !open)}
-            className="focus-ring flex shrink-0 items-center gap-1 rounded-sm font-semibold hover:underline"
+            className="focus-ring flex shrink-0 items-center gap-1 self-stretch rounded-sm font-semibold hover:underline"
           >
             {players.length}/{capacity} signed up
             <ChevronDownIcon

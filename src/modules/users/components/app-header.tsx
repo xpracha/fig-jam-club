@@ -44,7 +44,7 @@ const UserActions = async ({ showDashboard = false }: UserActionsProps) => {
   const user = await getSignedInUser();
   if (!user) {
     return (
-      <div className="hidden items-center gap-2 sm:flex">
+      <div className="hidden items-center gap-2 lg:flex">
         <AuthButtons />
       </div>
     );
@@ -53,7 +53,7 @@ const UserActions = async ({ showDashboard = false }: UserActionsProps) => {
   return (
     <>
       {showDashboard && user.status === "APPROVED" && (
-        <ButtonLink href="/songs" variant="cta" className="hidden sm:flex">
+        <ButtonLink href="/songs" variant="cta" className="hidden lg:flex">
           Dashboard
         </ButtonLink>
       )}

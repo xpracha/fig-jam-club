@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 
+import { PageContainer } from "@/components/page-container";
 import { ButtonLink } from "@/components/ui/button-link";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -49,10 +50,10 @@ const WaitingContent = async () => {
 // but its profile sends it here (src/proxy.ts).
 export default function WaitingPage() {
   return (
-    <main className="mx-auto flex w-full max-w-6xl flex-col items-center px-4 py-10 sm:px-6">
+    <PageContainer className="items-center">
       <Suspense fallback={<Skeleton className="h-64 w-full max-w-lg" />}>
         <WaitingContent />
       </Suspense>
-    </main>
+    </PageContainer>
   );
 }

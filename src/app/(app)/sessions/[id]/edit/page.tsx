@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 
+import { PageContainer } from "@/components/page-container";
 import { listCategories } from "@/modules/instruments/server";
 import { SessionEditor } from "@/modules/sessions/components/session-editor/session-editor";
 import { SessionEditorSkeleton } from "@/modules/sessions/components/session-editor/session-editor-skeleton";
@@ -62,10 +63,10 @@ const EditSessionContent = async ({ params }: EditSessionPageProps) => {
 // Create / edit a jam session (Figma: 04 Session editor). Data is mocked for now.
 export default function EditSessionPage(props: EditSessionPageProps) {
   return (
-    <main className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6">
+    <PageContainer>
       <Suspense fallback={<SessionEditorSkeleton />}>
         <EditSessionContent {...props} />
       </Suspense>
-    </main>
+    </PageContainer>
   );
 }
