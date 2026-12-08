@@ -227,7 +227,7 @@ describe("countPlayersByCategory", () => {
 
 describe("removeCategoryFromProfiles", () => {
   it("takes the instrument off every profile and keeps the others", async () => {
-    await removeCategoryFromProfiles("bass");
+    await db.transaction((tx) => removeCategoryFromProfiles(tx, "bass"));
     const counts = await countPlayersByCategory();
     expect(counts.has("bass")).toBe(false);
     await expect(getUserProfile(SEED_VIEWER_ID)).resolves.toMatchObject({

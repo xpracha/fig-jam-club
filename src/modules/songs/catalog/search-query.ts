@@ -28,4 +28,7 @@ export const catalogSearchQuery = (query: string) =>
     placeholderData: keepPreviousData,
     // Results of a search hardly change; don't ask the catalog again for a while.
     staleTime: 5 * 60 * 1000,
+    // A failed search shows "add it manually" at once (NFR-2); retrying a
+    // 502 or a catalog timeout would keep "Searching…" up for seconds.
+    retry: false,
   });

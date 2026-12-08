@@ -18,7 +18,7 @@ const MyJamsContent = async () => {
   // getCurrentUser reads the request headers, so "now" is the request time.
   const jams = await listMyJams(user.id, new Date());
 
-  return <MyJamsList initialJams={jams} />;
+  return <MyJamsList jams={jams} />;
 };
 
 // Member's own upcoming sessions (Figma: 05 My jams, SIGN-6).

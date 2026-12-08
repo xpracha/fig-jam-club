@@ -15,7 +15,7 @@ import type { MySignup } from "../types";
 
 interface MySignupRowProps {
   signup: MySignup;
-  /** Sign-ups are closed, or the sign-out is being saved. */
+  /** Sign-ups are closed. */
   disabled?: boolean;
   /** Sign out of the slot, or leave the substitute queue. */
   onLeave: () => void;
