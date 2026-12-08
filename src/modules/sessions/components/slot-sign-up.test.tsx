@@ -1,5 +1,6 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { toast } from "sonner";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { changeSlotAction } from "../actions";
@@ -11,6 +12,7 @@ import { SlotSignUpProvider } from "./slot-sign-up-provider";
 import { SongCard } from "./song-card";
 import { YourSlotsCard } from "./your-slots-card";
 
+vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 vi.mock("../actions", () => ({
   changeSlotAction: vi.fn(),
 }));
@@ -71,6 +73,22 @@ describe("SetlistSlotChip", () => {
       itemId: "1",
       instrument: target.instrument,
     });
+  });
+
+  it("shows a toast instead of the error page when the change fails", async () => {
+    vi.mocked(changeSlotAction).mockRejectedValue(new Error("database busy"));
+    chip(drums);
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "Sign up: Drums" })
+    );
+
+    expect(toast.error).toHaveBeenCalledWith(
+      "The change couldn't be saved. Try again."
+    );
+    expect(
+      screen.getByRole("button", { name: "Sign up: Drums" })
+    ).toBeEnabled();
   });
 
   it("asks before signing out, then signs out", async () => {

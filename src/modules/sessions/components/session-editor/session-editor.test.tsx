@@ -6,6 +6,7 @@ import {
   within,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { toast } from "sonner";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
@@ -26,6 +27,9 @@ import { SessionEditor } from "./session-editor";
 
 const router = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
+vi.mock("sonner", () => ({
+  toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() },
+}));
 
 // The state each action leads to; the real action asks the database.
 const NEXT_STATE = {
@@ -687,6 +691,23 @@ describe("SessionEditor", () => {
     await user.click(screen.getByRole("button", { name: "Save" }));
 
     expect(await screen.findByText("Venue is required")).toBeVisible();
+  });
+
+  it("keeps the form and shows a toast when saving fails unexpectedly", async () => {
+    vi.mocked(updateSessionAction).mockRejectedValue(new Error("network down"));
+    const user = renderEditor();
+
+    await user.clear(screen.getByLabelText("Title"));
+    await user.type(screen.getByLabelText("Title"), "Funk Night");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() => {
+      expect(toast.error).toHaveBeenCalledWith(
+        "The session couldn't be saved. Try again."
+      );
+    });
+    expect(toast.success).not.toHaveBeenCalled();
+    expect(screen.getByLabelText("Title")).toHaveValue("Funk Night");
   });
 
   it("creates a new session and opens it in the editor", async () => {

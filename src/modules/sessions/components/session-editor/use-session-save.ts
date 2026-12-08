@@ -6,6 +6,7 @@ import type { FieldPath, UseFormReturn } from "react-hook-form";
 import { toast } from "sonner";
 
 import { createSessionAction, updateSessionAction } from "../../actions";
+import type { SaveSessionResult } from "../../actions";
 import { countSignOuts, formatSignOuts } from "../../lib/sign-outs";
 import { sessionEditHref } from "../../routes";
 import type { SessionFormInput } from "../../schemas";
@@ -35,9 +36,16 @@ export const useSessionSave = (
   // persist — saves the form on the server; false when it was refused or
   // the editor moves to the new session
   const persist = async (values: SessionFormInput): Promise<boolean> => {
-    const result = session.id
-      ? await updateSessionAction(session.id, values)
-      : await createSessionAction(values);
+    let result: SaveSessionResult;
+    try {
+      result = session.id
+        ? await updateSessionAction(session.id, values)
+        : await createSessionAction(values);
+    } catch {
+      // An unexpected failure (database, network): the form keeps its values.
+      toast.error("The session couldn't be saved. Try again.");
+      return false;
+    }
     if (!result.ok) {
       for (const [field, message] of Object.entries(result.fieldErrors ?? {})) {
         form.setError(field as FieldPath<SessionFormInput>, { message });
