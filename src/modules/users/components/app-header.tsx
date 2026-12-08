@@ -13,7 +13,6 @@ import { ButtonLink } from "@/components/ui/button-link";
 
 import { getAppNav } from "../app-nav";
 import { getCurrentUser } from "../server";
-import { SignOutButton, SignOutMenuItem } from "./sign-out-button";
 import { UserMenu } from "./user-menu";
 
 interface UserNavProps {
@@ -34,7 +33,7 @@ interface UserActionsProps {
 }
 
 // UserActions — right-hand header actions for the current user. On phones
-// only the avatar stays; the rest is in the hamburger menu (UserMobileMenu).
+// only the avatar menu stays; the rest is in the hamburger menu (UserMobileMenu).
 const UserActions = async ({ showDashboard = false }: UserActionsProps) => {
   const user = await getCurrentUser();
   if (!user) {
@@ -53,15 +52,12 @@ const UserActions = async ({ showDashboard = false }: UserActionsProps) => {
         </ButtonLink>
       )}
       <UserMenu user={user} />
-      <div className="hidden sm:flex">
-        <SignOutButton />
-      </div>
     </>
   );
 };
 
 // UserMobileMenu — the hamburger menu: the same links as UserNav, plus the
-// actions UserActions hides on phones
+// actions UserActions hides on phones (Log out is in the avatar menu)
 const UserMobileMenu = async ({
   signedOutItems,
   showDashboard = false,
@@ -81,7 +77,6 @@ const UserMobileMenu = async ({
       {showDashboard && (
         <MobileMenuLink href="/songs">Dashboard</MobileMenuLink>
       )}
-      <SignOutMenuItem />
     </MobileMenu>
   );
 };
