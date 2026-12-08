@@ -1,9 +1,37 @@
 import { render, screen, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import userEvent from "@testing-library/user-event";
+import type { ComponentProps } from "react";
+import { describe, expect, it, vi } from "vitest";
+
+import { UrlPendingProvider, UrlPendingRegion } from "@/lib/url-pending";
 
 import type { SessionState, SessionSummary } from "../types";
 import { MonthNav } from "./month-nav";
 import { SessionsCalendar } from "./sessions-calendar";
+
+const push = vi.fn(() => Promise.withResolvers<null>().promise);
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
+vi.mock("next/link", () => ({
+  default: ({
+    href,
+    children,
+    onNavigate,
+    ...props
+  }: ComponentProps<"a"> & {
+    onNavigate?: (event: { preventDefault: () => void }) => void;
+  }) => (
+    <a
+      href={href}
+      {...props}
+      onClick={(event) => {
+        event.preventDefault();
+        onNavigate?.({ preventDefault: vi.fn() });
+      }}
+    >
+      {children}
+    </a>
+  ),
+}));
 
 const OCTOBER = { year: 2026, month: 10 };
 const NOW = new Date("2026-10-20T12:00:00+02:00");
@@ -129,5 +157,37 @@ describe("MonthNav", () => {
     expect(
       screen.getByRole("link", { name: "Next month, January 2027" })
     ).toHaveAttribute("href", "/sessions?month=2027-01");
+  });
+
+  it("spins the clicked chevron and dims the calendar while the month loads", async () => {
+    const user = userEvent.setup();
+    render(
+      <UrlPendingProvider>
+        <MonthNav month={OCTOBER} />
+        <UrlPendingRegion>
+          <SessionsCalendar month={OCTOBER} now={NOW} sessions={[]} />
+        </UrlPendingRegion>
+      </UrlPendingProvider>
+    );
+    const next = screen.getByRole("link", {
+      name: "Next month, November 2026",
+    });
+    const previous = screen.getByRole("link", {
+      name: "Previous month, September 2026",
+    });
+    const region = screen.getByRole("navigation", {
+      name: "Month",
+    }).nextElementSibling;
+
+    expect(region).toHaveAttribute("aria-busy", "false");
+
+    await user.click(next);
+
+    expect(push).toHaveBeenCalledWith("/sessions?month=2026-11", {
+      scroll: false,
+    });
+    expect(region).toHaveAttribute("aria-busy", "true");
+    expect(next.querySelector('[data-slot="spinner"]')).toBeInTheDocument();
+    expect(previous.querySelector('[data-slot="spinner"]')).toBeNull();
   });
 });
