@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 
 import { MonthCalendar } from "@/components/calendar/month-calendar";
 import { NotFoundState } from "@/components/not-found-state";
 import { PageBreadcrumbs } from "@/components/page-breadcrumbs";
 import { PasswordInput } from "@/components/password-input";
+import { SearchBar } from "@/components/search-bar";
 import { SetlistRow } from "@/components/setlist-row";
 import { SiteFooter } from "@/components/site-footer";
 import { AuthButtons } from "@/components/site-header/auth-buttons";
@@ -66,10 +68,7 @@ import { VoteButton } from "@/components/vote-button";
 import { SessionStateBadge } from "@/modules/sessions/components/session-state-badge";
 import { SessionStatusBadge } from "@/modules/sessions/components/session-status-badge";
 import type { SessionState } from "@/modules/sessions/types";
-import {
-  AgendaSearch,
-  FilterMenu,
-} from "@/modules/songs/components/agenda-controls";
+import { FilterMenu } from "@/modules/songs/components/agenda-controls";
 import { AgendaTabs } from "@/modules/songs/components/agenda-tabs";
 import {
   RowNumber,
@@ -78,7 +77,6 @@ import {
   SongTableEmpty,
   SongTableSkeleton,
 } from "@/modules/songs/components/song-table";
-import { parseAgendaParams } from "@/modules/songs/schemas";
 import { getAppNav } from "@/modules/users/app-nav";
 import { UserMenu } from "@/modules/users/components/user-menu";
 import { UserStatusBadge } from "@/modules/users/components/user-status-badge";
@@ -508,12 +506,25 @@ export default function KitchenSinkPage() {
               />
             </Row>
           </Section>
-          <Section title="Song agenda controls">
+          <Section title="Search bar">
+            <p className="text-muted-foreground text-sm">
+              Keeps the text in <code>?q=</code> of the current page, so it
+              works here too.
+            </p>
+            <Suspense
+              fallback={<Skeleton className="h-18 w-full sm:max-w-md" />}
+            >
+              <SearchBar
+                label="Search"
+                placeholder="Search by title or artist…"
+              />
+            </Suspense>
+          </Section>
+          <Section title="Song agenda filters">
             <p className="text-muted-foreground text-sm">
               They change the URL of /songs, so using them here opens that page.
             </p>
             <div className="flex flex-wrap items-end gap-3">
-              <AgendaSearch params={parseAgendaParams({})} />
               <FilterMenu
                 label="Genre"
                 value=""
