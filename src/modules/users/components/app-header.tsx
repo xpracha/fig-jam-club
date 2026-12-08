@@ -4,6 +4,7 @@ import { AuthButtons } from "@/components/site-header/auth-buttons";
 import { MainNavigation } from "@/components/site-header/main-navigation";
 import {
   MobileMenu,
+  MobileMenuGroup,
   MobileMenuLink,
 } from "@/components/site-header/mobile-menu";
 import type { NavItem } from "@/components/site-header/nav-items";
@@ -63,7 +64,7 @@ const UserActions = async ({ showDashboard = false }: UserActionsProps) => {
 
 // UserMobileMenu — the hamburger menu: the same links as UserNav, plus the
 // actions UserActions hides on phones (Log out is in the avatar menu)
-const UserMobileMenu = async ({
+export const UserMobileMenu = async ({
   signedOutItems,
   showDashboard = false,
 }: UserNavProps & UserActionsProps) => {
@@ -73,6 +74,16 @@ const UserMobileMenu = async ({
       <MobileMenu items={signedOutItems ?? []}>
         <MobileMenuLink href="/login">Log in</MobileMenuLink>
         <MobileMenuLink href="/signup">Sign up</MobileMenuLink>
+      </MobileMenu>
+    );
+  }
+
+  if (user.status === "PENDING") {
+    return (
+      <MobileMenu items={[]}>
+        <MobileMenuGroup label="Waiting for approval">
+          <MobileMenuLink href="/waiting">What happens next</MobileMenuLink>
+        </MobileMenuGroup>
       </MobileMenu>
     );
   }

@@ -2,7 +2,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
-import { MobileMenu, MobileMenuLink } from "./mobile-menu";
+import { MobileMenu, MobileMenuGroup, MobileMenuLink } from "./mobile-menu";
 import type { NavItem } from "./nav-items";
 
 vi.mock("next/navigation", () => ({ usePathname: () => "/songs" }));
@@ -63,5 +63,25 @@ describe("MobileMenu", () => {
       expect(screen.queryByRole("menu")).not.toBeInTheDocument()
     );
     expect(button).toHaveFocus();
+  });
+
+  it("shows a labelled group of rows", async () => {
+    const user = userEvent.setup();
+    render(
+      <MobileMenu items={[]}>
+        <MobileMenuGroup label="Waiting for approval">
+          <MobileMenuLink href="/waiting">What happens next</MobileMenuLink>
+        </MobileMenuGroup>
+      </MobileMenu>
+    );
+
+    await user.click(screen.getByRole("button", { name: "Open menu" }));
+
+    const group = await screen.findByRole("group", {
+      name: "Waiting for approval",
+    });
+    expect(group).toContainElement(
+      screen.getByRole("menuitem", { name: "What happens next" })
+    );
   });
 });
