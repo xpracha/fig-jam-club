@@ -17,7 +17,7 @@ The platform runs a student music club: managers publish themed jam sessions wit
 
 **Priorities** used below: **PV247** = required for the course project (PV247), **Must** = planned for the MVP, **Should** = planned for the first release if time allows, **Could** = later.
 
-**Current scope:** the PV247 course project. Requirements marked **PV247** are in scope, including the features already in progress that were moved up from Must, Should or Could (instrument inventory, setlist ordering, cancelling sessions, My jams, My sessions, listeners, open-slot overview, default session instruments). Requirements marked Must, Should or Could are planned for later and are not implemented now, e.g. MUNI login, member directory, song materials, gallery, session polls, .ics export, reminders and club settings. Rows of the permission table that belong to later features are marked *(later)*.
+**Current scope:** the PV247 course project. Requirements marked **PV247** are in scope, including the features already in progress that were moved up from Must, Should or Could (instrument inventory, setlist ordering, cancelling sessions, My jams, My sessions, listeners, open-slot overview, quick slot setup for all songs). Requirements marked Must, Should or Could are planned for later and are not implemented now, e.g. MUNI login, member directory, song materials, gallery, session polls, .ics export, reminders and club settings. Rows of the permission table that belong to later features are marked *(later)*.
 
 ## 2. Roles and permissions
 
@@ -31,8 +31,8 @@ There is no rejected or blocked status: rejecting an account and removing a user
 Three roles, for approved accounts only:
 
 - **Member** (the default on approval) – signs up to play or listen, suggests and upvotes songs.
-- **Session manager** – creates jam sessions and manages **only the sessions they manage**, from the My sessions page; also manages the song agenda. Has no access to the admin section and cannot manage people or the instrument inventory.
-- **Admin** – everything, including every session (from My sessions and Admin → Sessions), users and the instrument inventory.
+- **Session manager** – creates jam sessions and manages **only the sessions they manage**, from the My sessions page; also manages the song agenda. Has no access to the admin section and cannot manage people, instrument categories or the club's inventory.
+- **Admin** – everything, including every session (from My sessions and Admin → Sessions), users, instrument categories and the club's inventory.
 
 | Permission | Pending | Member | Session manager | Admin |
 | --- | --- | --- | --- | --- |
@@ -46,7 +46,7 @@ Three roles, for approved accounts only:
 | Edit, publish and cancel any session; open the admin section | No | No | No | Yes |
 | Manage song agenda (edit, remove, move to played) | No | No | Yes | Yes |
 | Approve or reject accounts, assign roles, delete users | No | No | No | Yes |
-| Manage instrument inventory | No | No | No | Yes |
+| Manage instrument categories and the club's inventory | No | No | No | Yes |
 | View gallery *(later)* | Yes | Yes | Yes | Yes |
 | Vote in session polls *(later)* | No | Yes | Yes | Yes |
 | Read and upload song materials *(later)* | No | Signed-up musicians of that session | Yes | Yes |
@@ -75,12 +75,15 @@ Three roles, for approved accounts only:
 | PROF-3 | Members can see other members' profiles and filter them by instrument. | Must |
 | PROF-4 | Extended profile (skill level, genres, "open to joining a band"). | Could |
 
-### 3.3 Instrument inventory
+### 3.3 Instruments and club inventory
+
+Instrument categories are the instruments the app knows: members pick them in their profile and setlist slots are for them. The club's inventory is separate: which of them the club owns, and how many.
 
 | ID | Requirement | Priority |
 | --- | --- | --- |
-| INST-1 | Admin adds, renames and removes instruments (e.g. Vocals, Guitar, Bass, Drums, Keys). | PV247 |
-| INST-2 | Removing an instrument does not delete it from past sessions; it is only hidden for new ones. | PV247 |
+| INST-1 | Admin adds, renames and removes instrument categories (e.g. Vocals, Guitar, Bass, Drums, Keys). | PV247 |
+| INST-2 | Removing a category does not delete it from past sessions; it is hidden for new sessions and profiles and removed from members' profiles. | PV247 |
+| INST-3 | Admin keeps the club's inventory: which categories the club owns and how many pieces (e.g. 2 guitars). Removing an item from the inventory does not affect profiles or sessions. The quantity is informational for now. | PV247 |
 
 ### 3.4 Song agenda
 
@@ -94,7 +97,7 @@ One global list where members collect songs they would like to play or hear.
 | SONG-4 | Members upvote suggestions, one vote per member per song, and can take the vote back. | PV247 |
 | SONG-5 | The list is sorted by votes by default and can be searched and sorted by other parameters (genre, artist, etc.). | PV247 |
 | SONG-6 | Songs already on an upcoming setlist are marked "on setlist" with a link to the session. | PV247 |
-| SONG-7 | After a session is archived, its songs move to a separate "Played" list showing when they were played. | PV247 |
+| SONG-7 | After a session takes place, its songs move to a separate "Played" list showing when they were played (see section 4). | PV247 |
 | SONG-8 | Each song has a 30-second preview player (from Deezer). | Could |
 | SONG-9 | Managers can edit or remove suggestions. | PV247 |
 
@@ -104,14 +107,14 @@ One global list where members collect songs they would like to play or hear.
 | --- | --- | --- |
 | JAM-1 | A manager creates a session with title, theme, date and time, venue, description and listener capacity. The creator becomes the session's manager. | PV247 |
 | JAM-2 | A manager builds the setlist for the session by chosing songs from song agenda (most-voted first), by Deezer search, or manually. | PV247 |
-| JAM-3 | Each setlist song gets one slot per inventory instrument by default; the manager removes slots, adds slots and sets capacity per slot. | PV247 |
+| JAM-3 | The manager sets the slots of each setlist song separately: a new song has no slots; "Add slot" picks an active instrument category and a capacity (at least 1). A song has at most one slot per category (two guitars = one Guitar slot with capacity 2). The manager can change a slot's capacity or remove it; lowering the capacity signs out the players over it, removing a slot signs out everyone in it (JAM-8). | PV247 |
 | JAM-4 | The manager orders the setlist. | PV247 |
 | JAM-5 | Per setlist song, the manager sets key and tempo. | PV247 |
 | JAM-6 | Publishing the setlist opens sign-ups (see section 4). | PV247 |
 | JAM-7 | The session page shows a "Full" indicator when all slots, or all listener places, are taken. | PV247 |
 | JAM-8 | Removing a song or slot after sign-ups opened notifies the people signed up for it. | PV247 |
 | JAM-9 | A manager can cancel a session; everyone signed up is notified. | PV247 |
-| JAM-10 | A manager can set a custom list of instrument slots for all setlist songs at once by a quick action. | PV247 |
+| JAM-10 | A quick action adds a list of slots (category and capacity) to all setlist songs at once; songs that already have a slot for a category keep it unchanged. Nothing is stored for the session itself. | PV247 |
 | JAM-11 | A "My sessions" page lists the upcoming sessions the user manages (for an admin: every session), including drafts, with links to edit them. A session manager can open, edit, publish and cancel only the sessions they manage; the server checks this for every action. | PV247 |
 
 ### 3.6 Musician sign-ups and substitutes
@@ -172,11 +175,16 @@ A public showcase of the club, separate from sessions.
 
 ## 4. Jam session lifecycle
 
-1. **Created** – draft visible only to its manager and admins: basic info, capacity, setlist being built.
-2. **Sign-ups open** – setlist published; members sign up for song slots, join substitute queues and RSVP as listeners. The "Full" indicator appears when slots run out.
-3. **Event** – the jam takes place on the scheduled date.
-4. **Archived** – setlist and lineup stay readable; played songs move to the "Played" list in the song agenda.
-5. **Cancelled** - is a possible end state from any stage before Event (JAM-9).
+The stored state is `jam_session.status`; the stage it shows as is in brackets.
+
+1. **Created** (`DRAFT`) – draft visible only to its manager and admins: basic info, capacity, setlist being built.
+2. **Sign-ups open** (`SIGNUPS_OPEN`) – setlist published; members sign up for song slots, join substitute queues and RSVP as listeners. The "Full" indicator appears when slots run out.
+3. **Sign-ups closed** (`SIGNUPS_CLOSED`) – still published, but nobody can sign up or out; the manager can reopen sign-ups.
+4. **Event** – the jam takes place on the scheduled date. Not a stored state: it is the session's start time.
+5. **Finished** (`FINISHED`) – the manager marks the session finished after its start time, from Sign-ups open or Sign-ups closed (finishing closes sign-ups). Setlist and lineup stay readable; the session can no longer be edited.
+6. **Cancelled** (`CANCELLED`) – a possible end state from any stage before Finished (JAM-9).
+
+Played songs move to the "Played" list in the song agenda once the session's start time has passed, whether or not the manager has marked it finished; a cancelled or draft session plays nothing (SONG-7).
 
 "Full" is only an indicator shown during sign-ups, not a stage.
 
