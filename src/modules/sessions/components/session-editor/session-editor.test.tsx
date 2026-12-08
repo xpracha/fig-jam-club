@@ -734,6 +734,25 @@ describe("SessionEditor", () => {
     expect(screen.getByLabelText("Title")).toHaveValue("Funk Night");
   });
 
+  it("marks the listener capacity invalid when the server rejects it", async () => {
+    vi.mocked(updateSessionAction).mockResolvedValue({
+      ok: false,
+      error: "Check the highlighted fields",
+      fieldErrors: { listenerCapacity: "Too many listeners for the room" },
+    });
+    const user = renderEditor();
+
+    await user.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(
+      await screen.findByText("Too many listeners for the room")
+    ).toBeVisible();
+    // The visible label names the number, and the number is marked invalid.
+    expect(
+      screen.getByLabelText("Listener capacity", { selector: "input" })
+    ).toHaveAttribute("aria-invalid", "true");
+  });
+
   it("creates a new session and opens it in the editor", async () => {
     const user = renderEditor({ ...DRAFT, id: null });
 

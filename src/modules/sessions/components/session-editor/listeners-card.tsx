@@ -1,9 +1,15 @@
 "use client";
 
+import { useId } from "react";
 import { Controller, useFormContext } from "react-hook-form";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Field, FieldDescription, FieldError } from "@/components/ui/field";
+import {
+  Field,
+  FieldDescription,
+  FieldError,
+  FieldLabel,
+} from "@/components/ui/field";
 import { NumberStepper } from "@/components/ui/number-stepper";
 
 import { LISTENER_CAPACITY_MAX } from "../../schemas";
@@ -28,6 +34,7 @@ export const ListenersCard = ({
   disabled = false,
 }: ListenersCardProps) => {
   const { control } = useFormContext<SessionFormInput>();
+  const capacityId = useId();
   const attending = Math.min(registered, savedCapacity);
   const waiting = registered - attending;
 
@@ -46,11 +53,13 @@ export const ListenersCard = ({
             render={({ field, fieldState }) => (
               <Field data-invalid={fieldState.invalid}>
                 <div className="flex items-center justify-between gap-3">
-                  <span className="text-sm font-semibold" aria-hidden>
+                  <FieldLabel htmlFor={capacityId}>
                     Listener capacity
-                  </span>
+                  </FieldLabel>
                   <NumberStepper
+                    id={capacityId}
                     label="Listener capacity"
+                    aria-invalid={fieldState.invalid}
                     value={field.value}
                     min={0}
                     max={LISTENER_CAPACITY_MAX}

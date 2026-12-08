@@ -453,6 +453,20 @@ export default function KitchenSinkPage() {
                   max={500}
                 />
               </Row>
+              <Row label="Stepper in a Field, invalid">
+                <Field data-invalid orientation="horizontal" className="w-auto">
+                  <FieldLabel htmlFor="ks-stepper-invalid">
+                    Listener capacity
+                  </FieldLabel>
+                  <NumberStepper
+                    id="ks-stepper-invalid"
+                    label="Listener capacity"
+                    defaultValue={600}
+                    max={999}
+                    aria-invalid
+                  />
+                </Field>
+              </Row>
             </div>
           </Section>
           <Section title="Select">
