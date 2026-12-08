@@ -95,10 +95,18 @@ const isRemovable = (song: AgendaSong, viewer: CurrentUser | undefined) => {
 const isVotedByOthers = (song: AgendaSong) =>
   !song.voterIds.every((id) => id === song.suggestedBy?.id);
 
+// denseRank — the place of a vote count among the given ones, most first;
+// equal counts share a place and no number is skipped (5, 5, 3 → 1, 1, 2)
+export const denseRank = (counts: number[]) => {
+  const distinct = [...new Set(counts)].toSorted((a, b) => b - a);
+  return (count: number) => distinct.indexOf(count) + 1;
+};
+
 // toSuggestion — a suggestion as a "Suggestions" row for the viewer
 const toSuggestion = (
   song: AgendaSong,
-  viewer: CurrentUser | undefined
+  viewer: CurrentUser | undefined,
+  rank: number
 ): SongSuggestion => ({
   ...toBase(song),
   fromCatalog: song.externalId !== null,
@@ -106,6 +114,7 @@ const toSuggestion = (
   suggestedBy: song.suggestedBy,
   suggestedAt: song.suggestedAt,
   votes: song.voterIds.length,
+  rank,
   voted: viewer !== undefined && song.voterIds.includes(viewer.id),
   own: viewer !== undefined && song.suggestedBy?.id === viewer.id,
   removable: isRemovable(song, viewer),
@@ -140,8 +149,12 @@ export const toAgenda = (
   now: Date
 ): Agenda => {
   const suggested = new Set(suggestions.map((song) => song.id));
+  // Ranked among all suggestions, so search and filters keep the numbers.
+  const rankOf = denseRank(suggestions.map((song) => song.voterIds.length));
   return {
-    suggestions: suggestions.map((song) => toSuggestion(song, viewer)),
+    suggestions: suggestions.map((song) =>
+      toSuggestion(song, viewer, rankOf(song.voterIds.length))
+    ),
     onSetlist: songs.flatMap((song) => {
       const { upcoming } = findSongSessions(song.id, setlistSongs, now);
       return upcoming.length > 0

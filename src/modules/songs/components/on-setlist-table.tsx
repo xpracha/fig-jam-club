@@ -9,7 +9,6 @@ import type { OnSetlistSong, SessionRef } from "../types";
 import {
   cellClass,
   songCellClass,
-  RowNumber,
   SongInfo,
   SongTable,
   SongTableEmpty,
@@ -17,7 +16,6 @@ import {
 import type { SongTableColumn } from "./song-table";
 
 const COLUMNS: SongTableColumn[] = [
-  { label: "#" },
   { label: "Song" },
   { label: "Genre", className: "hidden lg:table-cell" },
   { label: "Session", className: "hidden md:table-cell" },
@@ -54,9 +52,8 @@ export const OnSetlistTable = ({ rows, filtered }: OnSetlistTableProps) => (
           : "No upcoming setlists yet. Songs move here once their session is published."}
       </SongTableEmpty>
     ) : null}
-    {rows.map((song, index) => (
+    {rows.map((song) => (
       <tr key={song.id}>
-        <RowNumber value={index + 1} />
         {/* A table cell, not a control; its text sits deeper inside SongInfo. */}
         {/* oxlint-disable-next-line jsx-a11y/control-has-associated-label */}
         <td className={songCellClass}>

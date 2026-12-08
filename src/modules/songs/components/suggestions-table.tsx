@@ -93,9 +93,9 @@ export const SuggestionsTable = ({
           : "No suggestions yet. Suggest the first song!"}
       </SongTableEmpty>
     ) : null}
-    {rows.map((song, index) => (
+    {rows.map((song) => (
       <tr key={song.id}>
-        <RowNumber value={index + 1} />
+        <RowNumber value={song.rank} />
         <td className={songCellClass}>
           <SongInfo song={song} details={<SuggestionDetails song={song} />}>
             {song.fromCatalog ? null : (

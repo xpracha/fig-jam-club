@@ -8,6 +8,7 @@ import type { CurrentUser } from "@/modules/users/types";
 
 import type { AgendaSong, OnSetlistSong, SongSuggestion } from "../types";
 import {
+  denseRank,
   filterSongs,
   findDuplicate,
   isUpcoming,
@@ -81,6 +82,17 @@ const suggestion = (
 ) => ({ id, votes, title, artist: "A", suggestedAt }) as SongSuggestion;
 
 const ids = (rows: { id: string }[]) => rows.map(({ id }) => id);
+
+// voters — that many different voter ids
+const voters = (count: number) =>
+  Array.from({ length: count }, (_voter, index) => `v${index}`);
+
+// ranks — each row's id with its place by votes
+const ranks = (rows: SongSuggestion[]) =>
+  rows.map(({ id, rank }) => [id, rank]);
+
+// rankAll — the place of every count among all of them
+const rankAll = (counts: number[]) => counts.map(denseRank(counts));
 
 // timed — a session's start and state, for the date rules
 const timed = (startsAt: string, status: SessionState) => ({
@@ -219,6 +231,52 @@ describe("toAgenda", () => {
       MEMBER
     );
     expect(row).toMatchObject({ votes: 2, voted: true, own: true });
+  });
+
+  it("ranks suggestions by votes among all of them, kept by filters", () => {
+    const { suggestions } = toAgenda(
+      {
+        suggestions: [
+          song("1", { voterIds: voters(1), genre: "Soul" }),
+          song("2", { voterIds: voters(3) }),
+          song("3", { voterIds: voters(3), genre: "Soul" }),
+        ],
+        songs: [],
+        setlistSongs: [],
+      },
+      MEMBER,
+      NOW
+    );
+    expect(ranks(suggestions)).toEqual([
+      ["1", 2],
+      ["2", 1],
+      ["3", 1],
+    ]);
+    const soul = filterSongs(suggestions, {
+      q: "",
+      genre: "Soul",
+      artist: null,
+    });
+    expect(ranks(soul)).toEqual([
+      ["1", 2],
+      ["3", 1],
+    ]);
+  });
+});
+
+describe("denseRank", () => {
+  it("gives equal vote counts the same place without skipping a number", () => {
+    expect(rankAll([5, 5, 3])).toEqual([1, 1, 2]);
+    expect(rankAll([7, 4, 4, 2])).toEqual([1, 2, 2, 3]);
+    expect(rankAll([6, 2, 2])).toEqual([1, 2, 2]);
+  });
+
+  it("puts everyone first when all have the same votes", () => {
+    expect(rankAll([0, 0, 0])).toEqual([1, 1, 1]);
+  });
+
+  it("doesn't depend on the order of the counts", () => {
+    expect(rankAll([1, 3, 2, 3])).toEqual([3, 1, 2, 1]);
   });
 });
 

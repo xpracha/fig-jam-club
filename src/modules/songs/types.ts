@@ -82,6 +82,11 @@ export interface SongSuggestion extends SongBase {
   suggestedBy: SongPerson | null;
   suggestedAt: string;
   votes: number;
+  /**
+   * Place by votes among all suggestions, ignoring search and filters: equal
+   * votes share a place and no number is skipped (5, 5, 3 votes → 1, 1, 2).
+   */
+  rank: number;
   /** The viewer has upvoted it. */
   voted: boolean;
   /** The viewer suggested it. */

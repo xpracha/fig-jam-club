@@ -12,7 +12,6 @@ import type { PlayedSong } from "../types";
 import {
   cellClass,
   songCellClass,
-  RowNumber,
   SongInfo,
   SongTable,
   SongTableEmpty,
@@ -21,7 +20,6 @@ import type { SongTableColumn } from "./song-table";
 import { SuggestAgainButton } from "./suggest-again-button";
 
 const COLUMNS: SongTableColumn[] = [
-  { label: "#" },
   { label: "Song" },
   { label: "Genre", className: "hidden lg:table-cell" },
   { label: "Played at", className: "hidden md:table-cell" },
@@ -99,9 +97,8 @@ export const PlayedTable = ({
           : "Nothing played yet. Songs move here once their session has taken place."}
       </SongTableEmpty>
     ) : null}
-    {rows.map((song, index) => (
+    {rows.map((song) => (
       <tr key={song.id}>
-        <RowNumber value={index + 1} />
         {/* A table cell, not a control; its text sits deeper inside SongInfo. */}
         {/* oxlint-disable-next-line jsx-a11y/control-has-associated-label */}
         <td className={songCellClass}>
