@@ -7,6 +7,7 @@ import { cache } from "react";
 
 import { auth } from "@/server/auth";
 import { db } from "@/server/db";
+import type { Tx } from "@/server/db/helpers";
 import { memberInstrument, user } from "@/server/db/schema";
 
 import type {
@@ -174,10 +175,12 @@ export const countPlayersByCategory = async (): Promise<
   return new Map(rows.map((row) => [row.categoryId, row.players]));
 };
 
+/** Runs in the caller's transaction, together with hiding the category (INST-2). */
 export const removeCategoryFromProfiles = async (
+  tx: Tx,
   categoryId: string
 ): Promise<void> => {
-  await db
+  await tx
     .delete(memberInstrument)
     .where(eq(memberInstrument.categoryId, categoryId));
 };

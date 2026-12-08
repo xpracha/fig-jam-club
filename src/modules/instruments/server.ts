@@ -97,18 +97,24 @@ export const renameCategory = async ({
     .where(eq(instrumentCategory.id, id));
 };
 
-/** Hiding a category also takes it off every profile; restoring does not put it back. */
+/**
+ * Hiding a category also takes it off every profile; restoring does not put
+ * it back. One transaction, so a hidden category never stays on a profile
+ * (INST-2, NFR-3).
+ */
 export const setCategoryActive = async ({
   id,
   active,
 }: SetCategoryActiveInput): Promise<void> => {
-  await db
-    .update(instrumentCategory)
-    .set({ active })
-    .where(eq(instrumentCategory.id, id));
-  if (!active) {
-    await removeCategoryFromProfiles(id);
-  }
+  await db.transaction(async (tx) => {
+    await tx
+      .update(instrumentCategory)
+      .set({ active })
+      .where(eq(instrumentCategory.id, id));
+    if (!active) {
+      await removeCategoryFromProfiles(tx, id);
+    }
+  });
 };
 
 const selectClubInstruments = () =>

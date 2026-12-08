@@ -8,6 +8,7 @@ import {
   getCurrentUser,
   getSignedInUser,
   getUserProfile,
+  removeCategoryFromProfiles,
 } from "@/modules/users/server";
 import type * as UsersServer from "@/modules/users/server";
 import type { CurrentUser } from "@/modules/users/types";
@@ -33,11 +34,16 @@ vi.mock("@/server/db", async () => {
   const { createTestDb } = await import("@/server/db/test-db");
   return { db: await createTestDb() };
 });
-vi.mock("@/modules/users/server", async (importOriginal) => ({
-  ...(await importOriginal<typeof UsersServer>()),
-  getCurrentUser: vi.fn(),
-  getSignedInUser: vi.fn(),
-}));
+vi.mock("@/modules/users/server", async (importOriginal) => {
+  const actual = await importOriginal<typeof UsersServer>();
+  return {
+    ...actual,
+    getCurrentUser: vi.fn(),
+    getSignedInUser: vi.fn(),
+    // Real by default; one test makes it fail.
+    removeCategoryFromProfiles: vi.fn(actual.removeCategoryFromProfiles),
+  };
+});
 
 const ADMIN: CurrentUser = { id: SEED_VIEWER_ID, name: "Demo", role: "admin" };
 const MANAGER: CurrentUser = {
@@ -158,6 +164,21 @@ describe("setCategoryActiveAction", () => {
     await expect(getUserProfile(SEED_VIEWER_ID)).resolves.toMatchObject({
       instrumentIds: ["guitar"],
     });
+  });
+
+  it("keeps the instrument active when taking it off profiles fails (NFR-3)", async () => {
+    vi.mocked(removeCategoryFromProfiles).mockRejectedValueOnce(
+      new Error("disk I/O error")
+    );
+
+    await expect(
+      setCategoryActiveAction({ id: "bass", active: false })
+    ).rejects.toThrow("disk I/O error");
+
+    const [bass] = await named("Bass");
+    expect(bass?.active).toBe(true);
+    const players = await countPlayersByCategory();
+    expect(players.has("bass")).toBe(true);
   });
 
   it("does not put a restored instrument back on profiles", async () => {

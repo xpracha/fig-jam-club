@@ -9,13 +9,11 @@ import { MySignupRow } from "./my-signup-row";
 
 interface MyJamCardProps {
   jam: MyJam;
-  /** The sign-up whose sign-out is being saved, if any. */
-  pendingId: string | null;
   onLeave: (signup: MySignup) => void;
 }
 
 /** One upcoming session with the songs the member plays or waits for. */
-export const MyJamCard = ({ jam, pendingId, onLeave }: MyJamCardProps) => {
+export const MyJamCard = ({ jam, onLeave }: MyJamCardProps) => {
   // Queued sign-ups are not slots yet, so they are not counted.
   const slotCount = jam.signups.filter((s) => s.status === "playing").length;
   const headingId = `jam-${jam.id}`;
@@ -60,7 +58,7 @@ export const MyJamCard = ({ jam, pendingId, onLeave }: MyJamCardProps) => {
                 <MySignupRow
                   key={signup.id}
                   signup={signup}
-                  disabled={!canLeave || pendingId === signup.id}
+                  disabled={!canLeave}
                   onLeave={() => onLeave(signup)}
                 />
               ))}
