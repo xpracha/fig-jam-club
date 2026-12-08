@@ -18,6 +18,7 @@ import {
   DialogClose,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
@@ -75,7 +76,12 @@ export const OverlayDemos = () => (
           <DialogDescription>
             Search Deezer or enter the song by hand.
           </DialogDescription>
-          <DialogClose render={<Button variant="outline" />}>Close</DialogClose>
+          <DialogFooter>
+            <DialogClose render={<Button variant="ghost" />}>
+              Cancel
+            </DialogClose>
+            <DialogClose render={<Button />}>Suggest</DialogClose>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     </Row>

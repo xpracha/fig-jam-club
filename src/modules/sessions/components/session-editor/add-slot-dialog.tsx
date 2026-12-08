@@ -6,8 +6,10 @@ import { useId, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
+  DialogClose,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
@@ -117,14 +119,14 @@ export const AddSlotDialog = ({
             />
           </Field>
         </FieldGroup>
-        <div className="flex justify-end gap-2">
-          <Button type="button" variant="ghost" onClick={() => setOpen(false)}>
+        <DialogFooter>
+          <DialogClose render={<Button type="button" variant="ghost" />}>
             Cancel
-          </Button>
+          </DialogClose>
           <Button type="button" onClick={add}>
             Add slot
           </Button>
-        </div>
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   );

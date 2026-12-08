@@ -57,11 +57,21 @@ const DialogDescription = ({
   />
 );
 
+/** The dialog's buttons, right-aligned: Cancel first, the main action last. */
+const DialogFooter = ({ className, ...props }: React.ComponentProps<"div">) => (
+  <div
+    data-slot="dialog-footer"
+    className={cn("flex flex-wrap justify-end gap-2", className)}
+    {...props}
+  />
+);
+
 export {
   Dialog,
   DialogClose,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogTitle,
   DialogTrigger,
 };

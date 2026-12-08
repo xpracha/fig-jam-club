@@ -11,6 +11,7 @@ import {
   DialogClose,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogTitle,
 } from "@/components/ui/dialog";
 import {
@@ -183,14 +184,14 @@ const EditSuggestionForm = ({
           />
         )}
       </FieldGroup>
-      <div className="flex justify-end gap-2">
+      <DialogFooter>
         <DialogClose render={<Button type="button" variant="ghost" />}>
           Cancel
         </DialogClose>
         <Button type="submit" disabled={form.formState.isSubmitting}>
           Save
         </Button>
-      </div>
+      </DialogFooter>
     </form>
   );
 };
