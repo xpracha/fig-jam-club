@@ -96,8 +96,8 @@ One global list where members collect songs they would like to play or hear.
 | SONG-3 | Duplicate suggestions of the same song are prevented; the user is pointed to the existing one. | PV247 |
 | SONG-4 | Members upvote suggestions, one vote per member per song, and can take the vote back. | PV247 |
 | SONG-5 | The list is sorted by votes by default and can be searched and sorted by other parameters (genre, artist, etc.). | PV247 |
-| SONG-6 | Songs already on an upcoming setlist are marked "on setlist" with a link to the session. | PV247 |
-| SONG-7 | After a session takes place, its songs move to a separate "Played" list showing when they were played (see section 4). | PV247 |
+| SONG-6 | Publishing a session removes the suggestions of its setlist songs, with their votes. Songs on the setlist of a published upcoming session are listed in an "On setlist" tab with links to their sessions, and can't be suggested until then. | PV247 |
+| SONG-7 | After a session takes place, its songs are listed in a separate "Played" list showing when they were played (see section 4). A played song can be suggested again; it starts with the new author's vote. | PV247 |
 | SONG-8 | Each song has a 30-second preview player (from Deezer). | Could |
 | SONG-9 | Managers can edit or remove suggestions. | PV247 |
 
@@ -184,7 +184,7 @@ The stored state is `jam_session.status`; the stage it shows as is in brackets.
 5. **Finished** (`FINISHED`) – the manager marks the session finished after its start time, from Sign-ups open or Sign-ups closed (finishing closes sign-ups). Setlist and lineup stay readable; the session can no longer be edited.
 6. **Cancelled** (`CANCELLED`) – a possible end state from any stage before Finished (JAM-9).
 
-Played songs move to the "Played" list in the song agenda once the session's start time has passed, whether or not the manager has marked it finished; a cancelled or draft session plays nothing (SONG-7).
+Publishing a session (Sign-ups open) moves its songs from Suggestions to the "On setlist" list of the song agenda, removing their suggestions and votes. Once the session's start time has passed they are listed as "Played", whether or not the manager has marked it finished; a cancelled or draft session plays nothing (SONG-6, SONG-7).
 
 "Full" is only an indicator shown during sign-ups, not a stage.
 
