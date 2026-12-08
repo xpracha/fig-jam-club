@@ -59,7 +59,10 @@ const SessionPage = async ({ params }: PageProps<"/sessions/[id]">) => {
           <SessionHeader session={session} canEdit={canEdit} />
           {listeners ? (
             <div className="flex w-full flex-col gap-4 sm:w-72">
-              <YourSlotsCard setlist={session.setlist} />
+              {/* A listener has no slots (rule 6), so only their place shows. */}
+              {listeners.viewer.status === "none" ? (
+                <YourSlotsCard setlist={session.setlist} />
+              ) : null}
               <ListenerCard places={listeners} />
             </div>
           ) : null}
