@@ -27,6 +27,8 @@ export interface SortLinkProps {
 /**
  * Sorts the table by the column; when it is sorted by it already, reverses
  * the order. Sorting starts again on the first page; filters and search stay.
+ * It navigates through useUrlParams, so inside a UrlPendingProvider the list
+ * dims while the sorted rows load.
  */
 export const SortLink = ({
   column,
@@ -35,20 +37,25 @@ export const SortLink = ({
   firstDir = "asc",
   children,
 }: SortLinkProps) => {
-  const { hrefFor } = useUrlParams();
+  const { hrefFor, setParams } = useUrlParams();
   const active = sort === column;
   const reversed = dir === "asc" ? "desc" : "asc";
   const Icon = active ? ICONS[dir] : ArrowUpDown;
+  const updates = {
+    sort: column,
+    dir: active ? reversed : firstDir,
+    page: null,
+  };
 
   return (
     <Link
-      href={hrefFor({
-        sort: column,
-        dir: active ? reversed : firstDir,
-        page: null,
-      })}
+      href={hrefFor(updates)}
       replace
       scroll={false}
+      onNavigate={(event) => {
+        event.preventDefault();
+        setParams(updates);
+      }}
       className={cn(
         "focus-ring rounded-control hover:text-foreground inline-flex items-center gap-1",
         active && "text-foreground"
