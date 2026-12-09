@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, use, useMemo } from "react";
+import { createContext, use } from "react";
 
 import type { SignUpAccess } from "../lib/sign-up-access";
 
@@ -20,11 +20,11 @@ export const SlotSignUpProvider = ({
   sessionId,
   access,
   children,
-}: SlotSignUpProviderProps) => {
-  const value = useMemo(() => ({ sessionId, access }), [sessionId, access]);
-
-  return <SlotSignUpContext value={value}>{children}</SlotSignUpContext>;
-};
+}: SlotSignUpProviderProps) => (
+  <SlotSignUpContext value={{ sessionId, access }}>
+    {children}
+  </SlotSignUpContext>
+);
 
 // useSlotSignUp — the session and the viewer's sign-up access
 export const useSlotSignUp = (): SlotSignUpContextValue => {
