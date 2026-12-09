@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "cn";
-import { createContext, use, useMemo, useTransition } from "react";
+import { createContext, use, useTransition } from "react";
 import type { ReactNode, TransitionStartFunction } from "react";
 
 interface UrlPending {
@@ -18,11 +18,11 @@ export const UrlPendingContext = createContext<UrlPending | null>(null);
  */
 export const UrlPendingProvider = ({ children }: { children: ReactNode }) => {
   const [isPending, startTransition] = useTransition();
-  const value = useMemo(
-    () => ({ isPending, startTransition }),
-    [isPending, startTransition]
+  return (
+    <UrlPendingContext value={{ isPending, startTransition }}>
+      {children}
+    </UrlPendingContext>
   );
-  return <UrlPendingContext value={value}>{children}</UrlPendingContext>;
 };
 
 /** The filtered list: aria-busy and dimmed while the new results load. */

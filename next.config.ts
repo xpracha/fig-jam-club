@@ -11,6 +11,7 @@ const nextConfig: NextConfig = {
     ],
   },
   partialPrefetching: true,
+  reactCompiler: true,
   typedRoutes: true,
   turbopack: {
     rules: {
