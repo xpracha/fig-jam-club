@@ -26,6 +26,7 @@ vi.mock("server-only", () => ({}));
 vi.mock("next/headers", () => ({
   headers: vi.fn(() => Promise.resolve(new Headers())),
 }));
+vi.mock("next/server", () => ({ connection: () => Promise.resolve() }));
 vi.mock("@/server/auth", () => ({ auth: { api: { getSession: vi.fn() } } }));
 vi.mock("@/server/db", async () => {
   const { createTestDb } = await import("@/server/db/test-db");

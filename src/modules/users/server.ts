@@ -3,6 +3,7 @@ import "server-only";
 import { and, count, eq, ne, sql } from "drizzle-orm";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { cache } from "react";
 
 import { auth } from "@/server/auth";
@@ -31,8 +32,12 @@ import type {
 // cache(): the header reads it in several slots, but it runs once per request.
 // The session is read from the database on every request (no cookie cache),
 // so an approval takes effect on the next request, without logging in again.
+// connection(): a prerender (e.g. a runtime prefetch) has the request headers
+// but aborts uncached database reads, so Better Auth would log the aborted
+// session query as an error. Waiting for the real request skips it there.
 export const getSignedInUser = cache(
   async (): Promise<SignedInUser | undefined> => {
+    await connection();
     const session = await auth.api.getSession({ headers: await headers() });
     if (!session) {
       return undefined;
