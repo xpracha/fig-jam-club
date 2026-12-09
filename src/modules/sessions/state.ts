@@ -1,7 +1,7 @@
 // Session state machine (README → Jam sessions → Session states). Browser-safe.
 import { fromZonedDateTime, toZonedDateTime } from "@/lib/calendar";
+import { CLUB_TIME_ZONE } from "@/lib/constants";
 
-import { CLUB_TIME_ZONE } from "./format";
 import type { SessionState } from "./types";
 
 export type SessionAction =

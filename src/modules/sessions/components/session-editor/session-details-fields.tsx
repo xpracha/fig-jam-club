@@ -10,8 +10,8 @@ import {
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { CLUB_TIME_ZONE } from "@/lib/constants";
 
-import { CLUB_TIME_ZONE } from "../../format";
 import type { SessionFormInput } from "../../schemas";
 
 /** Title, theme, date, venue, capacity and description (JAM-1). */

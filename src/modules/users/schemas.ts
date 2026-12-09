@@ -1,7 +1,7 @@
 // Zod schemas for the users module. Browser-safe: used by forms and by server actions.
 import { z } from "zod";
 
-import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from "@/lib/password";
+import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from "@/lib/constants";
 
 import { ROLES } from "./types";
 

@@ -9,6 +9,7 @@ import {
   toZonedYearMonth,
 } from "@/lib/calendar";
 import type { YearMonth } from "@/lib/calendar";
+import { CLUB_TIME_ZONE } from "@/lib/constants";
 import { UrlPendingProvider, UrlPendingRegion } from "@/lib/url-pending";
 import { MonthNav } from "@/modules/sessions/components/month-nav";
 import { SessionsCalendar } from "@/modules/sessions/components/sessions-calendar";
@@ -16,7 +17,7 @@ import {
   UpcomingSessions,
   UpcomingSessionsSkeleton,
 } from "@/modules/sessions/components/upcoming-sessions";
-import { CLUB_TIME_ZONE } from "@/modules/sessions/format";
+import { UPCOMING_SESSIONS_LIMIT } from "@/modules/sessions/constants";
 import {
   getSessionsInMonth,
   getUpcomingSessions,
@@ -24,8 +25,6 @@ import {
 import { requireCurrentUser } from "@/modules/users/server";
 
 export const metadata: Metadata = { title: "Sessions · FI-g Jam Club" };
-
-const UPCOMING_LIMIT = 3;
 
 // MonthSessions — the calendar filled with the month's sessions
 const MonthSessions = async ({
@@ -45,7 +44,7 @@ const NextSessions = async ({ now }: { now: Date }) => {
   const user = await requireCurrentUser();
   const sessions = await getUpcomingSessions({
     now,
-    limit: UPCOMING_LIMIT,
+    limit: UPCOMING_SESSIONS_LIMIT,
     viewer: user,
   });
   return <UpcomingSessions sessions={sessions} />;

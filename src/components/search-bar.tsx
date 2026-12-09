@@ -7,9 +7,8 @@ import { useEffect, useId, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { SEARCH_DELAY_MS } from "@/lib/constants";
 import { useUrlParams } from "@/lib/use-url-params";
-
-const SEARCH_DELAY_MS = 300;
 
 interface SearchBarProps {
   label: string;

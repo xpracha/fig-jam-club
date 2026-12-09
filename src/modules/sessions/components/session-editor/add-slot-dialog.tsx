@@ -24,7 +24,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
-import { SLOT_CAPACITY_MAX } from "../../schemas";
+import { SLOT_CAPACITY_MAX } from "../../constants";
 import type { SetlistSlotInput } from "../../schemas";
 import type { InstrumentCategory } from "../../types";
 

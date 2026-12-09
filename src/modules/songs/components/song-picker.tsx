@@ -33,6 +33,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
+import { SEARCH_DELAY_MS } from "@/lib/constants";
 
 import { catalogProvider } from "../catalog/provider";
 import { catalogSearchQuery } from "../catalog/search-query";
@@ -115,9 +116,6 @@ interface CatalogSearchProps {
   noteFor?: (track: CatalogTrack) => TrackNote | null;
   disabled?: boolean;
 }
-
-/** How long typing must pause before the catalog is searched. */
-const SEARCH_DELAY_MS = 300;
 
 /** Search field + music catalog results as pick rows (SONG-1, JAM-2). */
 export const CatalogSearch = ({

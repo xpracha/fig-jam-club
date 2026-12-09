@@ -30,6 +30,7 @@ import {
 } from "@/components/ui/popover";
 
 import { removeSuggestionAction } from "../actions";
+import { BLOCK_MESSAGE_MS } from "../constants";
 import type { RemoveBlock } from "../types";
 import { EditSuggestionDialog } from "./edit-suggestion-dialog";
 import type { EditableSuggestion } from "./edit-suggestion-dialog";
@@ -88,9 +89,6 @@ const ConfirmRemoveContent = ({
 const REMOVE_BLOCK_MESSAGES: Record<RemoveBlock, string> = {
   voted: "You can't delete your suggestion once someone else upvotes it.",
 };
-
-// How long the "why can't I delete" message stays open on its own.
-const BLOCK_MESSAGE_MS = 4000;
 
 interface BlockedDeleteButtonProps {
   title: string;

@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { FieldError } from "@/components/ui/field";
 import { NumberStepper } from "@/components/ui/number-stepper";
 
-import { SLOT_CAPACITY_MAX } from "../../schemas";
+import { SLOT_CAPACITY_MAX } from "../../constants";
 import type { SessionFormInput, SetlistSlotInput } from "../../schemas";
 import type { InstrumentCategory } from "../../types";
 import { AddSlotDialog } from "./add-slot-dialog";

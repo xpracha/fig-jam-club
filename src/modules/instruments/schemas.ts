@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const CATEGORY_NAME_MAX = 50;
+import { CATEGORY_NAME_MAX, CLUB_INSTRUMENT_QUANTITY_MAX } from "./constants";
 
 const name = z
   .string()
@@ -23,8 +23,6 @@ export const setCategoryActiveSchema = z.object({
 export type AddCategoryInput = z.infer<typeof addCategorySchema>;
 export type RenameCategoryInput = z.infer<typeof renameCategorySchema>;
 export type SetCategoryActiveInput = z.infer<typeof setCategoryActiveSchema>;
-
-export const CLUB_INSTRUMENT_QUANTITY_MAX = 99;
 
 const quantity = z
   .number({ error: "Enter a number" })

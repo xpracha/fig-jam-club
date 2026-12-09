@@ -1,3 +1,4 @@
+import { DAY_MS, DAYS_IN_WEEK } from "./constants";
 // YearMonth — a calendar month, month is 1–12
 export interface YearMonth {
   year: number;
@@ -12,8 +13,6 @@ export interface CalendarDay {
   inMonth: boolean;
 }
 
-const DAYS_IN_WEEK = 7;
-const MS_IN_DAY = 86_400_000;
 const FOUR_DIGITS = /^\d{4}$/u;
 const TWO_DIGITS = /^\d{2}$/u;
 
@@ -165,7 +164,7 @@ export const getMonthGrid = ({ year, month }: YearMonth): CalendarDay[][] => {
   return Array.from({ length: weekCount }, (_row, week) =>
     Array.from({ length: DAYS_IN_WEEK }, (_cell, weekday) => {
       const utc = new Date(
-        first + (week * DAYS_IN_WEEK + weekday - leading) * MS_IN_DAY
+        first + (week * DAYS_IN_WEEK + weekday - leading) * DAY_MS
       );
       return {
         date: toIsoDate(utc),

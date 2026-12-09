@@ -5,14 +5,14 @@ import "server-only";
 import { cacheLife } from "next/cache";
 import { z } from "zod";
 
+import {
+  DEEZER_API,
+  DEEZER_NO_DATA,
+  DEEZER_SEARCH_LIMIT,
+  DEEZER_TIMEOUT_MS,
+} from "../constants";
 import { CatalogUnavailableError } from "./types";
 import type { CatalogTrack, MusicCatalog } from "./types";
-
-const DEEZER_API = "https://api.deezer.com";
-const TIMEOUT_MS = 5000;
-const SEARCH_LIMIT = 15;
-/** Deezer's error code for "no data", e.g. an unknown track id. */
-const NO_DATA = 800;
 
 // Deezer answers errors with HTTP 200 and this body, so response.ok isn't enough.
 const deezerErrorSchema = z.object({
@@ -60,7 +60,7 @@ const request = async (path: string): Promise<unknown> => {
     const response = await fetch(`${DEEZER_API}${path}`, {
       // Genre names follow the caller's language ("Taneční hudba"); the club's are English.
       headers: { "Accept-Language": "en" },
-      signal: AbortSignal.timeout(TIMEOUT_MS),
+      signal: AbortSignal.timeout(DEEZER_TIMEOUT_MS),
     });
     if (!response.ok) {
       throw new Error(`HTTP ${response.status}`);
@@ -84,7 +84,7 @@ const fetchDeezer = async <T>(
   const failure = deezerErrorSchema.safeParse(body);
   if (failure.success) {
     const { code, message } = failure.data.error;
-    if (code === NO_DATA) {
+    if (code === DEEZER_NO_DATA) {
       return null;
     }
     // e.g. code 4: too many requests (about 50 per 5 seconds)
@@ -110,7 +110,7 @@ const searchDeezer = async (query: string): Promise<CatalogTrack[]> => {
   if (!q) {
     return [];
   }
-  const params = new URLSearchParams({ q, limit: String(SEARCH_LIMIT) });
+  const params = new URLSearchParams({ q, limit: String(DEEZER_SEARCH_LIMIT) });
   const result = await fetchDeezer(`/search?${params}`, deezerSearchSchema);
   // Deezer sometimes sends the same track twice, and the pickers key rows by
   // id: a Map keeps each id once, in the place it first came.

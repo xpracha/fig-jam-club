@@ -1,3 +1,4 @@
+import { RESEND_URL } from "./constants";
 // Email delivery (Resend's HTTP API). Without RESEND_API_KEY, e.g. locally and
 // in tests, emails are only written to the server log.
 
@@ -6,8 +7,6 @@ export interface Email {
   subject: string;
   text: string;
 }
-
-const RESEND_URL = "https://api.resend.com/emails";
 
 const deliver = async (email: Email, apiKey: string) => {
   const response = await fetch(RESEND_URL, {

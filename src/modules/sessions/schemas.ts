@@ -6,14 +6,9 @@ import {
   manualSongSchema,
 } from "@/modules/songs/schemas";
 
+import { LISTENER_CAPACITY_MAX, SLOT_CAPACITY_MAX } from "./constants";
 import { hasDuplicateSongs } from "./lib/setlist";
 import type { SetlistSong } from "./lib/setlist";
-
-/** The most players one slot can take. */
-export const SLOT_CAPACITY_MAX = 50;
-
-/** The most listeners a session can take. */
-export const LISTENER_CAPACITY_MAX = 500;
 
 /**
  * One instrument slot on a setlist song (JAM-3): a category with how many can
@@ -148,9 +143,6 @@ export const SESSION_STATES = [
   "FINISHED",
   "CANCELLED",
 ] as const;
-
-/** Rows per page of the sessions management table. */
-export const MANAGED_SESSIONS_PAGE_SIZE = 20;
 
 // One filter value from the URL; anything invalid falls back to the default.
 const fallback = <T extends z.ZodType>(schema: T, value: z.output<T>) =>

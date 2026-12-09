@@ -10,7 +10,8 @@ import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 
 import { addCategoryAction } from "../actions";
-import { addCategorySchema, CATEGORY_NAME_MAX } from "../schemas";
+import { CATEGORY_NAME_MAX } from "../constants";
+import { addCategorySchema } from "../schemas";
 import type { AddCategoryInput } from "../schemas";
 
 export const AddCategoryForm = () => {

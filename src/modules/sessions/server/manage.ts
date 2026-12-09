@@ -13,8 +13,8 @@ import { db } from "@/server/db";
 import { escapeLike } from "@/server/db/helpers";
 import { jamSession, user as userTable } from "@/server/db/schema";
 
+import { MANAGED_SESSIONS_PAGE_SIZE } from "../constants";
 import { toSessionSummary } from "../lib/rows";
-import { MANAGED_SESSIONS_PAGE_SIZE } from "../schemas";
 import type { ManagedSessionSort, ManagedSessionsFilters } from "../schemas";
 import type { ManagedSession, ManagedSessionsPage } from "../types";
 

@@ -12,7 +12,7 @@ import {
 } from "@/components/ui/field";
 import { NumberStepper } from "@/components/ui/number-stepper";
 
-import { LISTENER_CAPACITY_MAX } from "../../schemas";
+import { LISTENER_CAPACITY_MAX } from "../../constants";
 import type { SessionFormInput } from "../../schemas";
 
 interface ListenersCardProps {

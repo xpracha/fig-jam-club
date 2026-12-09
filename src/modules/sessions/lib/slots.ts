@@ -1,9 +1,8 @@
 import { getSlotState, getViewerStatus } from "@/components/slot/slot-state";
 import type { SlotState } from "@/components/slot/slot-state";
 
+import { MAX_LISTED_INSTRUMENTS } from "../constants";
 import type { SessionDetail, SetlistItem, SetlistSlot } from "../types";
-
-const MAX_LISTED_INSTRUMENTS = 2;
 
 // getSetlistSlotState — visual state of a setlist slot for the viewer
 export const getSetlistSlotState = (slot: SetlistSlot): SlotState =>
