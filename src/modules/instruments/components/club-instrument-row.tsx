@@ -25,10 +25,8 @@ import {
   removeClubInstrumentAction,
   setClubInstrumentQuantityAction,
 } from "../actions";
-import {
-  CLUB_INSTRUMENT_QUANTITY_MAX,
-  setClubInstrumentQuantitySchema,
-} from "../schemas";
+import { CLUB_INSTRUMENT_QUANTITY_MAX } from "../constants";
+import { setClubInstrumentQuantitySchema } from "../schemas";
 import type { ClubInstrument } from "../types";
 
 const quantitySchema = setClubInstrumentQuantitySchema.omit({ id: true });

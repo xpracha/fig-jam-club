@@ -1,10 +1,9 @@
 import { Card, CardContent } from "@/components/ui/card";
 import { SkeletonText } from "@/components/ui/skeleton";
 
+import { UPCOMING_SESSIONS_LIMIT } from "../constants";
 import type { SessionSummary } from "../types";
 import { UpcomingSessionCard } from "./upcoming-session-card";
-
-const UPCOMING_PLACEHOLDERS = 3;
 
 // UpcomingSessions — cards of the next sessions, or a note when none are planned
 export const UpcomingSessions = ({
@@ -27,7 +26,7 @@ export const UpcomingSessions = ({
 // UpcomingSessionsSkeleton — placeholder for the upcoming session cards
 export const UpcomingSessionsSkeleton = () => (
   <div className="grid gap-5 md:grid-cols-3">
-    {Array.from({ length: UPCOMING_PLACEHOLDERS }, (_card, card) => (
+    {Array.from({ length: UPCOMING_SESSIONS_LIMIT }, (_card, card) => (
       <Card key={card}>
         <CardContent>
           <div className="flex flex-col gap-2">

@@ -3,9 +3,11 @@
 import { revalidatePath } from "next/cache";
 
 import type { ActionResult } from "@/lib/action-result";
+import { UNAUTHORIZED } from "@/lib/constants";
 import { canManageInstruments } from "@/modules/users/permissions";
 import { getCurrentUser } from "@/modules/users/server";
 
+import { ALREADY_IN_INVENTORY, NAME_TAKEN } from "./constants";
 import {
   addCategorySchema,
   addClubInstrumentSchema,
@@ -37,12 +39,6 @@ export type InventoryActionResult =
       error: string;
       fieldErrors: Partial<Record<keyof AddClubInstrumentInput, string>>;
     };
-
-const UNAUTHORIZED = { ok: false, error: "Unauthorized" } as const;
-const NAME_TAKEN = {
-  ok: false,
-  error: "An instrument with this name already exists",
-} as const;
 
 const isAllowed = async () => {
   const user = await getCurrentUser();
@@ -126,8 +122,6 @@ const invalidInput = (issues: { path: PropertyKey[]; message: string }[]) => {
     ? fieldError(field, issue?.message ?? "Invalid input")
     : ({ ok: false, error: "Invalid input" } as const);
 };
-
-const ALREADY_IN_INVENTORY = "This instrument is already in the inventory";
 
 export const addClubInstrumentAction = async (
   input: unknown

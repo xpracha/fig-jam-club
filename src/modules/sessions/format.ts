@@ -1,4 +1,4 @@
-export const CLUB_TIME_ZONE = "Europe/Prague";
+import { CLUB_TIME_ZONE } from "@/lib/constants";
 
 // Fixed locale + time zone so server and client render the same text.
 const dateFormat = new Intl.DateTimeFormat("en-US", {

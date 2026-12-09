@@ -6,6 +6,7 @@
 import { revalidatePath, updateTag } from "next/cache";
 
 import type { ActionResult } from "@/lib/action-result";
+import { UNAUTHORIZED } from "@/lib/constants";
 import {
   canManageSession,
   canManageSessions,
@@ -42,8 +43,6 @@ export type SaveSessionResult =
 export type ChangeSessionStateResult =
   | { ok: true; state: SessionState | null }
   | Extract<ActionResult, { ok: false }>;
-
-const UNAUTHORIZED = { ok: false, error: "Unauthorized" } as const;
 
 // managerOrNothing — the current user when they may create sessions
 const managerOrNothing = async () => {

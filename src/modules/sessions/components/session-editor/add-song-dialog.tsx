@@ -15,6 +15,7 @@ import {
 } from "@/modules/songs/components/song-picker";
 import { SongPickerDialog } from "@/modules/songs/components/song-picker-dialog";
 
+import { AGENDA_PAGE_SIZE } from "../../constants";
 import type { SetlistSongPick } from "../../schemas";
 import type { AgendaSong } from "../../types";
 
@@ -64,8 +65,6 @@ const fromCatalog = ({
   coverUrl: coverUrl ?? undefined,
   genre: genre ?? undefined,
 });
-
-const AGENDA_PAGE_SIZE = 10;
 
 // AgendaPicker — the agenda's suggestions, 10 per page (#95)
 const AgendaPicker = ({

@@ -12,6 +12,7 @@ import {
   PastSessions,
   PastSessionsSkeleton,
 } from "@/modules/sessions/components/past-session-card";
+import { PAST_SESSIONS_LIMIT } from "@/modules/sessions/constants";
 import { getNextSession, getPastSessions } from "@/modules/sessions/server";
 import { getAccess } from "@/modules/users/server";
 
@@ -21,8 +22,6 @@ export const metadata: Metadata = {
   description:
     "Student music club at FI MUNI. Pick a song, sign up for an instrument slot and jam with other students every other Wednesday.",
 };
-
-const PAST_LIMIT = 3;
 
 // NextSession — the card of the next published session
 const NextSession = async () => {
@@ -42,7 +41,7 @@ const NextSession = async () => {
 const RecentSessions = async () => {
   await connection();
   const [sessions, access] = await Promise.all([
-    getPastSessions(PAST_LIMIT),
+    getPastSessions(PAST_SESSIONS_LIMIT),
     getAccess(),
   ]);
   return <PastSessions sessions={sessions} access={access} />;

@@ -1,3 +1,5 @@
+import { EMAIL_SIGN_OFF } from "@/lib/constants";
+
 // Emails about changes to a session: cancelled (JAM-9), setlist changed (JAM-8).
 // Plain builders; the server decides who gets them and sends them.
 import { formatSessionDateTime } from "../format";
@@ -26,8 +28,6 @@ export interface EmailMessage {
   text: string;
 }
 
-const SIGN_OFF = "\n\nFI-g Jam Club";
-
 /** One person once, even when they held several places. */
 const uniqueByUser = <T extends Recipient>(people: T[]): T[] => [
   ...new Map(people.map((person) => [person.userId, person])).values(),
@@ -45,7 +45,7 @@ export const cancelledSessionEmails = (
       `Hi ${person.name},\n\n` +
       `${session.title} on ${formatSessionDateTime(session.startsAt.toISOString())} ` +
       "has been cancelled. Your sign-ups for it were released, so there is " +
-      `nothing you need to do.${SIGN_OFF}`,
+      `nothing you need to do.${EMAIL_SIGN_OFF}`,
   }));
 
 const wasOrWere = (count: number) => (count === 1 ? "was" : "were");
@@ -84,7 +84,7 @@ export const setlistChangeEmails = (signups: LostSignup[]): EmailMessage[] => {
     return {
       to: first.email,
       subject: `Setlist change for ${first.sessionTitle}`,
-      text: `Hi ${first.name},\n\n${sentences.join(" ")}${SIGN_OFF}`,
+      text: `Hi ${first.name},\n\n${sentences.join(" ")}${EMAIL_SIGN_OFF}`,
     };
   });
 };

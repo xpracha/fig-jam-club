@@ -8,7 +8,7 @@
 import type { LibSQLDatabase } from "drizzle-orm/libsql";
 
 import { toZonedIsoDate } from "@/lib/calendar";
-import { CLUB_TIME_ZONE } from "@/modules/sessions/format";
+import { CLUB_TIME_ZONE, DAY_MS, HOUR_MS } from "@/lib/constants";
 import type { SessionState } from "@/modules/sessions/types";
 import type { AccountStatus, Role } from "@/modules/users/types";
 
@@ -1170,12 +1170,10 @@ export const SEED_SESSIONS: SeedSession[] = [
 
 // ─── Dates ──────────────────────────────────────────────────────────────────
 
-const DAY = 86_400_000;
-const HOUR = 3_600_000;
 const WEDNESDAY = 3;
 
 const daysBefore = (now: Date, days: number) =>
-  new Date(now.getTime() - days * DAY);
+  new Date(now.getTime() - days * DAY_MS);
 
 // Minutes the club time zone is ahead of UTC at an instant: 60 or 120.
 // The wall-clock time there, read as if it were UTC, minus the instant itself.
@@ -1201,7 +1199,7 @@ const wednesday = (now: Date, week: number, time: string): Date => {
     week > 0
       ? ((WEDNESDAY - weekday + 7) % 7 || 7) + 7 * (week - 1)
       : -(((weekday - WEDNESDAY + 7) % 7 || 7) + 7 * (-week - 1));
-  const date = new Date(today.getTime() + days * DAY)
+  const date = new Date(today.getTime() + days * DAY_MS)
     .toISOString()
     .slice(0, "YYYY-MM-DD".length);
   const guess = new Date(`${date}T${time}:00Z`);
@@ -1280,7 +1278,7 @@ export const seed = async (db: Db, now = new Date()): Promise<void> => {
         emailVerified: true,
         role: u.role ?? "member",
         accountStatus: status,
-        approvedAt: approved ? new Date(createdAt.getTime() + DAY) : null,
+        approvedAt: approved ? new Date(createdAt.getTime() + DAY_MS) : null,
         approvedBy: approved ? SEED_VIEWER_ID : null,
         termsAcceptedAt: createdAt,
         photoConsent: u.photoConsent ?? true,
@@ -1347,7 +1345,7 @@ export const seed = async (db: Db, now = new Date()): Promise<void> => {
         userId,
         suggestionId: s.id,
         createdAt: new Date(
-          Math.max(suggestedAt, joined(userId).getTime()) + index * HOUR
+          Math.max(suggestedAt, joined(userId).getTime()) + index * HOUR_MS
         ),
       }));
     })
@@ -1358,7 +1356,7 @@ export const seed = async (db: Db, now = new Date()): Promise<void> => {
       const startsAt = wednesday(now, s.week, s.time ?? "19:00");
       const [venue, venueShort] = s.venue ?? CLUB_ROOM;
       // Planned four weeks ahead.
-      const createdAt = new Date(startsAt.getTime() - 28 * DAY);
+      const createdAt = new Date(startsAt.getTime() - 28 * DAY_MS);
       return {
         id: s.id,
         title: s.title,
@@ -1403,7 +1401,8 @@ export const seed = async (db: Db, now = new Date()): Promise<void> => {
       id: `${id}-${slot.categoryId}`,
       setlistItemId: id,
       // Sign-ups opened two weeks before the session.
-      signupsFrom: wednesday(now, session.week, "19:00").getTime() - 14 * DAY,
+      signupsFrom:
+        wednesday(now, session.week, "19:00").getTime() - 14 * DAY_MS,
     }))
   );
   await db.insert(schema.slot).values(
@@ -1424,21 +1423,22 @@ export const seed = async (db: Db, now = new Date()): Promise<void> => {
         slotId: slot.id,
         userId,
         position,
-        createdAt: new Date(slot.signupsFrom + position * HOUR),
+        createdAt: new Date(slot.signupsFrom + position * HOUR_MS),
       }))
     )
   );
 
   await db.insert(schema.listenerRegistration).values(
     SEED_SESSIONS.flatMap((s) => {
-      const signupsFrom = wednesday(now, s.week, "19:00").getTime() - 14 * DAY;
+      const signupsFrom =
+        wednesday(now, s.week, "19:00").getTime() - 14 * DAY_MS;
       const { attending = [], waitlisted = [] } = s.listeners ?? {};
       // One sequence; the first `listenerCapacity` attend, the rest wait.
       return [...attending, ...waitlisted].map((userId, position) => ({
         sessionId: s.id,
         userId,
         position,
-        createdAt: new Date(signupsFrom + position * HOUR),
+        createdAt: new Date(signupsFrom + position * HOUR_MS),
       }));
     })
   );

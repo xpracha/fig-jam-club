@@ -17,10 +17,8 @@ import {
 } from "@/components/ui/select";
 
 import { addClubInstrumentAction } from "../actions";
-import {
-  addClubInstrumentSchema,
-  CLUB_INSTRUMENT_QUANTITY_MAX,
-} from "../schemas";
+import { CLUB_INSTRUMENT_QUANTITY_MAX } from "../constants";
+import { addClubInstrumentSchema } from "../schemas";
 import type { AddClubInstrumentInput } from "../schemas";
 import type { InstrumentCategory } from "../types";
 

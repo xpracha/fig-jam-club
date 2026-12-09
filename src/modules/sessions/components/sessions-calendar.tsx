@@ -1,8 +1,8 @@
 import { MonthCalendar } from "@/components/calendar/month-calendar";
 import { toZonedIsoDate } from "@/lib/calendar";
 import type { YearMonth } from "@/lib/calendar";
+import { CLUB_TIME_ZONE } from "@/lib/constants";
 
-import { CLUB_TIME_ZONE } from "../format";
 import { isPast } from "../lib/list";
 import type { SessionSummary } from "../types";
 import { CalendarSessionChip } from "./calendar-session-chip";

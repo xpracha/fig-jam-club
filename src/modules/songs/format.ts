@@ -1,5 +1,5 @@
 import { toZonedIsoDate } from "@/lib/calendar";
-import { CLUB_TIME_ZONE } from "@/modules/sessions/format";
+import { CLUB_TIME_ZONE } from "@/lib/constants";
 
 import type { SongPerson } from "./types";
 

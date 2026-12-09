@@ -10,7 +10,8 @@ import { Field, FieldError } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 
 import { renameCategoryAction } from "../actions";
-import { CATEGORY_NAME_MAX, renameCategorySchema } from "../schemas";
+import { CATEGORY_NAME_MAX } from "../constants";
+import { renameCategorySchema } from "../schemas";
 import type { InstrumentCategory } from "../types";
 
 const formSchema = renameCategorySchema.omit({ id: true });

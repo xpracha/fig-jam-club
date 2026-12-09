@@ -16,6 +16,7 @@ import { cacheLife, cacheTag } from "next/cache";
 import { cache } from "react";
 
 import type { YearMonth } from "@/lib/calendar";
+import { DAY_MS } from "@/lib/constants";
 import {
   canManageSession,
   canManageSessions,
@@ -44,7 +45,7 @@ import type {
   SetlistSongSession,
   UpcomingSession,
 } from "../types";
-import { DAY_MS, PAST_SESSIONS_TAG, withSetlist } from "./constants";
+import { PAST_SESSIONS_TAG, withSetlist } from "./constants";
 import { hiddenDrafts } from "./shared";
 
 export const getEditableSession = async (

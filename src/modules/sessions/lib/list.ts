@@ -1,7 +1,7 @@
 import { toZonedYearMonth } from "@/lib/calendar";
 import type { YearMonth } from "@/lib/calendar";
+import { CLUB_TIME_ZONE } from "@/lib/constants";
 
-import { CLUB_TIME_ZONE } from "../format";
 import type {
   PastSession,
   SessionDetail,

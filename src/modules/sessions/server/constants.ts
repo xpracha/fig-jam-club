@@ -21,6 +21,3 @@ export const withSetlist = {
 
 // PAST_SESSIONS_TAG — cache tag of the finished sessions
 export const PAST_SESSIONS_TAG = "past-sessions";
-
-// DAY_MS — one day in milliseconds
-export const DAY_MS = 24 * 60 * 60 * 1000;

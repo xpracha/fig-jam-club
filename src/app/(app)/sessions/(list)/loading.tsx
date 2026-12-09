@@ -1,10 +1,10 @@
 import { PageContainer } from "@/components/page-container";
 import { Skeleton, SkeletonText } from "@/components/ui/skeleton";
+import { DAYS_IN_WEEK } from "@/lib/constants";
 import { SessionAgendaSkeleton } from "@/modules/sessions/components/session-agenda";
 import { UpcomingSessionsSkeleton } from "@/modules/sessions/components/upcoming-sessions";
 
 const WEEKS = 5;
-const DAYS_IN_WEEK = 7;
 
 // MonthNavSkeleton — placeholder for the month navigation
 const MonthNavSkeleton = () => (

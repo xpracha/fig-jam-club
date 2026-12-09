@@ -1,4 +1,4 @@
-import { CLUB_TIME_ZONE } from "@/modules/sessions/format";
+import { CLUB_TIME_ZONE } from "@/lib/constants";
 
 const monthYearFormat = new Intl.DateTimeFormat("en-US", {
   month: "short",

@@ -1,6 +1,7 @@
 // Zod schemas for the songs module. Browser-safe: used by pages, forms and server actions.
 import { z } from "zod";
 
+import { MAX_QUERY_LENGTH } from "./constants";
 import {
   FIRST_DIRS,
   ON_SETLIST_SORTS,
@@ -9,8 +10,6 @@ import {
   SUGGESTION_SORTS,
 } from "./types";
 import type { AgendaParams } from "./types";
-
-const MAX_QUERY_LENGTH = 100;
 
 // A search param may repeat (?genre=a&genre=b); the first value wins.
 const firstValue = (value: unknown) =>

@@ -4,6 +4,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { SkeletonText } from "@/components/ui/skeleton";
 import type { Access } from "@/modules/users/types";
 
+import { PAST_SESSIONS_LIMIT } from "../constants";
 import { formatSessionDate } from "../format";
 import { sessionHref } from "../routes";
 import type { PastSession } from "../types";
@@ -58,8 +59,6 @@ export const PastSessionCard = ({
   </Card>
 );
 
-const PAST_PLACEHOLDERS = 3;
-
 // PastSessions — cards of past sessions, or a note when there are none
 export const PastSessions = ({
   sessions,
@@ -83,7 +82,7 @@ export const PastSessions = ({
 // PastSessionsSkeleton — placeholder for the past session cards
 export const PastSessionsSkeleton = () => (
   <div className="grid gap-5 md:grid-cols-3">
-    {Array.from({ length: PAST_PLACEHOLDERS }, (_card, card) => (
+    {Array.from({ length: PAST_SESSIONS_LIMIT }, (_card, card) => (
       <Card key={card} className="h-full">
         <CardContent>
           <div className="flex flex-col gap-3">
