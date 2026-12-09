@@ -51,9 +51,7 @@ export const SignUpForm = () => {
       return;
     }
     toast.success("Account created. Check your email to verify the address.");
-    // A new account is always pending (AUTH-3).
     router.replace("/waiting");
-    router.refresh();
   };
 
   return (

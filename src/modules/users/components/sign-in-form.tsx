@@ -35,7 +35,6 @@ export const SignInForm = () => {
       return;
     }
     router.replace("/sessions");
-    router.refresh();
   };
 
   return (

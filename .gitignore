@@ -65,3 +65,7 @@ next-env.d.ts
 
 # scratch files
 /tmp/
+
+# local agent skills
+/.agents/
+/skills-lock.json
